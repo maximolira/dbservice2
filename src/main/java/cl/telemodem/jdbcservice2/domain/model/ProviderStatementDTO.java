@@ -19,6 +19,7 @@ public class ProviderStatementDTO {
 	private String table;
 	private String schema;
 	private Boolean existWhere;
+	private String relatedSQL;
 	
 	public ProviderStatementDTO(){
 		this.options = new HashMap<>();

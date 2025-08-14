@@ -1,8 +1,7 @@
 package cl.telemodem.jdbcservice2.domain.statements;
 
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.stereotype.Component;
-
+import cl.telemodem.jdbcservice2.domain.core.DroolsGlobal;
 import cl.telemodem.jdbcservice2.domain.core.SqlStatementHandler;
 import cl.telemodem.jdbcservice2.domain.model.ProviderStatementDTO;
 import cl.telemodem.jdbcservice2.domain.model.QueryContextDTO;
@@ -13,7 +12,7 @@ import net.sf.jsqlparser.JSQLParserException;
 import net.sf.jsqlparser.parser.CCJSqlParserUtil;
 import net.sf.jsqlparser.statement.drop.Drop;
 
-@Component
+@DroolsGlobal
 public class DropTableStatement extends SqlStatementHandler  {
 
 	@Autowired

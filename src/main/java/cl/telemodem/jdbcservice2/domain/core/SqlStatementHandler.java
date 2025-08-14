@@ -1,5 +1,7 @@
 package cl.telemodem.jdbcservice2.domain.core;
 
+import java.sql.SQLException;
+
 import org.apache.calcite.sql.type.SqlTypeName;
 import org.springframework.context.ApplicationContext;
 
@@ -12,7 +14,7 @@ import net.sf.jsqlparser.JSQLParserException;
 
 public abstract class SqlStatementHandler {
     protected abstract ProviderStatementDTO parse(QueryContextDTO query) throws Exception;
-    protected abstract void run(QueryContextDTO query, ProviderStatementDTO statementDTO);
+    protected abstract void run(QueryContextDTO query, ProviderStatementDTO statementDTO) throws SQLException;
     protected abstract Boolean isAbleTo(QueryContextDTO query) throws JSQLParserException;
     
     public void execute(QueryContextDTO query) {

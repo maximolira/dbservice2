@@ -76,6 +76,14 @@ public class QueryContextDTO {
 	    return json;
 	}
 	
+	public List<Map<String, Object>> getResultArray() throws SQLException{
+		if (this.resultIterator != null && this.hasResultSet) {
+			return buildResultArrayFromIterator(this.resultIterator);
+		} else {
+			return new ArrayList<>();
+		}
+	}
+	
 	public void finish() {
 		this.status = "RESOLVED";
 		this.endsAt = new Date();

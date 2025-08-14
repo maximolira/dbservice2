@@ -6,14 +6,17 @@ import cl.telemodem.jdbcservice2.domain.model.QueryContextDTO;
 import cl.telemodem.jdbcservice2.domain.statements.CreateTableStatement;
 import cl.telemodem.jdbcservice2.domain.statements.DropTableStatement;
 import cl.telemodem.jdbcservice2.domain.statements.InsertIntoStatement;
+import cl.telemodem.jdbcservice2.domain.statements.InsertSelectStatement;
 import cl.telemodem.jdbcservice2.domain.statements.DeleteStatement;
 
 global QueryService queryService;
 global SessionService sessionService;
-global CreateTableStatement createTable;
-global DropTableStatement dropTable;
-global InsertIntoStatement insertInto;
-global DeleteStatement deleteStmt;
+global CreateTableStatement createTableStatement;
+global DropTableStatement dropTableStatement;
+global InsertIntoStatement insertIntoStatement;
+global InsertSelectStatement insertSelectStatement;
+global DeleteStatement deleteStatement;
+
 global java.util.Map output;
 
 /* Sentencias SELECT */
@@ -49,7 +52,7 @@ rule "isCreateTable"
    when
        $queryDTO : QueryContextDTO( query != null, query.trim().toUpperCase().startsWith("CREATE TABLE ") )
    then
-       createTable.execute($queryDTO);
+       createTableStatement.execute($queryDTO);
 end
 
 /* Sentencias DROP TABLE */
@@ -58,18 +61,34 @@ rule "isDropTable"
    when
        $queryDTO : QueryContextDTO( query != null, query.trim().toUpperCase().startsWith("DROP TABLE ") )
    then
-       dropTable.execute($queryDTO);
+       dropTableStatement.execute($queryDTO);
 end
 
-/* Sentencias INSERT INTO */
+/* Sentencias INSERT INTO simples */
 rule "isInsertInto"
    agenda-group "query-evaluator"
    when
-       $queryDTO : QueryContextDTO( query != null, query.trim().toUpperCase().startsWith("INSERT INTO ") )
+       $queryDTO : QueryContextDTO(
+           query != null,
+           query.trim().toUpperCase().startsWith("INSERT INTO") &&
+           !query.toUpperCase().contains("SELECT")
+       )
    then
-       insertInto.execute($queryDTO);
+       insertIntoStatement.execute($queryDTO);
 end
 
+/* Sentencias INSERT … SELECT */
+rule "isInsertSelect"
+   agenda-group "query-evaluator"
+   when
+       $queryDTO : QueryContextDTO(
+           query != null,
+           query.trim().toUpperCase().startsWith("INSERT") &&
+           query.toUpperCase().contains("SELECT")
+       )
+   then
+       insertSelectStatement.execute($queryDTO);
+end
 
 /* Sentencias DELETE */
 rule "isDelete"
@@ -77,5 +96,5 @@ rule "isDelete"
    when
        $queryDTO : QueryContextDTO( query != null, query.trim().toUpperCase().startsWith("DELETE FROM ") )
    then
-       deleteStmt.execute($queryDTO);
+       deleteStatement.execute($queryDTO);
 end

@@ -11,7 +11,6 @@ import java.util.Map;
 import java.util.Properties;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Function;
-
 import org.apache.calcite.config.CalciteConnectionProperty;
 import org.apache.calcite.jdbc.CalciteConnection;
 import org.apache.calcite.schema.SchemaPlus;
@@ -21,16 +20,14 @@ import org.kie.api.runtime.KieContainer;
 import org.kie.api.runtime.KieSession;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.ApplicationContext;
 import org.springframework.stereotype.Service;
 
 import cl.telemodem.jdbcservice2.application.input.EnginePort;
+import cl.telemodem.jdbcservice2.domain.core.DroolsGlobal;
 import cl.telemodem.jdbcservice2.domain.model.QueryContextDTO;
 import cl.telemodem.jdbcservice2.domain.schemas.BaseSchema;
 import cl.telemodem.jdbcservice2.domain.schemas.JdbcSchema;
-import cl.telemodem.jdbcservice2.domain.statements.CreateTableStatement;
-import cl.telemodem.jdbcservice2.domain.statements.DeleteStatement;
-import cl.telemodem.jdbcservice2.domain.statements.DropTableStatement;
-import cl.telemodem.jdbcservice2.domain.statements.InsertIntoStatement;
 import jakarta.annotation.PostConstruct;
 import lombok.Getter;
 import lombok.extern.log4j.Log4j2;
@@ -65,21 +62,12 @@ public class EngineService implements EnginePort {
 	@Getter
 	private AtomicReference<String> owner = new AtomicReference<String>();
 	
+	@Autowired
+	private ApplicationContext context;
+	
 	@Getter
 	private CalciteConnection calciteConnection;
 	private SchemaPlus rootSchema;//snapshot
-	
-	@Autowired
-	private CreateTableStatement createTable;
-	
-	@Autowired
-	private DropTableStatement dropTable;
-	
-	@Autowired
-	private InsertIntoStatement insertInto;
-	
-	@Autowired
-	private DeleteStatement delete;
 	
 	@PostConstruct
     public void init() {
@@ -127,29 +115,30 @@ public class EngineService implements EnginePort {
     }
 	
     @Override
-	public QueryContextDTO executeStatements(String originalSql,String owner) {
-		try {
-			this.owner.set(owner.toUpperCase());
-			var queryDTO = new QueryContextDTO(originalSql, owner);
-			KieSession kieSession = kieContainer.newKieSession();
-			Map<String,String> salida = new HashMap<String,String>();
-			kieSession.setGlobal("output", salida);
-	    	kieSession.setGlobal("queryService", queryService);
-	    	kieSession.setGlobal("sessionService", sessionService);
-	    	kieSession.setGlobal("createTable", createTable);
-	    	kieSession.setGlobal("dropTable", dropTable);
-	    	kieSession.setGlobal("insertInto", insertInto);
-	    	kieSession.setGlobal("deleteStmt", delete);
-	    	kieSession.insert(queryDTO);
-	    	kieSession.getAgenda().getAgendaGroup("query-evaluator").setFocus();
-	    	kieSession.fireAllRules();
-	        kieSession.dispose();
-			queryDTO.finish();
-			return queryDTO;
-		} catch (Exception e) {
-			throw new RuntimeException(e.getMessage());
-		}
-	}
+    public QueryContextDTO executeStatements(String originalSql, String owner) {
+        try {
+            this.owner.set(owner.toUpperCase());
+            var queryDTO = new QueryContextDTO(originalSql, owner);
+            KieSession kieSession = kieContainer.newKieSession();
+            Map<String, String> salida = new HashMap<>();
+            kieSession.setGlobal("output", salida);
+            kieSession.setGlobal("queryService", queryService);
+            kieSession.setGlobal("sessionService", sessionService);
+            Map<String, Object> droolsGlobals = context.getBeansWithAnnotation(DroolsGlobal.class);
+            for (Map.Entry<String, Object> entry : droolsGlobals.entrySet()) {
+                kieSession.setGlobal(entry.getKey(), entry.getValue());
+            }
+            kieSession.insert(queryDTO);
+            kieSession.getAgenda().getAgendaGroup("query-evaluator").setFocus();
+            kieSession.fireAllRules();
+            kieSession.dispose();
+            queryDTO.finish();
+            return queryDTO;
+        } catch (Exception e) {
+            throw new RuntimeException(e.getMessage(), e);
+        }
+    }
+
     public List<Map<String, Object>> supportedDataTypes() {
         List<Map<String, Object>> list = new ArrayList<>();
 
