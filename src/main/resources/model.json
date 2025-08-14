@@ -1,0 +1,10 @@
+{
+  "version": "1.0",
+  "schemas": [
+    {
+      "name": "BASE",
+      "type": "custom",
+      "factory": "cl.telemodem.jdbcservice2.domain.schemas.BaseSchemaFactory"
+    }
+  ]
+}

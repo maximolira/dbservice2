@@ -1,0 +1,11 @@
+package cl.telemodem.jdbcservice2.application.input;
+
+import java.util.Map;
+
+import cl.telemodem.jdbcservice2.domain.model.QueryContextDTO;
+import cl.telemodem.jdbcservice2.domain.schemas.JdbcSchema;
+
+public interface EnginePort {
+	public QueryContextDTO executeStatements(String originalSql,String owner);
+	public Map<String, JdbcSchema> getAllSchemas();
+}

@@ -1,0 +1,502 @@
+package cl.telemodem.jdbcservice2.integration.tests;
+
+import java.sql.ResultSet;
+
+import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.Test;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.test.annotation.DirtiesContext;
+import org.springframework.test.annotation.DirtiesContext.ClassMode;
+import org.springframework.test.context.TestPropertySource;
+
+import cl.telemodem.jdbcservice2.integration.BaseSQLTest;
+
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.DEFINED_PORT)
+@DirtiesContext(classMode = ClassMode.AFTER_CLASS)
+@TestPropertySource(properties = "spring.profiles.active=test")
+public class SQLSchemasTest extends BaseSQLTest {
+
+	@Test
+    @Tag("schemas-tests")
+    @DisplayName("Validación de creacion y eliminacion de usuario")
+    void validateSQL001() throws Exception {
+		String sql0 = "CREATE USER testuser IDENTIFIED BY 'testing'";
+    	this.executeStatement(new String[] {sql0},"admin","admin");
+        String sql = "SELECT * FROM BASE.SCHEMAS WHERE TABLE_SCHEM = 'TESTUSER'";
+        ResultSet result = this.executeStatement(new String[] {sql},"admin","admin");
+        Assertions.assertTrue(result.next(), "El ResultSet está vacío.");
+        String name = result.getString("TABLE_CAT");
+        Assertions.assertEquals("BASE", name);
+        Assertions.assertFalse(result.next());
+        result.close();
+        
+        String sql1 = "DROP USER testuser";
+    	this.executeStatement(new String[] {sql1},"admin","admin");
+    	
+    	String sql2 = "SELECT * FROM BASE.SCHEMAS WHERE TABLE_SCHEM = 'TESTUSER'";
+        ResultSet result2 = this.executeStatement(new String[] {sql2},"admin","admin");
+        Assertions.assertFalse(result2.next(), "El usuario no se elimino?.");
+    }
+	
+	@Test
+    @Tag("collection-tests")
+    @DisplayName("Create y Drop Table basico")
+    void validateSQL002() throws Exception {
+        String sql1 = "CREATE TABLE admin.testtable(ID INTEGER,NAME VARCHAR(255),AGE INTEGER) type='HASHMAP'";
+        String sql2 = "select * from admin.testtable";
+        this.executeStatement(new String[] {sql1},"admin","admin");
+        ResultSet result = this.executeStatement(new String[] {sql2},"admin","admin");
+        Assertions.assertFalse(result.next(), "La tabla debería estar vacía.");
+        String sql3 = "drop table admin.testtable";
+        this.executeStatement(new String[] {sql3},"admin","admin");
+    }
+	
+	@Test
+    @Tag("collection-tests")
+    @DisplayName("Create y Drop Table basico, se valida insert")
+    void validateSQL003() throws Exception {
+        String sql1 = "CREATE TABLE admin.testtable(ID INTEGER,NAME VARCHAR(255),AGE INTEGER) type='HASHMAP'";
+        String sql2 = "select * from admin.testtable";
+        this.executeStatement(new String[] {sql1},"admin","admin");
+        ResultSet result = this.executeStatement(new String[] {sql2},"admin","admin");
+        Assertions.assertFalse(result.next(), "La tabla debería estar vacía.");
+        
+        String sql4 = "INSERT INTO admin.testtable(ID,NAME,AGE) values (1,'test',30);";
+        this.executeStatement(new String[] {sql4},"admin","admin");
+        
+        ResultSet result2 = this.executeStatement(new String[] {sql2},"admin","admin");
+        Assertions.assertTrue(result2.next(), "La tabla no debería estar vacía.");
+        
+        // Verificar valores de los 3 campos
+        Assertions.assertEquals(1, result2.getInt("ID"), "El ID no coincide");
+        Assertions.assertEquals("test", result2.getString("NAME"), "El NAME no coincide");
+        Assertions.assertEquals(30, result2.getInt("AGE"), "El AGE no coincide");
+        // Verificar que no hay más filas
+        Assertions.assertFalse(result2.next(), "No debería haber más de un registro");
+
+        String sql3 = "drop table admin.testtable";
+        this.executeStatement(new String[] {sql3},"admin","admin");
+    }
+	
+	@Test
+    @Tag("collection-tests")
+    @DisplayName("Create y Drop Table basico, se valida delete sin where")
+    void validateSQL004() throws Exception {
+        String sql1 = "CREATE TABLE admin.testtable(ID INTEGER,NAME VARCHAR(255),AGE INTEGER) type='HASHMAP'";
+        String sql2 = "select * from admin.testtable";
+        this.executeStatement(new String[] {sql1},"admin","admin");
+        ResultSet result = this.executeStatement(new String[] {sql2},"admin","admin");
+        Assertions.assertFalse(result.next(), "La tabla debería estar vacía.");
+        
+        String sql4 = "INSERT INTO admin.testtable(ID,NAME,AGE) values (1,'test',30);";
+        this.executeStatement(new String[] {sql4},"admin","admin");
+        
+        ResultSet result2 = this.executeStatement(new String[] {sql2},"admin","admin");
+        Assertions.assertTrue(result2.next(), "La tabla no debería estar vacía.");
+        
+        // Verificar valores de los 3 campos
+        Assertions.assertEquals(1, result2.getInt("ID"), "El ID no coincide");
+        Assertions.assertEquals("test", result2.getString("NAME"), "El NAME no coincide");
+        Assertions.assertEquals(30, result2.getInt("AGE"), "El AGE no coincide");
+        // Verificar que no hay más filas
+        Assertions.assertFalse(result2.next(), "No debería haber más de un registro");
+
+        String sql = "delete from admin.testtable";
+        ResultSet result3 = this.executeStatement(new String[] {sql},"admin","admin");
+        Assertions.assertFalse(result3.next(), "La tabla debería estar vacía.");
+        
+        String sql3 = "drop table admin.testtable";
+        this.executeStatement(new String[] {sql3},"admin","admin");
+    }
+
+	@Test
+	@Tag("collection-tests")
+	@DisplayName("Validación de insert, delete y count con WHERE en diferentes formas")
+	void validateSQL005() throws Exception {
+	    String createTable = "CREATE TABLE admin.testtable(ID INTEGER,NAME VARCHAR(255),AGE INTEGER) type='HASHMAP'";
+	    String countQuery = "select count(*) as cantidad from admin.testtable";
+
+	    // Crear tabla
+	    this.executeStatement(new String[]{createTable}, "admin", "admin");
+
+	    // Insertar dos registros (uno por vez)
+	    this.executeStatement(new String[]{"INSERT INTO admin.testtable(ID,NAME,AGE) values (1,'test',30)"}, "admin", "admin");
+	    this.executeStatement(new String[]{"INSERT INTO admin.testtable(ID,NAME,AGE) values (2,'test1',30)"}, "admin", "admin");
+
+	    // Verificar que el count sea 2
+	    ResultSet result1 = this.executeStatement(new String[]{countQuery}, "admin", "admin");
+	    Assertions.assertTrue(result1.next(), "No se obtuvo resultado para count(*)");
+	    Assertions.assertEquals(2, result1.getInt("CANTIDAD"), "El count inicial no es 2");
+	    result1.close();
+
+	    // Eliminar por ID usando WHERE
+	    this.executeStatement(new String[]{"delete from admin.testtable where ID = 2"}, "admin", "admin");
+
+	    // Verificar que el count sea 1
+	    ResultSet result2 = this.executeStatement(new String[]{countQuery}, "admin", "admin");
+	    Assertions.assertTrue(result2.next(), "No se obtuvo resultado para count(*) después del delete");
+	    Assertions.assertEquals(1, result2.getInt("CANTIDAD"), "El count después del delete no es 1");
+	    result2.close();
+
+	    // Insertar nuevamente el ID 2
+	    this.executeStatement(new String[]{"INSERT INTO admin.testtable(ID,NAME,AGE) values (2,'test1',30)"}, "admin", "admin");
+
+	    // Eliminar usando WHERE invertido (2 = ID)
+	    this.executeStatement(new String[]{"delete from admin.testtable where 2 = ID"}, "admin", "admin");
+
+	    // Verificar que el count sea 1 otra vez
+	    ResultSet result3 = this.executeStatement(new String[]{countQuery}, "admin", "admin");
+	    Assertions.assertTrue(result3.next(), "No se obtuvo resultado para count(*) después del segundo delete");
+	    Assertions.assertEquals(1, result3.getInt("CANTIDAD"), "El count después del segundo delete no es 1");
+	    result3.close();
+
+	    // Eliminar tabla
+	    this.executeStatement(new String[]{"drop table admin.testtable"}, "admin", "admin");
+	}
+
+
+	@Test
+	@Tag("collection-tests")
+	@DisplayName("Validación de insert, delete y count con WHERE usando filtro como String")
+	void validateSQL006() throws Exception {
+	    String createTable = "CREATE TABLE admin.testtable(ID INTEGER,NAME VARCHAR(255),AGE INTEGER) type='HASHMAP'";
+	    String countQuery = "select count(*) as cantidad from admin.testtable";
+
+	    // Crear tabla
+	    this.executeStatement(new String[]{createTable}, "admin", "admin");
+
+	    // Insertar registros (uno por vez)
+	    this.executeStatement(new String[]{"INSERT INTO admin.testtable(ID,NAME,AGE) values (1,'test',30)"}, "admin", "admin");
+	    this.executeStatement(new String[]{"INSERT INTO admin.testtable(ID,NAME,AGE) values (2,'test1',30)"}, "admin", "admin");
+	    this.executeStatement(new String[]{"INSERT INTO admin.testtable(ID,NAME,AGE) values (3,'test',30)"}, "admin", "admin");
+
+	    // Verificar count = 3
+	    ResultSet result1 = this.executeStatement(new String[]{countQuery}, "admin", "admin");
+	    Assertions.assertTrue(result1.next(), "No se obtuvo resultado para count(*) inicial");
+	    Assertions.assertEquals(3, result1.getInt("CANTIDAD"), "El count inicial no es 3");
+	    result1.close();
+
+	    // Eliminar donde NAME = 'test'
+	    this.executeStatement(new String[]{"delete from admin.testtable where NAME = 'test'"}, "admin", "admin");
+
+	    // Verificar count = 1
+	    ResultSet result2 = this.executeStatement(new String[]{countQuery}, "admin", "admin");
+	    Assertions.assertTrue(result2.next(), "No se obtuvo resultado para count(*) después de borrar NAME='test'");
+	    Assertions.assertEquals(1, result2.getInt("CANTIDAD"), "El count después del delete NAME='test' no es 1");
+	    result2.close();
+
+	    // Insertar un nuevo registro con ID=1 y NAME='test1'
+	    this.executeStatement(new String[]{"INSERT INTO admin.testtable(ID,NAME,AGE) values (1,'test1',30)"}, "admin", "admin");
+
+	    // Verificar count = 2
+	    ResultSet result3 = this.executeStatement(new String[]{countQuery}, "admin", "admin");
+	    Assertions.assertTrue(result3.next(), "No se obtuvo resultado para count(*) después del insert ID=1, NAME='test1'");
+	    Assertions.assertEquals(2, result3.getInt("CANTIDAD"), "El count después del insert no es 2");
+	    result3.close();
+
+	    // Eliminar usando WHERE invertido con string ('test1' = NAME)
+	    this.executeStatement(new String[]{"delete from admin.testtable where 'test1' = NAME"}, "admin", "admin");
+
+	    // Verificar count = 0
+	    ResultSet result4 = this.executeStatement(new String[]{countQuery}, "admin", "admin");
+	    Assertions.assertTrue(result4.next(), "No se obtuvo resultado para count(*) después del delete 'test1'=NAME");
+	    Assertions.assertEquals(0, result4.getInt("CANTIDAD"), "El count final no es 0");
+	    result4.close();
+
+	    // Eliminar tabla
+	    this.executeStatement(new String[]{"drop table admin.testtable"}, "admin", "admin");
+	}
+
+	@Test
+	@Tag("collection-tests")
+	@DisplayName("Validación de delete con operador > en columna AGE")
+	void validateSQL007() throws Exception {
+	    String createTable = "CREATE TABLE admin.testtable(ID INTEGER,NAME VARCHAR(255),AGE INTEGER) type='HASHMAP'";
+	    String countQuery = "select count(*) as cantidad from admin.testtable";
+
+	    // Crear tabla
+	    this.executeStatement(new String[]{createTable}, "admin", "admin");
+
+	    // Insertar registros
+	    this.executeStatement(new String[]{"INSERT INTO admin.testtable(ID,NAME,AGE) values (1,'test',30)"}, "admin", "admin");
+	    this.executeStatement(new String[]{"INSERT INTO admin.testtable(ID,NAME,AGE) values (2,'test1',31)"}, "admin", "admin");
+	    this.executeStatement(new String[]{"INSERT INTO admin.testtable(ID,NAME,AGE) values (3,'test2',32)"}, "admin", "admin");
+
+	    // Verificar count = 3
+	    ResultSet result1 = this.executeStatement(new String[]{countQuery}, "admin", "admin");
+	    Assertions.assertTrue(result1.next(), "No se obtuvo resultado para count(*) inicial");
+	    Assertions.assertEquals(3, result1.getInt("CANTIDAD"), "El count inicial no es 3");
+	    result1.close();
+
+	    // Eliminar donde AGE > 30
+	    this.executeStatement(new String[]{"delete from admin.testtable where AGE > 30"}, "admin", "admin");
+
+	    // Verificar count = 1 (queda solo el de AGE=30)
+	    ResultSet result2 = this.executeStatement(new String[]{countQuery}, "admin", "admin");
+	    Assertions.assertTrue(result2.next(), "No se obtuvo resultado para count(*) después de borrar AGE > 30");
+	    Assertions.assertEquals(1, result2.getInt("CANTIDAD"), "El count después del delete AGE > 30 no es 1");
+	    result2.close();
+
+	    // Eliminar tabla
+	    this.executeStatement(new String[]{"drop table admin.testtable"}, "admin", "admin");
+	}
+
+	@Test
+	@Tag("collection-tests")
+	@DisplayName("Validación de delete con múltiples condiciones AND (columna=valor)")
+	void validateSQL008() throws Exception {
+	    String createTable = "CREATE TABLE admin.testtable(ID INTEGER,NAME VARCHAR(255),AGE INTEGER) type='HASHMAP'";
+	    String countQuery = "select count(*) as cantidad from admin.testtable";
+
+	    // Crear tabla
+	    this.executeStatement(new String[]{createTable}, "admin", "admin");
+
+	    // Insertar registros (uno por vez)
+	    this.executeStatement(new String[]{"INSERT INTO admin.testtable(ID,NAME,AGE) values (1,'test',31)"}, "admin", "admin");
+	    this.executeStatement(new String[]{"INSERT INTO admin.testtable(ID,NAME,AGE) values (2,'test1',30)"}, "admin", "admin");
+	    this.executeStatement(new String[]{"INSERT INTO admin.testtable(ID,NAME,AGE) values (3,'test',32)"}, "admin", "admin");
+
+	    // Verificar count = 3
+	    ResultSet result1 = this.executeStatement(new String[]{countQuery}, "admin", "admin");
+	    Assertions.assertTrue(result1.next(), "No se obtuvo resultado para count(*) inicial");
+	    Assertions.assertEquals(3, result1.getInt("CANTIDAD"), "El count inicial no es 3");
+	    result1.close();
+
+	    // Eliminar donde NAME='test' y AGE=31
+	    this.executeStatement(new String[]{"delete from admin.testtable where NAME = 'test' and AGE = 31"}, "admin", "admin");
+
+	    // Verificar count = 2
+	    ResultSet result2 = this.executeStatement(new String[]{countQuery}, "admin", "admin");
+	    Assertions.assertTrue(result2.next(), "No se obtuvo resultado para count(*) después del delete con AND");
+	    Assertions.assertEquals(2, result2.getInt("CANTIDAD"), "El count después del delete con AND no es 2");
+	    result2.close();
+
+	    // Eliminar tabla
+	    this.executeStatement(new String[]{"drop table admin.testtable"}, "admin", "admin");
+	}
+
+	@Test
+	@Tag("collection-tests")
+	@DisplayName("Validación de delete con múltiples condiciones AND (valor=columna)")
+	void validateSQL009() throws Exception {
+	    String createTable = "CREATE TABLE admin.testtable(ID INTEGER,NAME VARCHAR(255),AGE INTEGER) type='HASHMAP'";
+	    String countQuery = "select count(*) as cantidad from admin.testtable";
+
+	    // Crear tabla
+	    this.executeStatement(new String[]{createTable}, "admin", "admin");
+
+	    // Insertar registros (uno por vez)
+	    this.executeStatement(new String[]{"INSERT INTO admin.testtable(ID,NAME,AGE) values (1,'test',31)"}, "admin", "admin");
+	    this.executeStatement(new String[]{"INSERT INTO admin.testtable(ID,NAME,AGE) values (2,'test1',30)"}, "admin", "admin");
+	    this.executeStatement(new String[]{"INSERT INTO admin.testtable(ID,NAME,AGE) values (3,'test',32)"}, "admin", "admin");
+
+	    // Verificar count = 3
+	    ResultSet result1 = this.executeStatement(new String[]{countQuery}, "admin", "admin");
+	    Assertions.assertTrue(result1.next(), "No se obtuvo resultado para count(*) inicial");
+	    Assertions.assertEquals(3, result1.getInt("CANTIDAD"), "El count inicial no es 3");
+	    result1.close();
+
+	    // Eliminar usando WHERE invertido: 31 = AGE and 'test' = NAME
+	    this.executeStatement(new String[]{"delete from admin.testtable where 31 = AGE and 'test' = NAME"}, "admin", "admin");
+
+	    // Verificar count = 2
+	    ResultSet result2 = this.executeStatement(new String[]{countQuery}, "admin", "admin");
+	    Assertions.assertTrue(result2.next(), "No se obtuvo resultado para count(*) después del delete con AND invertido");
+	    Assertions.assertEquals(2, result2.getInt("CANTIDAD"), "El count después del delete con AND invertido no es 2");
+	    result2.close();
+
+	    // Eliminar tabla
+	    this.executeStatement(new String[]{"drop table admin.testtable"}, "admin", "admin");
+	}
+	@Test
+	@Tag("collection-tests")
+	@DisplayName("Validación de delete con condición AGE < 31")
+	void validateSQL010() throws Exception {
+	    String createTable = "CREATE TABLE admin.testtable(ID INTEGER,NAME VARCHAR(255),AGE INTEGER) type='HASHMAP'";
+	    String countQuery = "select count(*) as cantidad from admin.testtable";
+
+	    this.executeStatement(new String[]{createTable}, "admin", "admin");
+
+	    this.executeStatement(new String[]{"INSERT INTO admin.testtable(ID,NAME,AGE) values (1,'test',30)"}, "admin", "admin");
+	    this.executeStatement(new String[]{"INSERT INTO admin.testtable(ID,NAME,AGE) values (2,'test',31)"}, "admin", "admin");
+
+	    ResultSet r1 = this.executeStatement(new String[]{countQuery}, "admin", "admin");
+	    Assertions.assertTrue(r1.next());
+	    Assertions.assertEquals(2, r1.getInt("CANTIDAD"));
+	    r1.close();
+
+	    this.executeStatement(new String[]{"delete from admin.testtable where AGE < 31"}, "admin", "admin");
+
+	    ResultSet r2 = this.executeStatement(new String[]{countQuery}, "admin", "admin");
+	    Assertions.assertTrue(r2.next());
+	    Assertions.assertEquals(1, r2.getInt("CANTIDAD"));
+	    r2.close();
+
+	    this.executeStatement(new String[]{"drop table admin.testtable"}, "admin", "admin");
+	}
+
+	@Test
+	@Tag("collection-tests")
+	@DisplayName("Validación de delete con condición AGE >= 31")
+	void validateSQL011() throws Exception {
+	    String createTable = "CREATE TABLE admin.testtable(ID INTEGER,NAME VARCHAR(255),AGE INTEGER) type='HASHMAP'";
+	    String countQuery = "select count(*) as cantidad from admin.testtable";
+
+	    this.executeStatement(new String[]{createTable}, "admin", "admin");
+
+	    this.executeStatement(new String[]{"INSERT INTO admin.testtable(ID,NAME,AGE) values (1,'test',30)"}, "admin", "admin");
+	    this.executeStatement(new String[]{"INSERT INTO admin.testtable(ID,NAME,AGE) values (2,'test',31)"}, "admin", "admin");
+
+	    ResultSet r1 = this.executeStatement(new String[]{countQuery}, "admin", "admin");
+	    Assertions.assertTrue(r1.next());
+	    Assertions.assertEquals(2, r1.getInt("CANTIDAD"));
+	    r1.close();
+
+	    this.executeStatement(new String[]{"delete from admin.testtable where AGE >= 31"}, "admin", "admin");
+
+	    ResultSet r2 = this.executeStatement(new String[]{countQuery}, "admin", "admin");
+	    Assertions.assertTrue(r2.next());
+	    Assertions.assertEquals(1, r2.getInt("CANTIDAD"));
+	    r2.close();
+
+	    this.executeStatement(new String[]{"drop table admin.testtable"}, "admin", "admin");
+	}
+
+	@Test
+	@Tag("collection-tests")
+	@DisplayName("Validación de delete con condición AGE <= 31")
+	void validateSQL012() throws Exception {
+	    String createTable = "CREATE TABLE admin.testtable(ID INTEGER,NAME VARCHAR(255),AGE INTEGER) type='HASHMAP'";
+	    String countQuery = "select count(*) as cantidad from admin.testtable";
+
+	    this.executeStatement(new String[]{createTable}, "admin", "admin");
+
+	    this.executeStatement(new String[]{"INSERT INTO admin.testtable(ID,NAME,AGE) values (1,'test',32)"}, "admin", "admin");
+	    this.executeStatement(new String[]{"INSERT INTO admin.testtable(ID,NAME,AGE) values (2,'test',31)"}, "admin", "admin");
+
+	    ResultSet r1 = this.executeStatement(new String[]{countQuery}, "admin", "admin");
+	    Assertions.assertTrue(r1.next());
+	    Assertions.assertEquals(2, r1.getInt("CANTIDAD"));
+	    r1.close();
+
+	    this.executeStatement(new String[]{"delete from admin.testtable where AGE <= 31"}, "admin", "admin");
+
+	    ResultSet r2 = this.executeStatement(new String[]{countQuery}, "admin", "admin");
+	    Assertions.assertTrue(r2.next());
+	    Assertions.assertEquals(1, r2.getInt("CANTIDAD"));
+	    r2.close();
+
+	    this.executeStatement(new String[]{"drop table admin.testtable"}, "admin", "admin");
+	}
+
+	@Test
+	@Tag("collection-tests")
+	@DisplayName("Validación de delete con condición NAME <> 'test'")
+	void validateSQL013() throws Exception {
+	    String createTable = "CREATE TABLE admin.testtable(ID INTEGER,NAME VARCHAR(255),AGE INTEGER) type='HASHMAP'";
+	    String countQuery = "select count(*) as cantidad from admin.testtable";
+
+	    this.executeStatement(new String[]{createTable}, "admin", "admin");
+
+	    this.executeStatement(new String[]{"INSERT INTO admin.testtable(ID,NAME,AGE) values (1,'test',30)"}, "admin", "admin");
+	    this.executeStatement(new String[]{"INSERT INTO admin.testtable(ID,NAME,AGE) values (2,'test1',31)"}, "admin", "admin");
+
+	    ResultSet r1 = this.executeStatement(new String[]{countQuery}, "admin", "admin");
+	    Assertions.assertTrue(r1.next());
+	    Assertions.assertEquals(2, r1.getInt("CANTIDAD"));
+	    r1.close();
+
+	    this.executeStatement(new String[]{"delete from admin.testtable where NAME <> 'test'"}, "admin", "admin");
+
+	    ResultSet r2 = this.executeStatement(new String[]{countQuery}, "admin", "admin");
+	    Assertions.assertTrue(r2.next());
+	    Assertions.assertEquals(1, r2.getInt("CANTIDAD"));
+	    r2.close();
+
+	    this.executeStatement(new String[]{"drop table admin.testtable"}, "admin", "admin");
+	}
+
+	@Test
+	@Tag("collection-tests")
+	@DisplayName("Validación de delete con condición NAME != 'test'")
+	void validateSQL014() throws Exception {
+	    String createTable = "CREATE TABLE admin.testtable(ID INTEGER,NAME VARCHAR(255),AGE INTEGER) type='HASHMAP'";
+	    String countQuery = "select count(*) as cantidad from admin.testtable";
+
+	    this.executeStatement(new String[]{createTable}, "admin", "admin");
+
+	    this.executeStatement(new String[]{"INSERT INTO admin.testtable(ID,NAME,AGE) values (1,'test',30)"}, "admin", "admin");
+	    this.executeStatement(new String[]{"INSERT INTO admin.testtable(ID,NAME,AGE) values (2,'test1',31)"}, "admin", "admin");
+
+	    ResultSet r1 = this.executeStatement(new String[]{countQuery}, "admin", "admin");
+	    Assertions.assertTrue(r1.next());
+	    Assertions.assertEquals(2, r1.getInt("CANTIDAD"));
+	    r1.close();
+
+	    this.executeStatement(new String[]{"delete from admin.testtable where NAME != 'test'"}, "admin", "admin");
+
+	    ResultSet r2 = this.executeStatement(new String[]{countQuery}, "admin", "admin");
+	    Assertions.assertTrue(r2.next());
+	    Assertions.assertEquals(1, r2.getInt("CANTIDAD"));
+	    r2.close();
+
+	    this.executeStatement(new String[]{"drop table admin.testtable"}, "admin", "admin");
+	}
+
+	@Test
+	@Tag("collection-tests")
+	@DisplayName("Validación de delete con condición NAME LIKE 'test%'")
+	void validateSQL015() throws Exception {
+	    String createTable = "CREATE TABLE admin.testtable(ID INTEGER,NAME VARCHAR(255),AGE INTEGER) type='HASHMAP'";
+	    String countQuery = "select count(*) as cantidad from admin.testtable";
+
+	    this.executeStatement(new String[]{createTable}, "admin", "admin");
+
+	    this.executeStatement(new String[]{"INSERT INTO admin.testtable(ID,NAME,AGE) values (1,'testA',30)"}, "admin", "admin");
+	    this.executeStatement(new String[]{"INSERT INTO admin.testtable(ID,NAME,AGE) values (2,'other',31)"}, "admin", "admin");
+
+	    ResultSet r1 = this.executeStatement(new String[]{countQuery}, "admin", "admin");
+	    Assertions.assertTrue(r1.next());
+	    Assertions.assertEquals(2, r1.getInt("CANTIDAD"));
+	    r1.close();
+
+	    this.executeStatement(new String[]{"delete from admin.testtable where NAME LIKE 'test%'"}, "admin", "admin");
+
+	    ResultSet r2 = this.executeStatement(new String[]{countQuery}, "admin", "admin");
+	    Assertions.assertTrue(r2.next());
+	    Assertions.assertEquals(1, r2.getInt("CANTIDAD"));
+	    r2.close();
+
+	    this.executeStatement(new String[]{"drop table admin.testtable"}, "admin", "admin");
+	}
+
+	@Test
+	@Tag("collection-tests")
+	@DisplayName("Validación de delete con condición NAME ILIKE 'TEST%'")
+	void validateSQL016() throws Exception {
+	    String createTable = "CREATE TABLE admin.testtable(ID INTEGER,NAME VARCHAR(255),AGE INTEGER) type='HASHMAP'";
+	    String countQuery = "select count(*) as cantidad from admin.testtable";
+
+	    this.executeStatement(new String[]{createTable}, "admin", "admin");
+
+	    this.executeStatement(new String[]{"INSERT INTO admin.testtable(ID,NAME,AGE) values (1,'testA',30)"}, "admin", "admin");
+	    this.executeStatement(new String[]{"INSERT INTO admin.testtable(ID,NAME,AGE) values (2,'Other',31)"}, "admin", "admin");
+
+	    ResultSet r1 = this.executeStatement(new String[]{countQuery}, "admin", "admin");
+	    Assertions.assertTrue(r1.next());
+	    Assertions.assertEquals(2, r1.getInt("CANTIDAD"));
+	    r1.close();
+
+	    this.executeStatement(new String[]{"delete from admin.testtable where NAME ILIKE 'TEST%'"}, "admin", "admin");
+
+	    ResultSet r2 = this.executeStatement(new String[]{countQuery}, "admin", "admin");
+	    Assertions.assertTrue(r2.next());
+	    Assertions.assertEquals(1, r2.getInt("CANTIDAD"));
+	    r2.close();
+
+	    this.executeStatement(new String[]{"drop table admin.testtable"}, "admin", "admin");
+	}
+
+}

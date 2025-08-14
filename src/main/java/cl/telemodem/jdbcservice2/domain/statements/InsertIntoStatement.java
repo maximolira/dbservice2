@@ -1,0 +1,111 @@
+package cl.telemodem.jdbcservice2.domain.statements;
+
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Component;
+import net.sf.jsqlparser.statement.select.Values;
+import cl.telemodem.jdbcservice2.domain.core.SqlStatementHandler;
+import cl.telemodem.jdbcservice2.domain.model.ProviderStatementDTO;
+import cl.telemodem.jdbcservice2.domain.model.QueryContextDTO;
+import cl.telemodem.jdbcservice2.domain.schemas.JdbcSchema;
+import cl.telemodem.jdbcservice2.domain.services.EngineService;
+import cl.telemodem.jdbcservice2.domain.services.ProfileService;
+import cl.telemodem.jdbcservice2.domain.types.MutableTable;
+import net.sf.jsqlparser.JSQLParserException;
+import net.sf.jsqlparser.expression.Expression;
+import net.sf.jsqlparser.expression.operators.relational.ExpressionList;
+import net.sf.jsqlparser.expression.operators.relational.ParenthesedExpressionList;
+import net.sf.jsqlparser.parser.CCJSqlParserUtil;
+import net.sf.jsqlparser.schema.Column;
+import net.sf.jsqlparser.statement.insert.Insert;
+
+@Component
+public class InsertIntoStatement extends SqlStatementHandler {
+
+	@Autowired
+	private EngineService engine;
+	
+	@Autowired
+	private ProfileService pservice;
+	
+	
+	@Override
+	protected ProviderStatementDTO parse(QueryContextDTO query) throws JSQLParserException {
+	    ProviderStatementDTO dto = new ProviderStatementDTO();
+	    net.sf.jsqlparser.statement.Statement st = CCJSqlParserUtil.parse(query.getQuery());
+	    Insert ct = (Insert) st;
+	    String[] parts = ct.getTable().getFullyQualifiedName().split("\\.", 2);
+	    String schema = parts.length > 1 ? parts[0] : null;
+	    String table = parts.length > 1 ? parts[1] : parts[0];
+	    dto.setSchema(schema == null ? null : schema.trim().toUpperCase());
+	    dto.setTable(table.trim().toUpperCase());
+	    // v5: columnas como ExpressionList<Column>
+	    ExpressionList<Column> cols = ct.getColumns();
+	    if (cols == null || cols.isEmpty()) {
+	        throw new IllegalArgumentException("invalid insert");
+	    }
+	    Values vals = ct.getValues(); 
+	    if (vals == null) {
+	        throw new UnsupportedOperationException("Unsupported Insert-select.");
+	    }
+	    ExpressionList<?> exprList = vals.getExpressions(); // lista de expresiones o de filas
+	    List<?> row;
+	    if (!exprList.isEmpty() && exprList.get(0) instanceof ParenthesedExpressionList) {
+	        // Caso VALUES (..), (..): tomar la primera tupla
+	        ParenthesedExpressionList<?> tuple = (ParenthesedExpressionList<?>) exprList.get(0);
+	        row = tuple; 
+	    } else {
+	        row = exprList;
+	    }
+	    Map<String, Object> valuesParsed = new LinkedHashMap<>();
+	    int n = Math.min(cols.size(), row.size());
+	    for (int i = 0; i < n; i++) {
+	        Column c = cols.get(i);
+	        Expression e = (Expression) row.get(i);
+	        valuesParsed.put(c.getColumnName().trim().toUpperCase(), toJavaValue(e));
+	    }
+	    dto.setValues(valuesParsed);
+	    return dto;
+	}
+	
+
+	private Object toJavaValue(Expression e) throws JSQLParserException {
+	    if (e instanceof net.sf.jsqlparser.expression.NullValue) return null;
+	    if (e instanceof net.sf.jsqlparser.expression.JdbcParameter) return "?";
+
+	    for (Map<String, Object> typeDef : engine.supportedDataTypes()) {
+	        Class<?> exprClass = (Class<?>) typeDef.get("expressionClass");
+	        if (exprClass.isInstance(e)) {
+	            try {
+	                // Busca un método getValue() y lo invoca
+	                return exprClass.getMethod("getValue").invoke(e);
+	            } catch (Exception ex) {
+	                return e.toString();
+	            }
+	        }
+	    }
+	    throw new JSQLParserException("column not found");
+	}
+
+	@Override
+	protected void run(QueryContextDTO query, ProviderStatementDTO statementDTO) {
+		JdbcSchema schema = engine.getAllSchemas().get(statementDTO.getSchema());
+		var table = (MutableTable) schema.getTableMap().get(statementDTO.getTable());
+		var row = statementDTO.getValues();
+		table.insert(List.of(row));
+		schema.getTableMap().put(statementDTO.getTable(), table);
+		engine.getAllSchemas().put(statementDTO.getSchema(), schema);
+	}
+
+	@Override
+	protected Boolean isAbleTo(QueryContextDTO query) throws JSQLParserException {
+		net.sf.jsqlparser.statement.Statement ctst = CCJSqlParserUtil.parse(query.getQuery());
+		Insert ct = (Insert) ctst;
+		var to = ct.getTable().getFullyQualifiedName().split("\\.")[0];
+    	return (pservice.isAbleTo("INSERT", to, engine.getOwner().get()));
+	}
+	
+
+}
