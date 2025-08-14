@@ -183,15 +183,23 @@ public class CollectionMutableTable extends MutableTable {
 		);
 	}
 
+	@SuppressWarnings("rawtypes")
 	private void updateRow(Map<String, Object> row, Map<String, Object> newValues, List<String> updatedColumns) {
 		ApplicationContext appCtx = ApplicationContextUtils.getApplicationContext();
 		var cservice =  appCtx.getBean("engineService", EngineService.class);
 		for (String column : updatedColumns) {
 			Object value = newValues.get(column);
+			
+			if (!columnSchema.containsKey(column)) {
+                throw new IllegalArgumentException("Columna no existente: " + column);
+            }
+
+            SqlTypeName expectedType = columnSchema.get(column);
 			boolean supportedTypeExists = cservice.supportedDataTypes().stream()
-			        .anyMatch(i -> {
-			            String name = (String) i.get("name");
-			            return name.equalsIgnoreCase(column);
+					.filter(t -> t.get("calciteType").equals(expectedType.toString()))
+					.anyMatch(i -> {
+						Class clazz = (Class) i.get("javaClass");
+			            return clazz.isInstance(value);
 			        });
 			if (!supportedTypeExists) {
 				throw new IllegalArgumentException("Tipo de dato inválido para la columna en actualización: " + column);

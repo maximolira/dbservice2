@@ -16,11 +16,15 @@ public class ProviderStatementDTO {
 	private Map<String, Object> options;
 	private Map<String, Object> values;
 	private List<Condition> conditions;
+	private List<Map<String, Object>> rowsToUpdate;
+	private List<String> findedColumns; 
 	private String table;
 	private String schema;
 	private Boolean existWhere;
 	private String relatedSQL;
-	
+	private List<Condition> updateConditions;
+	private List<Condition> whereConditions;
+	private List<String> updatedColumns; 
 	public ProviderStatementDTO(){
 		this.options = new HashMap<>();
 	}

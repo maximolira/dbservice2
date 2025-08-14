@@ -8,6 +8,8 @@ import cl.telemodem.jdbcservice2.domain.statements.DropTableStatement;
 import cl.telemodem.jdbcservice2.domain.statements.InsertIntoStatement;
 import cl.telemodem.jdbcservice2.domain.statements.InsertSelectStatement;
 import cl.telemodem.jdbcservice2.domain.statements.DeleteStatement;
+import cl.telemodem.jdbcservice2.domain.statements.UpdateStatement;
+
 
 global QueryService queryService;
 global SessionService sessionService;
@@ -16,7 +18,7 @@ global DropTableStatement dropTableStatement;
 global InsertIntoStatement insertIntoStatement;
 global InsertSelectStatement insertSelectStatement;
 global DeleteStatement deleteStatement;
-
+global UpdateStatement updateStatement;
 global java.util.Map output;
 
 /* Sentencias SELECT */
@@ -97,4 +99,14 @@ rule "isDelete"
        $queryDTO : QueryContextDTO( query != null, query.trim().toUpperCase().startsWith("DELETE FROM ") )
    then
        deleteStatement.execute($queryDTO);
+end
+
+
+/* Sentencias UPDATE */
+rule "isUpdate"
+   agenda-group "query-evaluator"
+   when
+       $queryDTO : QueryContextDTO( query != null, query.trim().toUpperCase().startsWith("UPDATE ") )
+   then
+       updateStatement.execute($queryDTO);
 end

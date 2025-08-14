@@ -567,4 +567,49 @@ public class SQLSchemasTest extends BaseSQLTest {
 	    this.executeStatement(new String[]{"drop table admin.target"}, "admin", "admin");
 	}
 
+	
+	@Test
+    @Tag("collection-tests")
+    @DisplayName("Validación de UPDATE sobre tabla HASHMAP")
+    void validateUpdate001() throws Exception {
+        String createTable = "CREATE TABLE admin.testtable(ID INTEGER,NAME VARCHAR(255),AGE INTEGER) type='HASHMAP'";
+        String selectQuery = "SELECT * FROM admin.testtable WHERE ID=1";
+
+        // Crear tabla
+        this.executeStatement(new String[]{createTable}, "admin", "admin");
+
+        // Insertar filas
+        this.executeStatement(new String[]{"INSERT INTO admin.testtable(ID,NAME,AGE) VALUES (1,'Alice',30)"}, "admin", "admin");
+        this.executeStatement(new String[]{"INSERT INTO admin.testtable(ID,NAME,AGE) VALUES (2,'Bob',25)"}, "admin", "admin");
+        
+        // Verificar valores iniciales
+        ResultSet result1 = this.executeStatement(new String[]{selectQuery}, "admin", "admin");
+        Assertions.assertTrue(result1.next(), "Fila con ID=1 no encontrada");
+        Assertions.assertEquals("Alice", result1.getString("NAME"));
+        Assertions.assertEquals(30, result1.getInt("AGE"));
+        result1.close();
+
+        // Ejecutar UPDATE
+        String updateSql = "UPDATE admin.testtable SET NAME='Charlie', AGE=31 WHERE ID=1";
+        this.executeStatement(new String[]{updateSql}, "admin", "admin");
+
+        // Verificar que solo la fila con ID=1 se actualizó
+        ResultSet result2 = this.executeStatement(new String[]{selectQuery}, "admin", "admin");
+        Assertions.assertTrue(result2.next(), "Fila con ID=1 no encontrada después del UPDATE");
+        Assertions.assertEquals("Charlie", result2.getString("NAME"), "El NAME no fue actualizado correctamente");
+        Assertions.assertEquals(31, result2.getInt("AGE"), "El AGE no fue actualizado correctamente");
+        Assertions.assertFalse(result2.next(), "No debería haber más de una fila con ID=1");
+        result2.close();
+
+        // Verificar que la fila con ID=2 no cambió
+        ResultSet result3 = this.executeStatement(new String[]{"SELECT * FROM admin.testtable WHERE ID=2"}, "admin", "admin");
+        Assertions.assertTrue(result3.next(), "Fila con ID=2 no encontrada");
+        Assertions.assertEquals("Bob", result3.getString("NAME"), "Fila ID=2 NAME no debería haber cambiado");
+        Assertions.assertEquals(25, result3.getInt("AGE"), "Fila ID=2 AGE no debería haber cambiado");
+        Assertions.assertFalse(result3.next());
+        result3.close();
+
+        // Limpiar
+        this.executeStatement(new String[]{"DROP TABLE admin.testtable"}, "admin", "admin");
+    }
 }
