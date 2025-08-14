@@ -28,6 +28,8 @@ public class SQLCatalogTest extends BaseSQLTest {
         Assertions.assertTrue(result.next());
     }
     
+    
+    
     @Test
     @Tag("basic-tests")
     @DisplayName("Validación de SQL SELECT en BASE.CATALOG")
@@ -216,4 +218,14 @@ public class SQLCatalogTest extends BaseSQLTest {
         ResultSet result = this.executeStatement(new String[] {sql},"admin","admin");
         Assertions.assertTrue(result.next());
     }
+    
+    @Test
+    @Tag("basic-tests")
+    @DisplayName("Validación de SQL SELECT en BASE.PRIVILEGES")
+    void validateSQL016() throws Exception {
+        String sql = "SELECT * FROM BASE.PRIVILEGES";
+        ResultSet result = this.executeStatement(new String[] {sql},"admin","admin");
+        Assertions.assertTrue(result.next());
+    }
+    
 }
