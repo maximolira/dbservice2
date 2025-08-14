@@ -499,4 +499,72 @@ public class SQLSchemasTest extends BaseSQLTest {
 	    this.executeStatement(new String[]{"drop table admin.testtable"}, "admin", "admin");
 	}
 
+	@Test
+	@Tag("collection-tests")
+	@DisplayName("Validación básica de INSERT ... SELECT")
+	void validateInsertSelect017() throws Exception {
+	    String createTable1 = "CREATE TABLE admin.sourceTable(ID INTEGER,NAME VARCHAR(255),AGE INTEGER) type='HASHMAP'";
+	    String createTable2 = "CREATE TABLE admin.targetTable(ID INTEGER,NAME VARCHAR(255),AGE INTEGER) type='HASHMAP'";
+	    String countQuery = "select count(*) as cantidad from admin.targetTable";
+
+	    // Crear tablas
+	    this.executeStatement(new String[]{createTable1}, "admin", "admin");
+	    this.executeStatement(new String[]{createTable2}, "admin", "admin");
+
+	    // Insertar datos en sourceTable
+	    this.executeStatement(new String[]{
+	        "INSERT INTO admin.sourceTable(ID,NAME,AGE) values (1,'Alice',30)",
+	        "INSERT INTO admin.sourceTable(ID,NAME,AGE) values (2,'Bob',25)",
+	        "INSERT INTO admin.sourceTable(ID,NAME,AGE) values (3,'Charlie',35)"
+	    }, "admin", "admin");
+
+	    // Ejecutar INSERT ... SELECT: copiar todos los registros de sourceTable a targetTable
+	    this.executeStatement(new String[]{
+	        "INSERT INTO admin.targetTable(ID,NAME,AGE) SELECT ID,NAME,AGE FROM admin.sourceTable"
+	    }, "admin", "admin");
+
+	    // Verificar que targetTable tenga 3 registros
+	    ResultSet result = this.executeStatement(new String[]{countQuery}, "admin", "admin");
+	    Assertions.assertTrue(result.next(), "No se obtuvo resultado para count(*) de targetTable");
+	    Assertions.assertEquals(3, result.getInt("CANTIDAD"), "El count después de INSERT ... SELECT no es 3");
+	    result.close();
+
+	    // Limpiar
+	    this.executeStatement(new String[]{"drop table admin.sourceTable"}, "admin", "admin");
+	    this.executeStatement(new String[]{"drop table admin.targetTable"}, "admin", "admin");
+	}
+
+	@Test
+	@Tag("collection-tests")
+	@DisplayName("Validación de INSERT ... SELECT con filtro WHERE")
+	void validateInsertSelect018() throws Exception {
+	    String createSource = "CREATE TABLE admin.source(ID INTEGER,NAME VARCHAR(255),AGE INTEGER) type='HASHMAP'";
+	    String createTarget = "CREATE TABLE admin.target(ID INTEGER,NAME VARCHAR(255),AGE INTEGER) type='HASHMAP'";
+	    String countTarget = "select count(*) as cantidad from admin.target";
+
+	    this.executeStatement(new String[]{createSource}, "admin", "admin");
+	    this.executeStatement(new String[]{createTarget}, "admin", "admin");
+
+	    // Insertar datos
+	    this.executeStatement(new String[]{
+	        "INSERT INTO admin.source(ID,NAME,AGE) values (1,'Alice',30)",
+	        "INSERT INTO admin.source(ID,NAME,AGE) values (2,'Bob',25)",
+	        "INSERT INTO admin.source(ID,NAME,AGE) values (3,'Charlie',35)"
+	    }, "admin", "admin");
+
+	    // INSERT ... SELECT con filtro
+	    this.executeStatement(new String[]{
+	        "INSERT INTO admin.target(ID,NAME,AGE) SELECT ID,NAME,AGE FROM admin.source WHERE AGE >= 30"
+	    }, "admin", "admin");
+
+	    // Verificar targetTable tiene 2 registros (Alice y Charlie)
+	    ResultSet result = this.executeStatement(new String[]{countTarget}, "admin", "admin");
+	    Assertions.assertTrue(result.next());
+	    Assertions.assertEquals(2, result.getInt("CANTIDAD"));
+	    result.close();
+
+	    this.executeStatement(new String[]{"drop table admin.source"}, "admin", "admin");
+	    this.executeStatement(new String[]{"drop table admin.target"}, "admin", "admin");
+	}
+
 }

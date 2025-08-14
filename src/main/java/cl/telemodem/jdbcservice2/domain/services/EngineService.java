@@ -158,8 +158,8 @@ public class EngineService implements EnginePort {
             "precision", 10,
             "calciteType", SqlTypeName.INTEGER.toString(),
             "expressionClass", net.sf.jsqlparser.expression.LongValue.class,
-            "javaClass", Long.class,
-            "converter", (Function<String, Object>) Long::valueOf
+            "javaClass", Integer.class,
+            "converter", (Function<String, Object>) Integer::valueOf
         ));
 
         list.add(Map.of(

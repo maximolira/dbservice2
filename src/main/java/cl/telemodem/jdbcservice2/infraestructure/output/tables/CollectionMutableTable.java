@@ -5,6 +5,7 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.locks.ReentrantReadWriteLock;
+import java.util.function.Function;
 import java.util.concurrent.locks.Lock;
 import org.apache.calcite.sql.type.SqlTypeName;
 import org.springframework.context.ApplicationContext;
@@ -83,38 +84,52 @@ public class CollectionMutableTable extends MutableTable {
 	}
 
 	@Override
-	public void insert(List<Map<String, Object>> newRow) {
-		ApplicationContext appCtx = ApplicationContextUtils.getApplicationContext();
-		var cservice =  appCtx.getBean("engineService", EngineService.class);
-		writeLock.lock();
-		try {
-			List<Map<String, Object>> transformedRows = new ArrayList<>();
-			for (Map<String, Object> map : newRow) {
-				Map<String, Object> transformedMap = new HashMap<>();
-				for (Map.Entry<String, Object> entry : map.entrySet()) {
-					//en uppercaseKey esta el nombre del campo
-					String uppercaseKey = entry.getKey().toUpperCase();
-					Object value = entry.getValue();
-					if (!columnSchema.containsKey(uppercaseKey)) {
-						throw new IllegalArgumentException("Columna no existente: " + entry.getKey());
-					}
-					boolean supportedTypeExists = cservice.supportedDataTypes().stream()
-						        .anyMatch(i -> {
-						        	Class<?> clazz = (Class<?>) i.get("javaClass");
-						            return clazz.isInstance(value);
-						        });
+	public void insert(List<Map<String, Object>> newRows) {
+	    // Obtengo el EngineService desde el contexto de Spring
+	    ApplicationContext appCtx = ApplicationContextUtils.getApplicationContext();
+	    EngineService engineService = appCtx.getBean(EngineService.class);
 
-					if (!supportedTypeExists) {
-						 throw new IllegalArgumentException("Tipo de dato no soportado para la columna: " + entry.getKey());
-					}
-					transformedMap.put(uppercaseKey, value);
-				}
-				transformedRows.add(transformedMap);
-			}
-			this.data.addAll(transformedRows);
-		} finally {
-			writeLock.unlock();
-		}
+	    writeLock.lock();
+	    try {
+	        List<Map<String, Object>> transformedRows = new ArrayList<>();
+
+	        for (Map<String, Object> row : newRows) {
+	            Map<String, Object> transformedRow = new HashMap<>();
+
+	            for (Map.Entry<String, Object> entry : row.entrySet()) {
+	                String columnName = entry.getKey().toUpperCase();
+	                Object value = entry.getValue();
+
+	                if (!columnSchema.containsKey(columnName)) {
+	                    throw new IllegalArgumentException("Columna no existente: " + entry.getKey());
+	                }
+
+	                SqlTypeName expectedType = columnSchema.get(columnName);
+
+	                // Busco el tipo soportado en EngineService
+	                Map<String, Object> typeDef = engineService.supportedDataTypes().stream()
+	                        .filter(t -> t.get("calciteType").equals(expectedType.toString()))
+	                        .findFirst()
+	                        .orElseThrow(() -> new IllegalArgumentException(
+	                                "Tipo de dato no soportado para columna: " + columnName));
+
+	                // Aplico el converter definido
+	                @SuppressWarnings("unchecked")
+	                Function<String, Object> converter = (Function<String, Object>) typeDef.get("converter");
+	                Object convertedValue = value == null ? null : converter.apply(String.valueOf(value));
+
+	                transformedRow.put(columnName, convertedValue);
+	            }
+
+	            transformedRows.add(transformedRow);
+	        }
+
+	        // Agrego todas las filas transformadas a la tabla
+	        data.addAll(transformedRows);
+
+	    } finally {
+	        writeLock.unlock();
+	    }
 	}
 
 	
