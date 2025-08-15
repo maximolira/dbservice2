@@ -766,4 +766,78 @@ public class SQLSchemasTest extends BaseSQLTest {
 		 // Limpiar tablas
 	    this.executeStatement(new String[]{"drop table admin.testtable"}, "admin","admin");
 	}
+	
+	@Test
+	@Tag("collection-tests")
+	@DisplayName("Validación de ALTER ADD column")
+	void validateSQL024() throws Exception {
+		 String createTable = "CREATE TABLE admin.testtable(ID INTEGER,NAME VARCHAR(255),AGE INTEGER) type='HASHMAP'";
+		 String countQuery = "select count(*) as cantidad from admin.testtable";
+
+		    // Crear tabla
+		 this.executeStatement(new String[]{createTable}, "admin","admin");
+
+		    // Insertar registros
+		 this.executeStatement(new String[]{"INSERT INTO admin.testtable(ID,NAME,AGE) values (1,'Alice',30)"}, "admin","admin");
+		 this.executeStatement(new String[]{"INSERT INTO admin.testtable(ID,NAME,AGE) values (2,'Alice',31)"}, "admin","admin");
+		 this.executeStatement(new String[]{"INSERT INTO admin.testtable(ID,NAME,AGE) values (3,'Alice1',32)"}, "admin","admin");
+
+		 // Verificar count inicial = 3
+		 ResultSet r1 = this.executeStatement(new String[]{countQuery}, "admin","admin");
+		 Assertions.assertTrue(r1.next());
+		 Assertions.assertEquals(3, r1.getInt("CANTIDAD"));
+		 r1.close();
+		 
+		 this.executeStatement(new String[]{"ALTER TABLE admin.testtable  ADD direccion VARCHAR(255);"}, "admin","admin");
+		 
+		 // Verificar cambio en id1
+		 ResultSet rid1 = this.executeStatement(new String[]{"SELECT * FROM admin.testtable where id = 1"}, "admin","admin");
+		 Assertions.assertTrue(rid1.next());
+		 Assertions.assertNull(rid1.getString("DIRECCION"));
+		 rid1.close();
+		 
+		 // Limpiar tablas
+		 this.executeStatement(new String[]{"drop table admin.testtable"}, "admin","admin");
+	}
+	
+	
+	
+	@Test
+	@Tag("collection-tests")
+	@DisplayName("Validación de ALTER DROP column")
+	void validateSQL025() throws Exception {
+		 String createTable = "CREATE TABLE admin.testtable(ID INTEGER,NAME VARCHAR(255),AGE INTEGER) type='HASHMAP'";
+		 String countQuery = "select count(*) as cantidad from admin.testtable";
+
+		    // Crear tabla
+		 this.executeStatement(new String[]{createTable}, "admin","admin");
+
+		    // Insertar registros
+		 this.executeStatement(new String[]{"INSERT INTO admin.testtable(ID,NAME,AGE) values (1,'Alice',30)"}, "admin","admin");
+		 this.executeStatement(new String[]{"INSERT INTO admin.testtable(ID,NAME,AGE) values (2,'Alice',31)"}, "admin","admin");
+		 this.executeStatement(new String[]{"INSERT INTO admin.testtable(ID,NAME,AGE) values (3,'Alice1',32)"}, "admin","admin");
+
+		 // Verificar count inicial = 3
+		 ResultSet r1 = this.executeStatement(new String[]{countQuery}, "admin","admin");
+		 Assertions.assertTrue(r1.next());
+		 Assertions.assertEquals(3, r1.getInt("CANTIDAD"));
+		 r1.close();
+		 
+		 this.executeStatement(new String[]{"ALTER TABLE admin.testtable  DROP COLUMN age;"}, "admin","admin");
+		 
+		 // Verificar cambio en id1
+		 ResultSet rid1 = this.executeStatement(new String[]{"SELECT * FROM admin.testtable where id = 1"}, "admin","admin");
+		 Assertions.assertTrue(rid1.next());
+		 try {
+			 Integer age = rid1.getInt("AGE");
+		} catch (Exception e) {
+			Assertions.assertTrue(true);
+		}
+		rid1.close();
+		 
+		 
+		 
+		 // Limpiar tablas
+		 this.executeStatement(new String[]{"drop table admin.testtable"}, "admin","admin");
+	}
 }

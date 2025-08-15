@@ -59,12 +59,14 @@ public class JDBCResultSet implements ResultSet {
 
     @Override
     public String getString(int columnIndex) throws SQLException {
-        return getString(getColumnLabel(columnIndex));
+        var value = getString(getColumnLabel(columnIndex));
+        return value.equals("null")? null:value;
     }
 
     @Override
     public String getString(String columnLabel) throws SQLException {
-        return currentRow.optString(columnLabel, null);
+        var value = currentRow.getString(columnLabel);
+    	return value.equals("null")? null:value;
     }
 
     @Override

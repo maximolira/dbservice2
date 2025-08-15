@@ -5,7 +5,6 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.locks.ReentrantReadWriteLock;
-import java.util.function.BiPredicate;
 import java.util.function.Function;
 import java.util.concurrent.locks.Lock;
 import org.apache.calcite.sql.type.SqlTypeName;
@@ -15,7 +14,6 @@ import cl.telemodem.jdbcservice2.domain.services.EngineService;
 import cl.telemodem.jdbcservice2.domain.types.MutableTable;
 import cl.telemodem.jdbcservice2.infraestructure.confs.ApplicationContextUtils;
 import java.util.HashMap;
-import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 
@@ -73,9 +71,6 @@ public class CollectionMutableTable extends MutableTable {
 
 	@Override
 	public void insert(List<Map<String, Object>> newRows) {
-	    ApplicationContext appCtx = ApplicationContextUtils.getApplicationContext();
-	    EngineService engineService = appCtx.getBean(EngineService.class);
-
 	    writeLock.lock();
 	    try {
 	        List<Map<String, Object>> transformedRows = new ArrayList<>();
@@ -139,23 +134,11 @@ public class CollectionMutableTable extends MutableTable {
 		}
 	}
 
-	@SuppressWarnings("rawtypes")
 	private void updateRow(Map<String, Object> row, Map<String, Object> newValues, List<String> updatedColumns) {
-		ApplicationContext appCtx = ApplicationContextUtils.getApplicationContext();
-		var cservice =  appCtx.getBean("engineService", EngineService.class);
 		for (String column : updatedColumns) {
 			Object value = newValues.get(column);
-            getDataType(column);
-			SqlTypeName expectedType = columnSchema.get(column);
-			boolean supportedTypeExists = cservice.supportedDataTypes().stream()
-					.filter(t -> t.get("calciteType").equals(expectedType.toString()))
-					.anyMatch(i -> {
-						Class clazz = (Class) i.get("javaClass");
-			            return clazz.isInstance(value);
-			        });
-			if (!supportedTypeExists) {
-				throw new IllegalArgumentException("Tipo de dato inválido para la columna en actualización: " + column);
-			}
+            //getDataType valida el tipo de dato
+			getDataType(column);
 			row.put(column, value);
 		}
 	}
@@ -194,13 +177,13 @@ public class CollectionMutableTable extends MutableTable {
 				int parenIndex = colDataTypeStr.indexOf("(");
 				String dataType = (parenIndex != -1) ? colDataTypeStr.substring(0, parenIndex) : colDataTypeStr;
 				Optional<Map<String, Object>> tipoSoportadoOpt = cservice.supportedDataTypes().stream()
-					    .filter(i -> dataType.equalsIgnoreCase((String) i.get("name")))
+					    .filter(i -> 
+					    dataType.trim().equalsIgnoreCase((String) i.get("name"))
+					    )
 					    .findFirst();
-
 				if (tipoSoportadoOpt.isEmpty()) {
 					 throw new IllegalArgumentException("Tipo de dato no soportado para la columna: " + columna);
 				}
-
 				Map<String, Object> datatype = tipoSoportadoOpt.get();
 				if (columnSchema.containsKey(columna)) {
 					throw new IllegalArgumentException("La columna '" + columna + "' ya existe en la tabla.");

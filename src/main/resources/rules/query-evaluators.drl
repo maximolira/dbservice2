@@ -9,6 +9,7 @@ import cl.telemodem.jdbcservice2.domain.statements.InsertIntoStatement;
 import cl.telemodem.jdbcservice2.domain.statements.InsertSelectStatement;
 import cl.telemodem.jdbcservice2.domain.statements.DeleteStatement;
 import cl.telemodem.jdbcservice2.domain.statements.UpdateStatement;
+import cl.telemodem.jdbcservice2.domain.statements.AlterTableStatement;
 
 
 global QueryService queryService;
@@ -19,6 +20,7 @@ global InsertIntoStatement insertIntoStatement;
 global InsertSelectStatement insertSelectStatement;
 global DeleteStatement deleteStatement;
 global UpdateStatement updateStatement;
+global AlterTableStatement alterTableStatement
 global java.util.Map output;
 
 /* Sentencias SELECT */
@@ -109,4 +111,14 @@ rule "isUpdate"
        $queryDTO : QueryContextDTO( query != null, query.trim().toUpperCase().startsWith("UPDATE ") )
    then
        updateStatement.execute($queryDTO);
+end
+
+
+/* Sentencias ALTER */
+rule "isAlter"
+   agenda-group "query-evaluator"
+   when
+       $queryDTO : QueryContextDTO( query != null, query.trim().toUpperCase().startsWith("ALTER ") )
+   then
+       alterTableStatement.execute($queryDTO);
 end

@@ -92,10 +92,14 @@ public class QueryContextDTO {
 	private List<Map<String, Object>> buildResultArrayFromIterator(QueryResultIterator iterator) throws SQLException {
 	    List<Map<String, Object>> resultArray = new ArrayList<>();
 	    while (iterator.hasNext()) {
-	        resultArray.add(iterator.next());
+	        Map<String, Object> row = new HashMap<>(iterator.next());
+	        // Reemplazar "null" (String) por null real
+	        row.replaceAll((k, v) -> "null".equals(v) ? null : v);
+	        resultArray.add(row);
 	    }
 	    return resultArray;
 	}
+
 	
     private List<Map<String, Object>> buildMetadataArray(ResultSetMetaData metaData,String sql) throws SQLException, JSQLParserException {
     	List<Map<String, Object>> metadataArray = new ArrayList<Map<String, Object>>();

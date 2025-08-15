@@ -1,0 +1,57 @@
+package cl.telemodem.jdbcservice2.domain.statements;
+
+import java.sql.SQLException;
+import cl.telemodem.jdbcservice2.domain.core.DroolsGlobal;
+import cl.telemodem.jdbcservice2.domain.core.SqlStatementHandler;
+import cl.telemodem.jdbcservice2.domain.model.ProviderStatementDTO;
+import cl.telemodem.jdbcservice2.domain.model.QueryContextDTO;
+import cl.telemodem.jdbcservice2.domain.schemas.JdbcSchema;
+import cl.telemodem.jdbcservice2.domain.types.MutableTable;
+import net.sf.jsqlparser.JSQLParserException;
+import net.sf.jsqlparser.parser.CCJSqlParserUtil;
+import net.sf.jsqlparser.statement.alter.Alter;
+import net.sf.jsqlparser.statement.alter.AlterExpression;
+import net.sf.jsqlparser.statement.alter.AlterOperation;
+
+@DroolsGlobal
+public class AlterTableStatement extends SqlStatementHandler{
+
+	@Override
+	protected ProviderStatementDTO parse(QueryContextDTO query) throws Exception {
+		ProviderStatementDTO returnable = new ProviderStatementDTO();
+		net.sf.jsqlparser.statement.Statement statement = CCJSqlParserUtil.parse(query.getQuery());
+		Alter alter = (Alter) statement;
+        JdbcSchema schema = engine.getAllSchemas().get(alter.getTable().getSchemaName().toUpperCase());
+        returnable.setParsedStatement(statement);
+	    returnable.setTable(alter.getTable().getName().toUpperCase().trim());
+	    returnable.setSchema(schema.getName());	    
+		return returnable;
+	}
+
+	@Override
+	protected void run(QueryContextDTO query, ProviderStatementDTO statementDTO) throws SQLException {
+		Alter alter = (Alter) statementDTO.getParsedStatement();
+	    JdbcSchema schema = engine.getAllSchemas().get(statementDTO.getSchema());
+	    var table = schema.getTable(statementDTO.getTable());
+	    if(table instanceof MutableTable) {
+	    	for (AlterExpression expr : alter.getAlterExpressions()) {
+		        if (expr.getOperation() == AlterOperation.ADD) {
+		        	((MutableTable) table).alterAdd(expr);
+		        } else if (expr.getOperation() == AlterOperation.DROP) {
+		        	((MutableTable) table).alterRemove(expr);
+		        }
+		    }
+	    }
+	    schema.getTableMap().put(statementDTO.getTable(), table);
+		engine.getAllSchemas().put(statementDTO.getSchema(), schema);
+	}
+
+	@Override
+	protected Boolean isAbleTo(QueryContextDTO query) throws JSQLParserException {
+		net.sf.jsqlparser.statement.Statement ctst = CCJSqlParserUtil.parse(query.getQuery());
+		Alter ct = (Alter) ctst;
+		var to = ct.getTable().getFullyQualifiedName().split("\\.")[0];
+    	return (pservice.isAbleTo("ALTER", to, engine.getOwner().get()));
+	}
+
+}

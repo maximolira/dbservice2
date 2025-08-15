@@ -29,6 +29,7 @@ public class ProfileService {
 		this.addPrivilege("INSERT", defaultUsername.toUpperCase(), defaultUsername.toUpperCase());
 		this.addPrivilege("DELETE", defaultUsername.toUpperCase(), defaultUsername.toUpperCase());
 		this.addPrivilege("UPDATE", defaultUsername.toUpperCase(), defaultUsername.toUpperCase());
+		this.addPrivilege("ALTER", defaultUsername.toUpperCase(), defaultUsername.toUpperCase());
 	}
 	public void addPrivilege(String privilege,String on,String to) {
     	Map<String,String> permisos = new HashMap<String,String>();

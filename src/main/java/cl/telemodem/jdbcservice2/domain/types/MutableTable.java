@@ -109,45 +109,6 @@ public abstract class MutableTable implements ModifiableTable, CustomTable {
 			throw new RuntimeException("unauthorized");
 		}
 	}
-	protected void deleteRow(Multimap<Condition.Operator,Condition> conditions) {
-		ApplicationContext appCtx = ApplicationContextUtils.getApplicationContext();
-		var service =  appCtx.getBean("profileService", ProfileService.class);
-		var cservice =  appCtx.getBean("engineService", EngineService.class);
-		if(
-				service.isAbleTo("DELETE", owner+"."+tablename, cservice.getOwner().get() ) ||
-				service.isAbleTo("DELETE", owner,cservice.getOwner().get())
-		){
-			this.delete(conditions);
-		}  else {
-			throw new RuntimeException("unauthorized");
-		}
-	}
-	protected void insertNewRow(List<Map<String, Object>> newRow) {
-		ApplicationContext appCtx = ApplicationContextUtils.getApplicationContext();
-		var service =  appCtx.getBean("profileService", ProfileService.class);
-		var cservice =  appCtx.getBean("engineService", EngineService.class);
-		if(
-				service.isAbleTo("INSERT", owner+"."+tablename, cservice.getOwner().get() ) ||
-				service.isAbleTo("INSERT", owner,cservice.getOwner().get() )
-		){
-			this.insert(newRow);
-		} else {
-			throw new RuntimeException("unauthorized");
-		}
-	}
-	protected void updateRow(Multimap<Condition.Operator,Condition> conditions, List<Map<String, Object>> updatedData) {
-		ApplicationContext appCtx = ApplicationContextUtils.getApplicationContext();
-		var service =  appCtx.getBean("profileService", ProfileService.class);
-		var cservice =  appCtx.getBean("engineService", EngineService.class);
-		if(
-				service.isAbleTo("UPDATE", owner+"."+tablename, cservice.getOwner().get() ) ||
-				service.isAbleTo("UPDATE", owner,cservice.getOwner().get() )
-		){
-			this.update(conditions, updatedData);
-		} else {
-			throw new RuntimeException("unauthorized");
-		}
-	}
 	protected List<Object[]> selectRowsFrom(List<Map<String, Object>> data) {
 	    List<Object[]> rows = new ArrayList<>();
 	    Integer counter = 0;
