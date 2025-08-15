@@ -5,6 +5,8 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
+import java.util.function.BiPredicate;
 
 import org.apache.calcite.config.CalciteConnectionConfig;
 import org.apache.calcite.jdbc.JavaTypeFactoryImpl;
@@ -61,11 +63,33 @@ public abstract class MutableTable implements ModifiableTable, CustomTable {
 	protected abstract List<Object[]> select(List<String> columns);
 	public abstract Map<String, SqlTypeName> getTypes();
 	public abstract void deleteAll();
-	public abstract void delete(Multimap<Condition.Operator,Condition> rowToDelete, Boolean hasWhere);
+	public abstract void delete(Multimap<Condition.Operator,Condition> conditions);
 	public abstract void insert(List<Map<String, Object>> newRow);
-	public abstract void update(List<Map<String,Object>> rowToUpdate, List<String> updatedColumns, List<String> findedValues);
+	public abstract void update(Multimap<Condition.Operator,Condition> conditions, List<Map<String, Object>> updatedData);
 	public abstract void alterAdd(AlterExpression expr);
 	public abstract void alterRemove(AlterExpression expr);
+	
+	@SuppressWarnings({ "unchecked", "rawtypes" })
+	protected BiPredicate<Condition, Map<String, Object>> comparator = (cond, row1) -> {
+	    Object rowValue = row1.get(cond.getColumn());
+	    Object condValue = cond.getValue();
+	    switch (cond.getOperator()) {
+	        case EQ: return Objects.equals(rowValue, condValue);
+	        case NEQ: return !Objects.equals(rowValue, condValue);
+	        case LT: return ((Comparable) rowValue).compareTo(condValue) < 0;
+	        case LTE: return ((Comparable) rowValue).compareTo(condValue) <= 0;
+	        case GT: return ((Comparable) rowValue).compareTo(condValue) > 0;
+	        case GTE: return ((Comparable) rowValue).compareTo(condValue) >= 0;
+	        case LIKE:
+	            return rowValue != null && rowValue.toString().matches(condValue.toString().replace("%", ".*"));
+	        case ILIKE:
+	            return rowValue != null && rowValue.toString().toLowerCase()
+	                   .matches(condValue.toString().toLowerCase().replace("%", ".*"));
+	        default: return false;
+	    }
+	};
+	
+	
 	
 	@Override
 	public String getComments() {
@@ -85,7 +109,7 @@ public abstract class MutableTable implements ModifiableTable, CustomTable {
 			throw new RuntimeException("unauthorized");
 		}
 	}
-	protected void deleteRow(Multimap<Condition.Operator,Condition> newRow,Boolean hasWhere) {
+	protected void deleteRow(Multimap<Condition.Operator,Condition> conditions) {
 		ApplicationContext appCtx = ApplicationContextUtils.getApplicationContext();
 		var service =  appCtx.getBean("profileService", ProfileService.class);
 		var cservice =  appCtx.getBean("engineService", EngineService.class);
@@ -93,7 +117,7 @@ public abstract class MutableTable implements ModifiableTable, CustomTable {
 				service.isAbleTo("DELETE", owner+"."+tablename, cservice.getOwner().get() ) ||
 				service.isAbleTo("DELETE", owner,cservice.getOwner().get())
 		){
-			this.delete(newRow,hasWhere);
+			this.delete(conditions);
 		}  else {
 			throw new RuntimeException("unauthorized");
 		}
@@ -111,7 +135,7 @@ public abstract class MutableTable implements ModifiableTable, CustomTable {
 			throw new RuntimeException("unauthorized");
 		}
 	}
-	protected void updateRow(List<Map<String,Object>> rowToUpdate, List<String> updatedColumns, List<String> findedValues) {
+	protected void updateRow(Multimap<Condition.Operator,Condition> conditions, List<Map<String, Object>> updatedData) {
 		ApplicationContext appCtx = ApplicationContextUtils.getApplicationContext();
 		var service =  appCtx.getBean("profileService", ProfileService.class);
 		var cservice =  appCtx.getBean("engineService", EngineService.class);
@@ -119,7 +143,7 @@ public abstract class MutableTable implements ModifiableTable, CustomTable {
 				service.isAbleTo("UPDATE", owner+"."+tablename, cservice.getOwner().get() ) ||
 				service.isAbleTo("UPDATE", owner,cservice.getOwner().get() )
 		){
-			this.update(rowToUpdate, updatedColumns, findedValues);
+			this.update(conditions, updatedData);
 		} else {
 			throw new RuntimeException("unauthorized");
 		}
@@ -230,5 +254,17 @@ public abstract class MutableTable implements ModifiableTable, CustomTable {
             @Nullable List<RexNode> sourceExpressionList, boolean flattened) {     
         return LogicalTableModify.create(table, catalogReader, child, operation, updateColumnList, sourceExpressionList, flattened);
     }
-		
+	
+    
+    public Map<String, Object> getDataType(String columnName) {
+    	SqlTypeName expectedType = columnSchema.get(columnName);
+    	ApplicationContext appCtx = ApplicationContextUtils.getApplicationContext();
+	    EngineService engineService = appCtx.getBean(EngineService.class);
+        return engineService.supportedDataTypes().stream()
+                .filter(t -> t.get("calciteType").equals(expectedType.toString()))
+                .findFirst()
+                .orElseThrow(() -> new IllegalArgumentException(
+                        "Tipo de dato no soportado para columna: " + columnName));
+    }
+    
 }

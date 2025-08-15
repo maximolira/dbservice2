@@ -22,7 +22,6 @@ public class ProviderStatementDTO {
 	private List<String> findedColumns; 
 	private String table;
 	private String schema;
-	private Boolean existWhere;
 	private String relatedSQL;
 	private List<Condition> updateConditions;
 	private List<Condition> whereConditions;

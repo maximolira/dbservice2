@@ -4,13 +4,10 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import org.apache.calcite.sql.type.SqlTypeName;
-import org.springframework.beans.factory.annotation.Autowired;
 import cl.telemodem.jdbcservice2.domain.core.DroolsGlobal;
 import cl.telemodem.jdbcservice2.domain.core.SqlStatementHandler;
 import cl.telemodem.jdbcservice2.domain.model.ProviderStatementDTO;
 import cl.telemodem.jdbcservice2.domain.model.QueryContextDTO;
-import cl.telemodem.jdbcservice2.domain.services.EngineService;
-import cl.telemodem.jdbcservice2.domain.services.ProfileService;
 import cl.telemodem.jdbcservice2.domain.types.MutableTable;
 import cl.telemodem.jdbcservice2.infraestructure.output.tables.CollectionMutableTable;
 import net.sf.jsqlparser.JSQLParserException;
@@ -21,13 +18,6 @@ import net.sf.jsqlparser.statement.create.table.CreateTable;
 @DroolsGlobal
 public class CreateTableStatement extends SqlStatementHandler {
 
-	@Autowired
-	private EngineService engine;
-	
-	@Autowired
-	private ProfileService pservice;
-	
-	
 	@Override
 	protected ProviderStatementDTO parse(QueryContextDTO query) throws JSQLParserException {
 		

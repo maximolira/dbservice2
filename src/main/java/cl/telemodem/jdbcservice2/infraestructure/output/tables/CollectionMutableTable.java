@@ -5,20 +5,20 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.locks.ReentrantReadWriteLock;
+import java.util.function.BiPredicate;
 import java.util.function.Function;
-import java.util.function.Predicate;
 import java.util.concurrent.locks.Lock;
 import org.apache.calcite.sql.type.SqlTypeName;
 import org.springframework.context.ApplicationContext;
-
 import com.google.common.collect.Multimap;
-
 import cl.telemodem.jdbcservice2.domain.services.EngineService;
 import cl.telemodem.jdbcservice2.domain.types.MutableTable;
 import cl.telemodem.jdbcservice2.infraestructure.confs.ApplicationContextUtils;
 import java.util.HashMap;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
+
 import net.sf.jsqlparser.statement.alter.AlterExpression;
 import net.sf.jsqlparser.statement.alter.AlterExpression.ColumnDataType;
 import cl.telemodem.jdbcservice2.domain.core.Condition;
@@ -44,47 +44,24 @@ public class CollectionMutableTable extends MutableTable {
 		}
 	}
 
-	@SuppressWarnings({ "unchecked", "rawtypes" })
 	@Override
-	public void delete(Multimap<Condition.Operator,Condition> rowToDelete, Boolean hasWhere) {
+	public void delete(Multimap<Condition.Operator,Condition> conditions) {
 		writeLock.lock();
 		try {
-			if (!hasWhere) {
+			if (conditions == null) {
 				data.clear();
-				return;
-			}
-			if (rowToDelete == null || rowToDelete.isEmpty()) {
 				return;
 			}
 			data.removeIf(row -> {
 			    if (row == null) return true;
-
-			    var andOr = rowToDelete.keySet();
-			    Predicate<Condition> comparator = cond -> {
-		            Object rowValue = row.get(cond.getColumn());
-		            Object condValue = cond.getValue();
-		            switch (cond.getOperator()) {
-		                case EQ: return Objects.equals(rowValue, condValue);
-		                case NEQ: return !Objects.equals(rowValue, condValue);
-		                case LT: return ((Comparable) rowValue).compareTo(condValue) < 0;
-		                case LTE: return ((Comparable) rowValue).compareTo(condValue) <= 0;
-		                case GT: return ((Comparable) rowValue).compareTo(condValue) > 0;
-		                case GTE: return ((Comparable) rowValue).compareTo(condValue) >= 0;
-		                case LIKE:
-		                    return rowValue != null && rowValue.toString().matches(condValue.toString().replace("%", ".*"));
-		                case ILIKE:
-		                    return rowValue != null && rowValue.toString().toLowerCase()
-		                           .matches(condValue.toString().toLowerCase().replace("%", ".*"));
-		                default: return false;
-		            }
-			    };
+			    var andOr = conditions.keySet();
 			    for (Iterator<Condition.Operator> iterator = andOr.iterator(); iterator.hasNext();) {
 			    	Condition.Operator cond = iterator.next();
 			    	if(cond.equals(Condition.Operator.OR)) {
 						// Devuelve true si alguna de las condiciones tipo IN coincide
-			    		return rowToDelete.get(cond).stream().anyMatch(comparator);
+			    		return conditions.get(cond).stream().anyMatch(c -> comparator.test(c, row));
 					} else if(cond.equals(Condition.Operator.AND)) {
-						return rowToDelete.get(cond).stream().allMatch(comparator);		
+						return conditions.get(cond).stream().allMatch(c -> comparator.test(c, row));		
 					}
 				}
 			    return false;
@@ -96,42 +73,24 @@ public class CollectionMutableTable extends MutableTable {
 
 	@Override
 	public void insert(List<Map<String, Object>> newRows) {
-	    // Obtengo el EngineService desde el contexto de Spring
 	    ApplicationContext appCtx = ApplicationContextUtils.getApplicationContext();
 	    EngineService engineService = appCtx.getBean(EngineService.class);
 
 	    writeLock.lock();
 	    try {
 	        List<Map<String, Object>> transformedRows = new ArrayList<>();
-
 	        for (Map<String, Object> row : newRows) {
 	            Map<String, Object> transformedRow = new HashMap<>();
-
 	            for (Map.Entry<String, Object> entry : row.entrySet()) {
 	                String columnName = entry.getKey().toUpperCase();
 	                Object value = entry.getValue();
-
-	                if (!columnSchema.containsKey(columnName)) {
-	                    throw new IllegalArgumentException("Columna no existente: " + entry.getKey());
-	                }
-
-	                SqlTypeName expectedType = columnSchema.get(columnName);
-
-	                // Busco el tipo soportado en EngineService
-	                Map<String, Object> typeDef = engineService.supportedDataTypes().stream()
-	                        .filter(t -> t.get("calciteType").equals(expectedType.toString()))
-	                        .findFirst()
-	                        .orElseThrow(() -> new IllegalArgumentException(
-	                                "Tipo de dato no soportado para columna: " + columnName));
-
+	                Map<String, Object> typeDef = getDataType(columnName);
 	                // Aplico el converter definido
 	                @SuppressWarnings("unchecked")
 	                Function<String, Object> converter = (Function<String, Object>) typeDef.get("converter");
 	                Object convertedValue = value == null ? null : converter.apply(String.valueOf(value));
-
 	                transformedRow.put(columnName, convertedValue);
 	            }
-
 	            transformedRows.add(transformedRow);
 	        }
 
@@ -145,53 +104,39 @@ public class CollectionMutableTable extends MutableTable {
 
 	
 	@Override
-	public void update(List<Map<String, Object>> rowToUpdate, List<String> updatedColumns, List<String> findedValues) {
+	public void update(Multimap<Condition.Operator,Condition> conditions, List<Map<String, Object>> updatedDatas) {
 		writeLock.lock();
 		try {
-			if (rowToUpdate == null || rowToUpdate.isEmpty() || updatedColumns == null || updatedColumns.isEmpty()) {
-				return;
-			}
-
-			// Validar que las columnas existan
-			for (String column : updatedColumns) {
-				if (!columnSchema.containsKey(column)) {
-					throw new IllegalArgumentException("Columna de actualización no existente: " + column);
-				}
-			}
-
-			for (String column : findedValues) {
-				if (!columnSchema.containsKey(column)) {
-					throw new IllegalArgumentException("Columna de búsqueda no existente: " + column);
-				}
-			}
+			Set<String> updatedColumns = updatedDatas.get(0).keySet();
 
 			// Si no hay valores de búsqueda, actualizar todas las filas
-			if (findedValues.isEmpty()) {
+			if (conditions.isEmpty()) {
 				for (Map<String, Object> row : data) {
-					updateRow(row, rowToUpdate.get(0), updatedColumns);
+					updateRow(row, updatedDatas.get(0), new ArrayList<>(updatedColumns));
 				}
 				return;
 			}
 
+			var andOr = conditions.keySet();
 			// Actualizar filas que coincidan con los criterios de búsqueda
 			for (Map<String, Object> row : data) {
-				if (matchesSearchCriteria(row, rowToUpdate, findedValues)) {
-					updateRow(row, rowToUpdate.get(0), updatedColumns);
+				Boolean mustUpdate = false;
+				for (Iterator<Condition.Operator> iterator = andOr.iterator(); iterator.hasNext();) {
+				    	Condition.Operator cond = iterator.next();
+				    	if(cond.equals(Condition.Operator.OR)) {
+				    		mustUpdate = conditions.get(cond).stream().anyMatch(c -> comparator.test(c, row));
+						} else if(cond.equals(Condition.Operator.AND)) {
+							mustUpdate = conditions.get(cond).stream().allMatch(c -> comparator.test(c, row));		
+						}
+				    	
+				}
+				if (mustUpdate) {
+					updateRow(row, updatedDatas.get(0), new ArrayList<>(updatedColumns));
 				}
 			}
 		} finally {
 			writeLock.unlock();
 		}
-	}
-
-	private boolean matchesSearchCriteria(Map<String, Object> row, List<Map<String, Object>> searchCriteria, List<String> findedValues) {
-		return searchCriteria.stream().anyMatch(criteria -> 
-			findedValues.stream().allMatch(column -> {
-				Object rowValue = row.get(column);
-				Object criteriaValue = criteria.get(column);
-				return Objects.equals(rowValue, criteriaValue);
-			})
-		);
 	}
 
 	@SuppressWarnings("rawtypes")
@@ -200,12 +145,8 @@ public class CollectionMutableTable extends MutableTable {
 		var cservice =  appCtx.getBean("engineService", EngineService.class);
 		for (String column : updatedColumns) {
 			Object value = newValues.get(column);
-			
-			if (!columnSchema.containsKey(column)) {
-                throw new IllegalArgumentException("Columna no existente: " + column);
-            }
-
-            SqlTypeName expectedType = columnSchema.get(column);
+            getDataType(column);
+			SqlTypeName expectedType = columnSchema.get(column);
 			boolean supportedTypeExists = cservice.supportedDataTypes().stream()
 					.filter(t -> t.get("calciteType").equals(expectedType.toString()))
 					.anyMatch(i -> {

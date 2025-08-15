@@ -682,4 +682,88 @@ public class SQLSchemasTest extends BaseSQLTest {
 	    this.executeStatement(new String[]{"drop table admin.testtable"}, "admin","admin");
 	}
 
+	@Test
+	@Tag("collection-tests")
+	@DisplayName("Validación de update usando IN con subquery")
+	void validateSQL022() throws Exception {
+		 String createTable = "CREATE TABLE admin.testtable(ID INTEGER,NAME VARCHAR(255),AGE INTEGER) type='HASHMAP'";
+		 String countQuery = "select count(*) as cantidad from admin.testtable";
+
+		    // Crear tabla
+		 this.executeStatement(new String[]{createTable}, "admin","admin");
+
+		    // Insertar registros
+		 this.executeStatement(new String[]{"INSERT INTO admin.testtable(ID,NAME,AGE) values (1,'Alice',30)"}, "admin","admin");
+		 this.executeStatement(new String[]{"INSERT INTO admin.testtable(ID,NAME,AGE) values (2,'Alice',31)"}, "admin","admin");
+		 this.executeStatement(new String[]{"INSERT INTO admin.testtable(ID,NAME,AGE) values (3,'Alice1',32)"}, "admin","admin");
+
+		 // Verificar count inicial = 3
+		 ResultSet r1 = this.executeStatement(new String[]{countQuery}, "admin","admin");
+		 Assertions.assertTrue(r1.next());
+		 Assertions.assertEquals(3, r1.getInt("CANTIDAD"));
+		 r1.close();
+		 
+		 this.executeStatement(new String[]{"update admin.testtable set age = 99 where id in (select id from admin.testtable where name = 'Alice')"}, "admin","admin");
+		 
+		 // Verificar cambio en id1
+		 ResultSet rid1 = this.executeStatement(new String[]{"SELECT * FROM admin.testtable where id = 1"}, "admin","admin");
+		 Assertions.assertTrue(rid1.next());
+		 Assertions.assertEquals(99, rid1.getInt("AGE"));
+		 rid1.close();
+
+		// Verificar cambio en id2
+		ResultSet rid2 = this.executeStatement(new String[]{"SELECT * FROM admin.testtable where id = 2"}, "admin","admin");
+		Assertions.assertTrue(rid2.next());
+		Assertions.assertEquals(99, rid2.getInt("AGE"));
+		rid2.close();
+		
+		 // Limpiar tablas
+	    this.executeStatement(new String[]{"drop table admin.testtable"}, "admin","admin");
+	}
+	
+	
+	@Test
+	@Tag("collection-tests")
+	@DisplayName("Validación de update sin where")
+	void validateSQL023() throws Exception {
+		 String createTable = "CREATE TABLE admin.testtable(ID INTEGER,NAME VARCHAR(255),AGE INTEGER) type='HASHMAP'";
+		 String countQuery = "select count(*) as cantidad from admin.testtable";
+
+		    // Crear tabla
+		 this.executeStatement(new String[]{createTable}, "admin","admin");
+
+		    // Insertar registros
+		 this.executeStatement(new String[]{"INSERT INTO admin.testtable(ID,NAME,AGE) values (1,'Alice',30)"}, "admin","admin");
+		 this.executeStatement(new String[]{"INSERT INTO admin.testtable(ID,NAME,AGE) values (2,'Alice',31)"}, "admin","admin");
+		 this.executeStatement(new String[]{"INSERT INTO admin.testtable(ID,NAME,AGE) values (3,'Alice1',32)"}, "admin","admin");
+
+		 // Verificar count inicial = 3
+		 ResultSet r1 = this.executeStatement(new String[]{countQuery}, "admin","admin");
+		 Assertions.assertTrue(r1.next());
+		 Assertions.assertEquals(3, r1.getInt("CANTIDAD"));
+		 r1.close();
+		 
+		 this.executeStatement(new String[]{"update admin.testtable set age = 99"}, "admin","admin");
+		 
+		 // Verificar cambio en id1
+		 ResultSet rid1 = this.executeStatement(new String[]{"SELECT * FROM admin.testtable where id = 1"}, "admin","admin");
+		 Assertions.assertTrue(rid1.next());
+		 Assertions.assertEquals(99, rid1.getInt("AGE"));
+		 rid1.close();
+
+		// Verificar cambio en id2
+		ResultSet rid2 = this.executeStatement(new String[]{"SELECT * FROM admin.testtable where id = 2"}, "admin","admin");
+		Assertions.assertTrue(rid2.next());
+		Assertions.assertEquals(99, rid2.getInt("AGE"));
+		rid2.close();
+		
+		// Verificar cambio en id2
+		ResultSet rid3 = this.executeStatement(new String[]{"SELECT * FROM admin.testtable where id = 3"}, "admin","admin");
+		Assertions.assertTrue(rid3.next());
+		Assertions.assertEquals(99, rid3.getInt("AGE"));
+		rid3.close();
+		
+		 // Limpiar tablas
+	    this.executeStatement(new String[]{"drop table admin.testtable"}, "admin","admin");
+	}
 }
