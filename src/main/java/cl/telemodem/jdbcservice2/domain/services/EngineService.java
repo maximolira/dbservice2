@@ -25,6 +25,7 @@ import org.springframework.stereotype.Service;
 
 import cl.telemodem.jdbcservice2.application.input.EnginePort;
 import cl.telemodem.jdbcservice2.domain.core.DroolsGlobal;
+import cl.telemodem.jdbcservice2.domain.core.QueryContextConfiguration;
 import cl.telemodem.jdbcservice2.domain.model.QueryContextDTO;
 import cl.telemodem.jdbcservice2.domain.schemas.BaseSchema;
 import cl.telemodem.jdbcservice2.domain.schemas.JdbcSchema;
@@ -47,6 +48,9 @@ public class EngineService implements EnginePort {
 	
 	@Autowired
 	private SessionService sessionService;
+	
+	@Autowired
+	private ProceduresService proceduresService;
 	
 	@Value("${default.credentials.username}")
 	private String defaultUsername;
@@ -120,11 +124,14 @@ public class EngineService implements EnginePort {
         try {
             this.owner.set(owner.toUpperCase());
             var queryDTO = new QueryContextDTO(originalSql, owner);
+            QueryContextConfiguration.setQuery(queryDTO);
             KieSession kieSession = kieContainer.newKieSession();
             Map<String, String> salida = new HashMap<>();
             kieSession.setGlobal("output", salida);
             kieSession.setGlobal("queryService", queryService);
             kieSession.setGlobal("sessionService", sessionService);
+            kieSession.setGlobal("proceduresService", proceduresService);
+            
             Map<String, Object> droolsGlobals = context.getBeansWithAnnotation(DroolsGlobal.class);
             for (Map.Entry<String, Object> entry : droolsGlobals.entrySet()) {
                 kieSession.setGlobal(entry.getKey(), entry.getValue());
@@ -204,6 +211,57 @@ public class EngineService implements EnginePort {
         ));
 
         return list;
+    }
+
+    
+    
+    public String[] parseSQLStatements(String body) {
+        List<String> statements = new ArrayList<>();
+        StringBuilder currentStatement = new StringBuilder();
+        boolean inString = false;
+        boolean inLineComment = false;
+        boolean inBlockComment = false;
+
+        for (int i = 0; i < body.length(); i++) {
+            char c = body.charAt(i);
+            char next = (i < body.length() - 1) ? body.charAt(i + 1) : '\0';
+
+            if (inLineComment) {
+                if ((c == '\n')|| (c == '\t')) {
+                    inLineComment = false;
+                }
+                continue;
+            } else if (inBlockComment) {
+                if (c == '*' && next == '/') {
+                    inBlockComment = false;
+                    i++; 
+                }
+                continue;
+            } else if (c == '-' && next == '-') {
+                inLineComment = true;
+                continue;
+            } else if (c == '/' && next == '*') {
+                inBlockComment = true;
+                i++;
+                continue;
+            } else if (c == '\'' && !inBlockComment && !inLineComment) {
+                inString = !inString;
+            } else if (c == ';' && !inString) {
+                statements.add(currentStatement.toString().trim());
+                currentStatement.setLength(0);
+                continue;
+            }
+
+            if (!inLineComment && !inBlockComment) {
+                currentStatement.append(c);
+            }
+        }
+
+        if (currentStatement.length() > 0) {
+            statements.add(currentStatement.toString().trim());
+        }
+
+        return statements.toArray(new String[0]);
     }
 
 }

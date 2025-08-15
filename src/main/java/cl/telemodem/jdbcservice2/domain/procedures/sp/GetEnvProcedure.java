@@ -1,4 +1,4 @@
-package cl.telemodem.jdbcservice2.domain.procedures;
+package cl.telemodem.jdbcservice2.domain.procedures.sp;
 
 import java.util.HashMap;
 import java.util.Map;

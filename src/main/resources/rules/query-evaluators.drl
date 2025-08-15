@@ -2,6 +2,7 @@ package rules;
 
 import cl.telemodem.jdbcservice2.domain.services.QueryService;
 import cl.telemodem.jdbcservice2.domain.services.SessionService;
+import cl.telemodem.jdbcservice2.domain.services.ProceduresService;
 import cl.telemodem.jdbcservice2.domain.model.QueryContextDTO;
 import cl.telemodem.jdbcservice2.domain.statements.CreateTableStatement;
 import cl.telemodem.jdbcservice2.domain.statements.DropTableStatement;
@@ -16,6 +17,7 @@ import cl.telemodem.jdbcservice2.domain.statements.CommentOnStatement;
 
 global QueryService queryService;
 global SessionService sessionService;
+global ProceduresService proceduresService;
 global CreateTableStatement createTableStatement;
 global DropTableStatement dropTableStatement;
 global InsertIntoStatement insertIntoStatement;
@@ -157,3 +159,20 @@ rule "isComment"
    then
        commentOnStatement.execute($queryDTO);
 end
+
+
+/* Sentencias CREATE/REPLACE PROCEDURE */
+rule "isCreateProcedure"
+   agenda-group "query-evaluator"
+   when
+       $queryDTO : QueryContextDTO(
+           query != null,
+           eval(
+               query.trim().toUpperCase().startsWith("CREATE PROCEDURE ") ||
+               query.trim().toUpperCase().startsWith("REPLACE PROCEDURE ")
+           )
+       )
+   then
+       proceduresService.createProcedure($queryDTO);
+end
+

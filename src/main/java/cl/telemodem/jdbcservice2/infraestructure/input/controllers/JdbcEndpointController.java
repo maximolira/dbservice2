@@ -42,12 +42,17 @@ public class JdbcEndpointController {
         try {
         	JSONObject session = this.session.getSession(authCode);
         	if (this.session.validate(authCode, engine.getAllSchemas())) {
-            	String[] sqlStatements = queryStatement.split(";");
-                JSONArray result = new JSONArray();
-                for (String originalSql : sqlStatements) {
-                    QueryContextDTO queryDTO = engine.executeStatements(originalSql,session.getString("username"));
+        		JSONArray result = new JSONArray();
+        		if(queryStatement.startsWith("CREATE PROCEDURE") || queryStatement.startsWith("REPLACE PROCEDURE")) {
+        			QueryContextDTO queryDTO = engine.executeStatements(queryStatement,session.getString("username"));
                     result.put(queryDTO.toJson());
-                }
+        		} else {
+        			String[] sqlStatements = queryStatement.split(";");
+                    for (String originalSql : sqlStatements) {
+                        QueryContextDTO queryDTO = engine.executeStatements(originalSql,session.getString("username"));
+                        result.put(queryDTO.toJson());
+                    }	
+        		}
                 return ResponseEntity.ok(result.toString());            
             } else {
                 throw new IllegalArgumentException("user not authorized");
