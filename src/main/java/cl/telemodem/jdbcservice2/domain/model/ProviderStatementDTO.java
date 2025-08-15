@@ -5,6 +5,8 @@ import java.util.List;
 import java.util.Map;
 import org.apache.calcite.sql.type.SqlTypeName;
 
+import com.google.common.collect.Multimap;
+
 import cl.telemodem.jdbcservice2.domain.core.Condition;
 import lombok.Data;
 import net.sf.jsqlparser.statement.Statement;
@@ -15,7 +17,7 @@ public class ProviderStatementDTO {
 	private Map<String, SqlTypeName> columnSchema;
 	private Map<String, Object> options;
 	private Map<String, Object> values;
-	private List<Condition> conditions;
+	private Multimap<Condition.Operator,Condition> conditions;
 	private List<Map<String, Object>> rowsToUpdate;
 	private List<String> findedColumns; 
 	private String table;

@@ -6,9 +6,13 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.locks.ReentrantReadWriteLock;
 import java.util.function.Function;
+import java.util.function.Predicate;
 import java.util.concurrent.locks.Lock;
 import org.apache.calcite.sql.type.SqlTypeName;
 import org.springframework.context.ApplicationContext;
+
+import com.google.common.collect.Multimap;
+
 import cl.telemodem.jdbcservice2.domain.services.EngineService;
 import cl.telemodem.jdbcservice2.domain.types.MutableTable;
 import cl.telemodem.jdbcservice2.infraestructure.confs.ApplicationContextUtils;
@@ -42,7 +46,7 @@ public class CollectionMutableTable extends MutableTable {
 
 	@SuppressWarnings({ "unchecked", "rawtypes" })
 	@Override
-	public void delete(List<Condition> rowToDelete, Boolean hasWhere) {
+	public void delete(Multimap<Condition.Operator,Condition> rowToDelete, Boolean hasWhere) {
 		writeLock.lock();
 		try {
 			if (!hasWhere) {
@@ -52,32 +56,39 @@ public class CollectionMutableTable extends MutableTable {
 			if (rowToDelete == null || rowToDelete.isEmpty()) {
 				return;
 			}
-			
-
 			data.removeIf(row -> {
-	            if (row == null) return true;
+			    if (row == null) return true;
 
-	            // Compara cada columna de las condiciones
-	            return rowToDelete.stream()
-	                    .allMatch(cond -> {
-	                        Object rowValue = row.get(cond.getColumn());
-	                        Object condValue = cond.getValue();
-	                        switch(cond.getOperator()) {
-	                            case EQ: return Objects.equals(rowValue, condValue);
-	                            case NEQ: return !Objects.equals(rowValue, condValue);
-	                            case LT: return ((Comparable) rowValue).compareTo(condValue) < 0;
-	                            case LTE: return ((Comparable) rowValue).compareTo(condValue) <= 0;
-	                            case GT: return ((Comparable) rowValue).compareTo(condValue) > 0;
-	                            case GTE: return ((Comparable) rowValue).compareTo(condValue) >= 0;
-	                            case LIKE:
-	                                return rowValue != null && rowValue.toString().matches(condValue.toString().replace("%", ".*"));
-	                            case ILIKE:
-	                                return rowValue != null && rowValue.toString().toLowerCase()
-	                                       .matches(condValue.toString().toLowerCase().replace("%", ".*"));
-	                            default: return false;
-	                        }
-	                    });
-	        });
+			    var andOr = rowToDelete.keySet();
+			    Predicate<Condition> comparator = cond -> {
+		            Object rowValue = row.get(cond.getColumn());
+		            Object condValue = cond.getValue();
+		            switch (cond.getOperator()) {
+		                case EQ: return Objects.equals(rowValue, condValue);
+		                case NEQ: return !Objects.equals(rowValue, condValue);
+		                case LT: return ((Comparable) rowValue).compareTo(condValue) < 0;
+		                case LTE: return ((Comparable) rowValue).compareTo(condValue) <= 0;
+		                case GT: return ((Comparable) rowValue).compareTo(condValue) > 0;
+		                case GTE: return ((Comparable) rowValue).compareTo(condValue) >= 0;
+		                case LIKE:
+		                    return rowValue != null && rowValue.toString().matches(condValue.toString().replace("%", ".*"));
+		                case ILIKE:
+		                    return rowValue != null && rowValue.toString().toLowerCase()
+		                           .matches(condValue.toString().toLowerCase().replace("%", ".*"));
+		                default: return false;
+		            }
+			    };
+			    for (Iterator<Condition.Operator> iterator = andOr.iterator(); iterator.hasNext();) {
+			    	Condition.Operator cond = iterator.next();
+			    	if(cond.equals(Condition.Operator.OR)) {
+						// Devuelve true si alguna de las condiciones tipo IN coincide
+			    		return rowToDelete.get(cond).stream().anyMatch(comparator);
+					} else if(cond.equals(Condition.Operator.AND)) {
+						return rowToDelete.get(cond).stream().allMatch(comparator);		
+					}
+				}
+			    return false;
+			});
 		} finally {
 			writeLock.unlock();
 		}

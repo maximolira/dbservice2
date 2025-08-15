@@ -39,6 +39,8 @@ import org.apache.calcite.sql.type.SqlTypeName;
 import org.checkerframework.checker.nullness.qual.Nullable;
 import org.springframework.context.ApplicationContext;
 
+import com.google.common.collect.Multimap;
+
 import cl.telemodem.jdbcservice2.domain.core.CustomTable;
 import cl.telemodem.jdbcservice2.domain.services.EngineService;
 import cl.telemodem.jdbcservice2.domain.services.ProfileService;
@@ -59,7 +61,7 @@ public abstract class MutableTable implements ModifiableTable, CustomTable {
 	protected abstract List<Object[]> select(List<String> columns);
 	public abstract Map<String, SqlTypeName> getTypes();
 	public abstract void deleteAll();
-	public abstract void delete(List<Condition> rowToDelete, Boolean hasWhere);
+	public abstract void delete(Multimap<Condition.Operator,Condition> rowToDelete, Boolean hasWhere);
 	public abstract void insert(List<Map<String, Object>> newRow);
 	public abstract void update(List<Map<String,Object>> rowToUpdate, List<String> updatedColumns, List<String> findedValues);
 	public abstract void alterAdd(AlterExpression expr);
@@ -83,7 +85,7 @@ public abstract class MutableTable implements ModifiableTable, CustomTable {
 			throw new RuntimeException("unauthorized");
 		}
 	}
-	protected void deleteRow(List<Condition> newRow,Boolean hasWhere) {
+	protected void deleteRow(Multimap<Condition.Operator,Condition> newRow,Boolean hasWhere) {
 		ApplicationContext appCtx = ApplicationContextUtils.getApplicationContext();
 		var service =  appCtx.getBean("profileService", ProfileService.class);
 		var cservice =  appCtx.getBean("engineService", EngineService.class);

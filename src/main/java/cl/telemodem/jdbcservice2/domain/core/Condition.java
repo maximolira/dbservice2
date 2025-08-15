@@ -3,7 +3,7 @@ package cl.telemodem.jdbcservice2.domain.core;
 import lombok.Getter;
 
 public class Condition {
-    public enum Operator { EQ, NEQ, LT, LTE, GT, GTE, LIKE, ILIKE }
+    public enum Operator { EQ, NEQ, LT, LTE, GT, GTE, LIKE, ILIKE,IN, AND,OR }
     @Getter
     private String column;
     @Getter

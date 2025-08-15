@@ -1,10 +1,14 @@
 package cl.telemodem.jdbcservice2.domain.statements;
 
-import java.util.ArrayList;
+import java.sql.SQLException;
+import java.util.Iterator;
 import java.util.List;
+import java.util.Map;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import org.springframework.beans.factory.annotation.Autowired;
+import com.google.common.collect.ArrayListMultimap;
+import com.google.common.collect.Multimap;
 import cl.telemodem.jdbcservice2.domain.core.Condition;
 import cl.telemodem.jdbcservice2.domain.core.DroolsGlobal;
 import cl.telemodem.jdbcservice2.domain.core.SqlStatementHandler;
@@ -18,8 +22,13 @@ import cl.telemodem.jdbcservice2.domain.types.MutableTable;
 import net.sf.jsqlparser.JSQLParserException;
 import net.sf.jsqlparser.expression.BinaryExpression;
 import net.sf.jsqlparser.expression.Expression;
+import net.sf.jsqlparser.expression.operators.conditional.AndExpression;
+import net.sf.jsqlparser.expression.operators.conditional.OrExpression;
+import net.sf.jsqlparser.expression.operators.relational.ExpressionList;
+import net.sf.jsqlparser.expression.operators.relational.InExpression;
 import net.sf.jsqlparser.parser.CCJSqlParserUtil;
 import net.sf.jsqlparser.statement.delete.Delete;
+import net.sf.jsqlparser.statement.select.Select;
 
 @DroolsGlobal
 public class DeleteStatement extends SqlStatementHandler {
@@ -44,7 +53,7 @@ public class DeleteStatement extends SqlStatementHandler {
 	    var columnsAll = columns.stream()
 	            .filter(ele -> ele[1].toString().equalsIgnoreCase(delete.getTable().getName()))
 	            .collect(Collectors.toList());
-	    List<Condition> conditions = new ArrayList<>();
+	    Multimap<Condition.Operator,Condition> conditions = ArrayListMultimap.create();
 	    if (delete.getWhere() != null) {
 	    	dto.setExistWhere(true);
 	        extractConditions(delete.getWhere(), columnsAll, conditions);
@@ -57,15 +66,57 @@ public class DeleteStatement extends SqlStatementHandler {
 	    return dto;
 	}
 
-	private void extractConditions(Expression expr, List<Object[]> columnsAll, List<Condition> conditions) {
+	@SuppressWarnings("deprecation")
+	private void extractConditions(Expression expr, List<Object[]> columnsAll, Multimap<Condition.Operator,Condition> conditions) throws SQLException {
+	    // Manejo de IN
+	    if (expr instanceof InExpression inExpr) {
+	        String columnName = inExpr.getLeftExpression().toString().toUpperCase();
+	        var rightExpr = inExpr.getRightExpression();
+	        // Lista de valores IN (...)
+	        if (rightExpr instanceof ExpressionList exprList) {
+	            for (Object obj : exprList.getExpressions()) {
+	                Expression e = (Expression) obj;  // cast explícito
+	                columnsAll.stream()
+	                    .filter(col -> col[3].toString().equalsIgnoreCase(columnName))
+	                    .findFirst()
+	                    .ifPresent(col -> {
+	                        Object value = convertValue(e.toString(), col[2].toString());
+	                        conditions.put(Condition.Operator.OR,new Condition(col[3].toString(), Condition.Operator.EQ, value));
+	                    });
+	            }
+	        } 
+	        // Subconsulta IN (SELECT ...)
+	        else if (rightExpr instanceof Select select) {
+	            String subquery = select.toString();
+	            subquery = subquery.substring(1, subquery.length() - 1).trim();
+	            var resucontext = engine.executeStatements(subquery, engine.getOwner().get());
+	            var list = resucontext.getResultArray();
+	            for (Iterator<Map<String, Object>> iterator = list.iterator(); iterator.hasNext();) {
+					Map<String, Object> map = iterator.next();
+					String subCol = map.keySet().iterator().next();
+				    Object value = map.get(subCol);
+				    conditions.put(Condition.Operator.OR,new Condition(columnName, Condition.Operator.EQ, value));
+				}
+	        }
+	    }
 
-	    if (expr instanceof BinaryExpression binExpr
-	            && !(binExpr instanceof net.sf.jsqlparser.expression.operators.conditional.AndExpression)
-	            && !(binExpr instanceof net.sf.jsqlparser.expression.operators.conditional.OrExpression)) {
+	    // AND recursivo
+	    else if (expr instanceof AndExpression andExpr) {
+	        extractConditions(andExpr.getLeftExpression(), columnsAll, conditions);
+	        extractConditions(andExpr.getRightExpression(), columnsAll, conditions);
+	    }
 
+	    // OR recursivo
+	    else if (expr instanceof OrExpression orExpr) {
+	        extractConditions(orExpr.getLeftExpression(), columnsAll, conditions);
+	        extractConditions(orExpr.getRightExpression(), columnsAll, conditions);
+	    }
+
+	    // Expresiones binarias normales (=, <>, >, <, etc.)
+	    else if (expr instanceof BinaryExpression binExpr) {
 	        String left = binExpr.getLeftExpression().toString();
 	        String right = binExpr.getRightExpression().toString();
-	        String operatorStr = binExpr.getStringExpression().trim().toUpperCase(); // '=', '>', '<', 'LIKE', etc.
+	        String operatorStr = binExpr.getStringExpression().trim().toUpperCase();
 
 	        Condition.Operator operator;
 	        switch (operatorStr) {
@@ -81,37 +132,27 @@ public class DeleteStatement extends SqlStatementHandler {
 	            default: throw new IllegalArgumentException("Operador no soportado: " + operatorStr);
 	        }
 
-	        // Caso columna a la izquierda
+	        // Columna a la izquierda
 	        columnsAll.stream()
 	            .filter(col -> col[3].toString().equalsIgnoreCase(left))
 	            .findFirst()
 	            .ifPresent(col -> {
 	                Object value = convertValue(right, col[2].toString());
-	                conditions.add(new Condition(col[3].toString(), operator, value));
+	                conditions.put(Condition.Operator.AND ,new Condition(col[3].toString(), operator, value));
 	            });
 
-	        // Caso columna a la derecha
+	        // Columna a la derecha
 	        columnsAll.stream()
 	            .filter(col -> col[3].toString().equalsIgnoreCase(right))
 	            .findFirst()
 	            .ifPresent(col -> {
 	                Object value = convertValue(left, col[2].toString());
-	                conditions.add(new Condition(col[3].toString(), operator, value));
+	                conditions.put(Condition.Operator.AND ,new Condition(col[3].toString(), operator, value));
 	            });
-
-	    }
-	    // Procesar AND recursivamente
-	    else if (expr instanceof net.sf.jsqlparser.expression.operators.conditional.AndExpression andExpr) {
-	        extractConditions(andExpr.getLeftExpression(), columnsAll, conditions);
-	        extractConditions(andExpr.getRightExpression(), columnsAll, conditions);
-	    }
-	    // Procesar OR recursivamente
-	    else if (expr instanceof net.sf.jsqlparser.expression.operators.conditional.OrExpression orExpr) {
-	        extractConditions(orExpr.getLeftExpression(), columnsAll, conditions);
-	        extractConditions(orExpr.getRightExpression(), columnsAll, conditions);
 	    }
 	}
-	
+
+		
 	
 	@SuppressWarnings("unchecked")
 	private Object convertValue(String rawValue, String sqlTypeName) {

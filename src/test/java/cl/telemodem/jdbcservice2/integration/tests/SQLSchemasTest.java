@@ -502,7 +502,7 @@ public class SQLSchemasTest extends BaseSQLTest {
 	@Test
 	@Tag("collection-tests")
 	@DisplayName("Validación básica de INSERT ... SELECT")
-	void validateInsertSelect017() throws Exception {
+	void validateSQL017() throws Exception {
 	    String createTable1 = "CREATE TABLE admin.sourceTable(ID INTEGER,NAME VARCHAR(255),AGE INTEGER) type='HASHMAP'";
 	    String createTable2 = "CREATE TABLE admin.targetTable(ID INTEGER,NAME VARCHAR(255),AGE INTEGER) type='HASHMAP'";
 	    String countQuery = "select count(*) as cantidad from admin.targetTable";
@@ -537,7 +537,7 @@ public class SQLSchemasTest extends BaseSQLTest {
 	@Test
 	@Tag("collection-tests")
 	@DisplayName("Validación de INSERT ... SELECT con filtro WHERE")
-	void validateInsertSelect018() throws Exception {
+	void validateSQL018() throws Exception {
 	    String createSource = "CREATE TABLE admin.source(ID INTEGER,NAME VARCHAR(255),AGE INTEGER) type='HASHMAP'";
 	    String createTarget = "CREATE TABLE admin.target(ID INTEGER,NAME VARCHAR(255),AGE INTEGER) type='HASHMAP'";
 	    String countTarget = "select count(*) as cantidad from admin.target";
@@ -571,7 +571,7 @@ public class SQLSchemasTest extends BaseSQLTest {
 	@Test
     @Tag("collection-tests")
     @DisplayName("Validación de UPDATE sobre tabla HASHMAP")
-    void validateUpdate001() throws Exception {
+    void validateSQL019() throws Exception {
         String createTable = "CREATE TABLE admin.testtable(ID INTEGER,NAME VARCHAR(255),AGE INTEGER) type='HASHMAP'";
         String selectQuery = "SELECT * FROM admin.testtable WHERE ID=1";
 
@@ -612,4 +612,74 @@ public class SQLSchemasTest extends BaseSQLTest {
         // Limpiar
         this.executeStatement(new String[]{"DROP TABLE admin.testtable"}, "admin", "admin");
     }
+	@Test
+	@Tag("collection-tests")
+	@DisplayName("Validación de delete usando operador IN")
+	void validateSQL020() throws Exception {
+	    String createTable = "CREATE TABLE admin.testtable(ID INTEGER,NAME VARCHAR(255),AGE INTEGER) type='HASHMAP'";
+	    String countQuery = "select count(*) as cantidad from admin.testtable";
+
+	    // Crear tabla
+	    this.executeStatement(new String[]{createTable}, "admin", "admin");
+
+	    // Insertar registros
+	    this.executeStatement(new String[]{"INSERT INTO admin.testtable(ID,NAME,AGE) values (1,'Alice',30)"}, "admin","admin");
+	    this.executeStatement(new String[]{"INSERT INTO admin.testtable(ID,NAME,AGE) values (2,'Alice',31)"}, "admin","admin");
+	    this.executeStatement(new String[]{"INSERT INTO admin.testtable(ID,NAME,AGE) values (3,'Alice1',32)"}, "admin","admin");
+
+	    // Verificar count = 3
+	    ResultSet r1 = this.executeStatement(new String[]{countQuery}, "admin","admin");
+	    Assertions.assertTrue(r1.next());
+	    Assertions.assertEquals(3, r1.getInt("CANTIDAD"));
+	    r1.close();
+
+	    // Delete usando IN
+	    this.executeStatement(new String[]{"delete from admin.testtable where ID in (1,2)"}, "admin","admin");
+
+	    // Verificar count = 1
+	    ResultSet r2 = this.executeStatement(new String[]{countQuery}, "admin","admin");
+	    Assertions.assertTrue(r2.next());
+	    Assertions.assertEquals(1, r2.getInt("CANTIDAD"));
+	    r2.close();
+
+	    // Limpiar tabla
+	    this.executeStatement(new String[]{"drop table admin.testtable"}, "admin","admin");
+	}
+
+	@Test
+	@Tag("collection-tests")
+	@DisplayName("Validación de delete usando IN con subquery")
+	void validateSQL021() throws Exception {
+	    String createTable = "CREATE TABLE admin.testtable(ID INTEGER,NAME VARCHAR(255),AGE INTEGER) type='HASHMAP'";
+	    String countQuery = "select count(*) as cantidad from admin.testtable";
+
+	    // Crear tabla
+	    this.executeStatement(new String[]{createTable}, "admin","admin");
+
+	    // Insertar registros
+	    this.executeStatement(new String[]{"INSERT INTO admin.testtable(ID,NAME,AGE) values (1,'Alice',30)"}, "admin","admin");
+	    this.executeStatement(new String[]{"INSERT INTO admin.testtable(ID,NAME,AGE) values (2,'Alice',31)"}, "admin","admin");
+	    this.executeStatement(new String[]{"INSERT INTO admin.testtable(ID,NAME,AGE) values (3,'Alice1',32)"}, "admin","admin");
+
+	    	    // Verificar count inicial = 3
+	    ResultSet r1 = this.executeStatement(new String[]{countQuery}, "admin","admin");
+	    Assertions.assertTrue(r1.next());
+	    Assertions.assertEquals(3, r1.getInt("CANTIDAD"));
+	    r1.close();
+
+	    // Delete usando IN con subquery
+	    this.executeStatement(new String[]{
+	        "delete from admin.testtable where ID in (select ID from admin.testtable where name = 'Alice')"
+	    }, "admin","admin");
+
+	    // Verificar count = 1 (queda solo ID=3)
+	    ResultSet r2 = this.executeStatement(new String[]{countQuery}, "admin","admin");
+	    Assertions.assertTrue(r2.next());
+	    Assertions.assertEquals(1, r2.getInt("CANTIDAD"));
+	    r2.close();
+
+	    // Limpiar tablas
+	    this.executeStatement(new String[]{"drop table admin.testtable"}, "admin","admin");
+	}
+
 }
