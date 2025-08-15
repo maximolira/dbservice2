@@ -51,6 +51,9 @@ public class SQLProfiledTest extends BaseSQLTest {
         
         String sql3 = "drop table testuser.testtable";
         this.executeStatement(new String[] {sql3},"admin","admin");
+        
+        String sql5 = "drop user testuser";
+        this.executeStatement(new String[] {sql5},"admin","admin");
 	}
 	
 	@Test
@@ -93,10 +96,13 @@ public class SQLProfiledTest extends BaseSQLTest {
             Assertions.assertTrue(result3.next(), "La tabla no debería estar vacía.");
             Assertions.fail("no se revoco e permiso");
 		} catch (Exception e) {
-			String sql3 = "drop table testuser.testtable";
-	        this.executeStatement(new String[] {sql3},"admin","admin");
+			
 		}
-
+        String sql3 = "drop table testuser.testtable";
+        this.executeStatement(new String[] {sql3},"admin","admin");
+        
+        String sql5 = "drop user testuser";
+        this.executeStatement(new String[] {sql5},"admin","admin");
 	}
 	
 	
