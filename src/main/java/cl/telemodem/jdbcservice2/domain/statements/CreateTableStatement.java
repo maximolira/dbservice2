@@ -54,11 +54,11 @@ public class CreateTableStatement extends SqlStatementHandler {
         if(!schema.getTableMap().containsKey(tablename.toUpperCase().trim())) {
         	var list = create.getTableOptionsStrings();	
         	if(list == null) {
-        		schema.getTableMap().put(tablename, new CollectionMutableTable(engine.getOwner().get(),tablename.trim().toUpperCase(),statementDTO.getColumnSchema()));
+        		schema.getTableMap().put(tablename, new CollectionMutableTable(owner1,tablename.trim().toUpperCase(),statementDTO.getColumnSchema()));
             } else {
             	Map<String, String> optionsMap = parseOptionsList(list);
              	String typet = optionsMap.get("TYPE").toUpperCase();
-             	schema.getTableMap().put(tablename.trim().toUpperCase(), this.createTable(typet, statementDTO));
+             	schema.getTableMap().put(tablename.trim().toUpperCase(), this.createTable(typet, statementDTO,owner1));
             }
         	engine.getAllSchemas().put(owner1.toUpperCase(), schema);
         } else {
@@ -66,11 +66,11 @@ public class CreateTableStatement extends SqlStatementHandler {
         }	
     }
 
-	private MutableTable createTable(String type,ProviderStatementDTO statementDTO) {
+	private MutableTable createTable(String type,ProviderStatementDTO statementDTO,String owner1) {
 		CreateTable create = (CreateTable) statementDTO.getParsedStatement();
 		String tablename = create.getTable().getFullyQualifiedName().split("\\.")[1];
 		if(type.equals("HASHMAP")) {
-			return new CollectionMutableTable(engine.getOwner().get(),tablename,statementDTO.getColumnSchema());	
+			return new CollectionMutableTable(owner1,tablename,statementDTO.getColumnSchema());	
 		}
 		return null;
 	}

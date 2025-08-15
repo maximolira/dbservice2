@@ -19,7 +19,6 @@ import cl.telemodem.jdbcservice2.domain.services.EngineService;
 import cl.telemodem.jdbcservice2.domain.services.MetadataService;
 import cl.telemodem.jdbcservice2.domain.services.ProfileService;
 import cl.telemodem.jdbcservice2.infraestructure.confs.ApplicationContextUtils;
-import net.sf.jsqlparser.JSQLParserException;
 import net.sf.jsqlparser.expression.BinaryExpression;
 import net.sf.jsqlparser.expression.Expression;
 import net.sf.jsqlparser.expression.operators.conditional.AndExpression;
@@ -42,7 +41,7 @@ public abstract class SqlStatementHandler {
 	
     protected abstract ProviderStatementDTO parse(QueryContextDTO query) throws Exception;
     protected abstract void run(QueryContextDTO query, ProviderStatementDTO statementDTO) throws SQLException;
-    protected abstract Boolean isAbleTo(QueryContextDTO query) throws JSQLParserException;
+    protected abstract Boolean isAbleTo(QueryContextDTO query) throws Exception;
     
     public void execute(QueryContextDTO query) {
         try {

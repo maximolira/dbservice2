@@ -45,16 +45,16 @@ public class ProfileService {
 		return list.size() > 0;	
 	}
 	public void removePrivilege(String privilege, String on, String to) {
-        for (Iterator<Map<String, String>> iterator = this.permisos.iterator(); iterator.hasNext(); ) {
-            Map<String, String> permiso = iterator.next();
-            if (permiso.get("PRIVILEGE").equals(privilege) &&
-                permiso.get("ON").equals(on) &&
-                permiso.get("TO").equals(to)) {
-                iterator.remove(); // Eliminar el permiso
-                break; // Terminar después de encontrar el permiso
-            }
-        }
-    }
+	    for (Iterator<Map<String, String>> iterator = this.permisos.iterator(); iterator.hasNext(); ) {
+	        Map<String, String> permiso = iterator.next();
+	        boolean match = (privilege == null || privilege.equals(permiso.get("PRIVILEGE")))
+	                     && (on == null || on.equals(permiso.get("ON")))
+	                     && (to == null || to.equals(permiso.get("TO")));
+	        if (match) {
+	            iterator.remove();
+	        }
+	    }
+	}
 	public List<Map<String,String>> getPrivileges(){
     	return this.permisos;
     }

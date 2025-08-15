@@ -21,6 +21,8 @@ public class BaseSQLTest {
 	        } else {
 	            return null;
 	        }
-	    }
+	    } catch (Exception e) {
+			throw new SQLException(e);
+		}
 	}
 }

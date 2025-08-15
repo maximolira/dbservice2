@@ -16,7 +16,7 @@ import cl.telemodem.jdbcservice2.integration.BaseSQLTest;
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.DEFINED_PORT)
 @DirtiesContext(classMode = ClassMode.AFTER_CLASS)
 @TestPropertySource(properties = "spring.profiles.active=test")
-public class SQLSchemasTest extends BaseSQLTest {
+public class SQLBasicTest extends BaseSQLTest {
 
 	@Test
     @Tag("schemas-tests")

@@ -15,9 +15,9 @@ public class QueryService {
 
 	@Autowired
 	private EngineService engine;
-
+	
     public void resolve(QueryContextDTO query) throws Exception {
-        Statement stmt = engine.getCalciteConnection().createStatement(ResultSet.TYPE_FORWARD_ONLY,ResultSet.CONCUR_READ_ONLY); 
+    	Statement stmt = engine.getCalciteConnection().createStatement(ResultSet.TYPE_FORWARD_ONLY,ResultSet.CONCUR_READ_ONLY); 
         stmt.execute(query.getQuery());
         ResultSet rs = stmt.getResultSet();
         if (rs != null) {

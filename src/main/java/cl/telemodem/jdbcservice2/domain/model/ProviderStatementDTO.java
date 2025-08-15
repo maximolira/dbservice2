@@ -26,6 +26,9 @@ public class ProviderStatementDTO {
 	private List<Condition> updateConditions;
 	private List<Condition> whereConditions;
 	private List<String> updatedColumns; 
+	private String privilege;
+	private String object;
+	private String grantee;
 	public ProviderStatementDTO(){
 		this.options = new HashMap<>();
 	}

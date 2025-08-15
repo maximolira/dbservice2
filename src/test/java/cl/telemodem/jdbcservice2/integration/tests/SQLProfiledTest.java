@@ -1,0 +1,103 @@
+package cl.telemodem.jdbcservice2.integration.tests;
+
+import java.sql.ResultSet;
+
+import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.Test;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.test.annotation.DirtiesContext;
+import org.springframework.test.annotation.DirtiesContext.ClassMode;
+import org.springframework.test.context.TestPropertySource;
+
+import cl.telemodem.jdbcservice2.integration.BaseSQLTest;
+
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.DEFINED_PORT)
+@DirtiesContext(classMode = ClassMode.AFTER_CLASS)
+@TestPropertySource(properties = "spring.profiles.active=test")
+public class SQLProfiledTest extends BaseSQLTest {
+	
+
+	@Test
+    @Tag("profiled-tests")
+    @DisplayName("creacion de usuario, se valida GRANT ")
+    void validateSQL001() throws Exception {
+		String sql0 = "CREATE USER testuser IDENTIFIED BY 'testing'";
+    	this.executeStatement(new String[] {sql0},"admin","admin");
+    	String sql1 = "CREATE TABLE testuser.testtable(ID INTEGER,NAME VARCHAR(255),AGE INTEGER) type='HASHMAP'";
+    	try {
+    		this.executeStatement(new String[] {sql1},"admin","admin");	
+		} catch (Exception e) {
+			String sql02 = "GRANT CREATE ON TESTUSER TO ADMIN";
+			String sql03 = "GRANT SELECT ON TESTUSER TO ADMIN";
+			String sql04 = "GRANT INSERT ON TESTUSER TO ADMIN";
+			String sql05 = "GRANT DROP ON TESTUSER TO ADMIN";
+			this.executeStatement(new String[] {sql02},"admin","admin");
+			this.executeStatement(new String[] {sql03},"admin","admin");
+			this.executeStatement(new String[] {sql04},"admin","admin");
+			this.executeStatement(new String[] {sql05},"admin","admin");
+			this.executeStatement(new String[] {sql1},"admin","admin");	
+		}
+    	String sql2 = "select * from testuser.testtable";
+        ResultSet result = this.executeStatement(new String[] {sql2},"admin","admin");
+        Assertions.assertFalse(result.next(), "La tabla debería estar vacía.");
+        
+        String sql4 = "INSERT INTO testuser.testtable(ID,NAME,AGE) values (1,'test',30);";
+        this.executeStatement(new String[] {sql4},"admin","admin");
+        
+        ResultSet result2 = this.executeStatement(new String[] {sql2},"admin","admin");
+        Assertions.assertTrue(result2.next(), "La tabla no debería estar vacía.");
+        
+        String sql3 = "drop table testuser.testtable";
+        this.executeStatement(new String[] {sql3},"admin","admin");
+	}
+	
+	@Test
+    @Tag("profiled-tests")
+    @DisplayName("creacion de usuario, se valida GRANT y REVOKE ")
+    void validateSQL002() throws Exception {
+		String sql0 = "CREATE USER testuser IDENTIFIED BY 'testing'";
+    	this.executeStatement(new String[] {sql0},"admin","admin");
+    	String sql1 = "CREATE TABLE testuser.testtable(ID INTEGER,NAME VARCHAR(255),AGE INTEGER) type='HASHMAP'";
+    	try {
+    		this.executeStatement(new String[] {sql1},"admin","admin");	
+		} catch (Exception e) {
+			String sql02 = "GRANT CREATE ON TESTUSER TO ADMIN";
+			String sql03 = "GRANT SELECT ON TESTUSER TO ADMIN";
+			String sql04 = "GRANT INSERT ON TESTUSER TO ADMIN";
+			String sql05 = "GRANT DROP ON TESTUSER TO ADMIN";
+			String sql06 = "GRANT REVOKE ON TESTUSER TO ADMIN";
+			this.executeStatement(new String[] {sql02},"admin","admin");
+			this.executeStatement(new String[] {sql03},"admin","admin");
+			this.executeStatement(new String[] {sql04},"admin","admin");
+			this.executeStatement(new String[] {sql05},"admin","admin");
+			this.executeStatement(new String[] {sql06},"admin","admin");
+			this.executeStatement(new String[] {sql1},"admin","admin");	
+		}
+    	String sql2 = "select * from testuser.testtable";
+        ResultSet result = this.executeStatement(new String[] {sql2},"admin","admin");
+        Assertions.assertFalse(result.next(), "La tabla debería estar vacía.");
+        
+        String sql4 = "INSERT INTO testuser.testtable(ID,NAME,AGE) values (1,'test',30);";
+        this.executeStatement(new String[] {sql4},"admin","admin");
+        
+        ResultSet result2 = this.executeStatement(new String[] {sql2},"admin","admin");
+        Assertions.assertTrue(result2.next(), "La tabla no debería estar vacía.");
+        
+        String sqlrv = "REVOKE SELECT ON TESTUSER FROM ADMIN";
+        this.executeStatement(new String[] {sqlrv},"admin","admin");
+        
+        try {
+            ResultSet result3 = this.executeStatement(new String[] {sql2},"admin","admin");
+            Assertions.assertTrue(result3.next(), "La tabla no debería estar vacía.");
+            Assertions.fail("no se revoco e permiso");
+		} catch (Exception e) {
+			String sql3 = "drop table testuser.testtable";
+	        this.executeStatement(new String[] {sql3},"admin","admin");
+		}
+
+	}
+	
+	
+}

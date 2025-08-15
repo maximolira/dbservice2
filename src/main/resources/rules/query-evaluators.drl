@@ -10,7 +10,8 @@ import cl.telemodem.jdbcservice2.domain.statements.InsertSelectStatement;
 import cl.telemodem.jdbcservice2.domain.statements.DeleteStatement;
 import cl.telemodem.jdbcservice2.domain.statements.UpdateStatement;
 import cl.telemodem.jdbcservice2.domain.statements.AlterTableStatement;
-
+import cl.telemodem.jdbcservice2.domain.statements.GrantStatement;
+import cl.telemodem.jdbcservice2.domain.statements.RevokeStatement;
 
 global QueryService queryService;
 global SessionService sessionService;
@@ -20,7 +21,9 @@ global InsertIntoStatement insertIntoStatement;
 global InsertSelectStatement insertSelectStatement;
 global DeleteStatement deleteStatement;
 global UpdateStatement updateStatement;
-global AlterTableStatement alterTableStatement
+global AlterTableStatement alterTableStatement;
+global GrantStatement grantStatement;
+global RevokeStatement revokeStatement;
 global java.util.Map output;
 
 /* Sentencias SELECT */
@@ -122,3 +125,24 @@ rule "isAlter"
    then
        alterTableStatement.execute($queryDTO);
 end
+
+
+/* Sentencias GRANT */
+rule "isGrant"
+   agenda-group "query-evaluator"
+   when
+       $queryDTO : QueryContextDTO( query != null, query.trim().toUpperCase().startsWith("GRANT ") )
+   then
+       grantStatement.execute($queryDTO);
+end
+
+
+/* Sentencias REVOKE */
+rule "isRevoke"
+   agenda-group "query-evaluator"
+   when
+       $queryDTO : QueryContextDTO( query != null, query.trim().toUpperCase().startsWith("REVOKE ") )
+   then
+       revokeStatement.execute($queryDTO);
+end
+

@@ -19,6 +19,9 @@ public class SessionService implements SessionPort{
 	@Autowired
 	private EngineService engine;
 	
+	@Autowired
+	private ProfileService pservice;
+	
 	@Override
 	public JSONObject getSession(String t) {
 		byte[] decodedBytes = Base64.getDecoder().decode(t);
@@ -90,21 +93,25 @@ public class SessionService implements SessionPort{
 	   }
 	   var schemaPlus = engine.getCalciteConnection().getRootSchema();
 	   schemaPlus.add(defaultUsername.toUpperCase(), defaultSchema);
+	   this.pservice.addPrivilege("GRANT", defaultUsername.toUpperCase().trim(), engine.getOwner().get());
        query.setRowsAffected(1);
 	}
 
 	public void dropUser(QueryContextDTO query) {
 	   String dropuserStatement = query.getQuery();
 	   String[] tokens = dropuserStatement.split("\\s+");
+	   String username = tokens[2].trim().toUpperCase();
 	   if (tokens.length != 3 || !"DROP".equalsIgnoreCase(tokens[0]) || !"USER".equalsIgnoreCase(tokens[1])) {
 		  throw new IllegalArgumentException("Invalid DROP USER command");
 	   }
-	   if (engine.getAllSchemas().containsKey(tokens[2].trim().toUpperCase())) {
-		   engine.getAllSchemas().remove(tokens[2].trim().toUpperCase());
+	   if (engine.getAllSchemas().containsKey(username)) {
+		   engine.getAllSchemas().remove(username);
 		   query.setRowsAffected(1);
 	   } else {
 		   throw new IllegalArgumentException("USER NOT EXISTS");
 	   }
+	   this.pservice.removePrivilege(null,username,null );
+	   this.pservice.removePrivilege(null,null,username );
 	}
 
 

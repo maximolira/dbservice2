@@ -7,8 +7,8 @@ import cl.telemodem.jdbcservice2.integration.tests.*;
 @Suite
 @SelectClasses({
 	SQLCatalogTest.class,
-	SQLSchemasTest.class
-	
+	SQLBasicTest.class,
+	SQLProfiledTest.class
 })
 public class TestLauncher {
 

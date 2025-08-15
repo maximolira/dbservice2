@@ -58,7 +58,7 @@ public abstract class MutableTable implements ModifiableTable, CustomTable {
 	@Getter
 	protected final Map<String, SqlTypeName> columnSchema;
 	protected String tablename;
-	protected String owner;
+	protected String owner1;
 	protected String comments;
 	protected abstract List<Object[]> select(List<String> columns);
 	public abstract Map<String, SqlTypeName> getTypes();
@@ -101,8 +101,8 @@ public abstract class MutableTable implements ModifiableTable, CustomTable {
 		var cservice =  appCtx.getBean("engineService", EngineService.class);
 		var service =  appCtx.getBean("profileService", ProfileService.class);
 		if(
-				service.isAbleTo("SELECT", owner+"."+tablename, cservice.getOwner().get() ) ||
-				service.isAbleTo("SELECT", owner,cservice.getOwner().get())
+				service.isAbleTo("SELECT", owner1.trim().toUpperCase()+"."+tablename.trim().toUpperCase(), cservice.getOwner().get() ) ||
+				service.isAbleTo("SELECT", owner1.trim().toUpperCase(),cservice.getOwner().get())
 		){
 			return this.select(columns);	
 		} else {
@@ -137,7 +137,7 @@ public abstract class MutableTable implements ModifiableTable, CustomTable {
 	public MutableTable(String owner,String tablename,Map<String, SqlTypeName> columnSchema) {
 		this.columnSchema = columnSchema;
 		this.tablename = tablename;
-		this.owner = owner;
+		this.owner1 = owner;
 		this.protoRowType = typeFactory -> {
 			var builder = typeFactory.builder();
 		    for (Map.Entry<String, SqlTypeName> entry : columnSchema.entrySet()) {
