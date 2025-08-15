@@ -57,6 +57,7 @@ public abstract class MutableTable implements ModifiableTable, CustomTable {
 	
 	@Getter
 	protected final Map<String, SqlTypeName> columnSchema;
+	@Getter
 	protected String tablename;
 	protected String owner1;
 	protected String comments;
@@ -94,6 +95,10 @@ public abstract class MutableTable implements ModifiableTable, CustomTable {
 	@Override
 	public String getComments() {
 		return comments;
+	}
+	
+	public void setTableComments(String comments) {
+		this.comments = comments;
 	}
 	
 	protected List<Object[]> getRows(List<String> columns) {

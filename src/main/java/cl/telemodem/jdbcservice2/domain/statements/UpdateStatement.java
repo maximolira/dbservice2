@@ -29,7 +29,8 @@ public class UpdateStatement extends SqlStatementHandler {
         Update update = (Update) CCJSqlParserUtil.parse(query.getQuery());
         String[] parts = update.getTable().getFullyQualifiedName().split("\\.", 2);
         String schema = parts.length > 1 ? parts[0] : null;
-        var columns = metadata.getAllColumns(engine.getAllSchemas());
+        var schemaobj = engine.getAllSchemas().get(schema.trim().toUpperCase());
+        var columns = metadata.getColumns(schemaobj);
         List<Object[]> columnsAll = columns.stream()
                 .filter(ele -> ele[1].toString().equalsIgnoreCase(update.getTable().getName()))
                 .collect(Collectors.toList());

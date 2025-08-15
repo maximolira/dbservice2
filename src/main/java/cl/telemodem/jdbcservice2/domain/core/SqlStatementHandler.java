@@ -40,7 +40,7 @@ public abstract class SqlStatementHandler {
 	protected MetadataService metadata;
 	
     protected abstract ProviderStatementDTO parse(QueryContextDTO query) throws Exception;
-    protected abstract void run(QueryContextDTO query, ProviderStatementDTO statementDTO) throws SQLException;
+    protected abstract void run(QueryContextDTO query, ProviderStatementDTO statementDTO) throws Exception;
     protected abstract Boolean isAbleTo(QueryContextDTO query) throws Exception;
     
     public void execute(QueryContextDTO query) {

@@ -6,5 +6,7 @@ import org.apache.calcite.sql.type.SqlTypeName;
 
 public interface CustomTable {
 	public String getComments();
+	public String getTablename();
+	public void setComments(String comments);
 	public Map<String,SqlTypeName> getTypes();
 }

@@ -29,6 +29,10 @@ public class JdbcSchema  extends AbstractSchema {
 	@Setter
 	protected Multimap<String, Function> functionMap = ArrayListMultimap.create();
 	
+	@Getter
+	@Setter
+	private Map<String, String> columnComments = new HashMap<>();
+	
 	@Override
     protected Multimap<String, Function> getFunctionMultimap() {   
         return functionMap;

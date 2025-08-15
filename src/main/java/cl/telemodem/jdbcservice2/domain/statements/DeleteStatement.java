@@ -24,7 +24,8 @@ public class DeleteStatement extends SqlStatementHandler {
 	    var delete = (Delete) statement;
 	    String[] parts = delete.getTable().getFullyQualifiedName().split("\\.", 2);
 	    String schema = parts.length > 1 ? parts[0] : null;
-	    var columns = metadata.getAllColumns(engine.getAllSchemas());
+	    var schemaObj = engine.getAllSchemas().get(schema.trim().toUpperCase());
+	    var columns = metadata.getColumns(schemaObj);
 	    var columnsAll = columns.stream()
 	            .filter(ele -> ele[1].toString().equalsIgnoreCase(delete.getTable().getName()))
 	            .collect(Collectors.toList());

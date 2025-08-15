@@ -19,7 +19,15 @@ import lombok.extern.log4j.Log4j2;
 @Log4j2
 @Service
 public class MetadataService {
-
+	
+	
+	
+	public List<Object[]> getColumns(JdbcSchema schema) throws InstantiationException, IllegalAccessException, IllegalArgumentException, InvocationTargetException, NoSuchMethodException, SecurityException {
+        List<Object[]> list = new ArrayList<>();
+        getProceduresColumnsBySchema(list, schema);
+        getTableColumnsBySchema(list, schema);
+        return list;
+    }
 	
 	public List<Object[]> getAllColumns(Map<String, JdbcSchema> schemas) throws InstantiationException, IllegalAccessException, IllegalArgumentException, InvocationTargetException, NoSuchMethodException, SecurityException {
         List<Object[]> list = new ArrayList<>();
@@ -31,27 +39,32 @@ public class MetadataService {
 	private void getAllProceduresColumns(Map<String, JdbcSchema> schemas, List<Object[]> list) throws InstantiationException, IllegalAccessException, IllegalArgumentException, InvocationTargetException, NoSuchMethodException, SecurityException {
 		for (Map.Entry<String, JdbcSchema> entry : schemas.entrySet()) {
             var schema = entry.getValue();
-            var fnames = schema.getFunctionNames();
-            for (Iterator<String> iterator = fnames.iterator(); iterator.hasNext();) {
-				String fname = iterator.next();
-				var fnt = (ScalarFunctionImpl) new ArrayList<>(schema.getFunctions(fname)).get(0);
-				for (int i = 0; i < fnt.getParameters().size(); i++) {
-					var parm = fnt.getParameters().get(i);				
-					Class<?> declaringClass = fnt.method.getDeclaringClass();
-					ProcedureExecutor proc = (ProcedureExecutor) declaringClass.getDeclaredConstructor().newInstance();
-					Map<String, SqlTypeName> typesMap = proc.getTypes();
-					String sqlType = typesMap.get(parm.getName().toUpperCase()).getName();
-					String comment = proc.getComments();
-					list.add(new Object[]{
-                            false,
-                            fname,
-                            sqlType,
-                            parm.getName().toUpperCase().trim(),
-                            255,
-                            "PROCEDURE",
-                            comment
-                    });
-				}
+            getProceduresColumnsBySchema(list, schema);
+		}
+	}
+
+	private void getProceduresColumnsBySchema(List<Object[]> list, JdbcSchema schema)
+			throws InstantiationException, IllegalAccessException, InvocationTargetException, NoSuchMethodException {
+		var fnames = schema.getFunctionNames();
+		for (Iterator<String> iterator = fnames.iterator(); iterator.hasNext();) {
+			String fname = iterator.next();
+			var fnt = (ScalarFunctionImpl) new ArrayList<>(schema.getFunctions(fname)).get(0);
+			for (int i = 0; i < fnt.getParameters().size(); i++) {
+				var parm = fnt.getParameters().get(i);				
+				Class<?> declaringClass = fnt.method.getDeclaringClass();
+				ProcedureExecutor proc = (ProcedureExecutor) declaringClass.getDeclaredConstructor().newInstance();
+				Map<String, SqlTypeName> typesMap = proc.getTypes();
+				String sqlType = typesMap.get(parm.getName().toUpperCase()).getName();
+				String comment1 = schema.getColumnComments().get(fname+"."+parm.getName().toUpperCase().trim());
+				list.add(new Object[]{
+		                false,
+		                fname,
+		                sqlType,
+		                parm.getName().toUpperCase().trim(),
+		                255,
+		                "PROCEDURE",
+		                comment1
+		        });
 			}
 		}
 	}
@@ -74,26 +87,29 @@ public class MetadataService {
 	private void getAllTableColumns(Map<String, JdbcSchema> schemas, List<Object[]> list) {
 		for (Map.Entry<String, JdbcSchema> entry : schemas.entrySet()) {
             var schema = entry.getValue();
-            var tables = schema.getTableMap();
-            for (Map.Entry<String, Table> entry1 : tables.entrySet()) {
-            	Map<String, SqlTypeName> columns = new HashMap<>();
-            	String comments = "";           	
-                var table = (CustomTable) entry1.getValue();
-                columns = table.getTypes();
-                comments = table.getComments();
-            	for (Map.Entry<String, SqlTypeName> entry2 : columns.entrySet()) {
-            		list.add(new Object[]{
-                            false,
-                            entry1.getKey(),
-                            entry2.getValue(),
-                            entry2.getKey(),
-                            255,
-                            entry2.getValue(),
-                            comments
-                    });
-                }
-            }
+            getTableColumnsBySchema(list, schema);
         }
+	}
+
+	private void getTableColumnsBySchema(List<Object[]> list, JdbcSchema schema) {
+		var tables = schema.getTableMap();
+		for (Map.Entry<String, Table> entry1 : tables.entrySet()) {
+			Map<String, SqlTypeName> columns = new HashMap<>();
+		    var table = (CustomTable) entry1.getValue();
+		    columns = table.getTypes();
+			for (Map.Entry<String, SqlTypeName> entry2 : columns.entrySet()) {
+				String comments = schema.getColumnComments().get(table.getTablename()+"."+entry2.getKey());
+				list.add(new Object[]{
+		                false,
+		                entry1.getKey(),
+		                entry2.getValue(),
+		                entry2.getKey(),
+		                255,
+		                entry2.getValue(),
+		                comments
+		        });
+		    }
+		}
 	}
 	
 	public List<Map<String,Object>> getAllTables(Map<String, JdbcSchema> schemas, Map<String, SqlTypeName> columnTypes) {

@@ -215,4 +215,10 @@ public class CollectionMutableTable extends MutableTable {
 		}
 	}
 
+	@Override
+	public void setComments(String comments) {
+		// TODO Auto-generated method stub
+		
+	}
+
 }

@@ -12,6 +12,7 @@ import cl.telemodem.jdbcservice2.domain.statements.UpdateStatement;
 import cl.telemodem.jdbcservice2.domain.statements.AlterTableStatement;
 import cl.telemodem.jdbcservice2.domain.statements.GrantStatement;
 import cl.telemodem.jdbcservice2.domain.statements.RevokeStatement;
+import cl.telemodem.jdbcservice2.domain.statements.CommentOnStatement;
 
 global QueryService queryService;
 global SessionService sessionService;
@@ -24,6 +25,7 @@ global UpdateStatement updateStatement;
 global AlterTableStatement alterTableStatement;
 global GrantStatement grantStatement;
 global RevokeStatement revokeStatement;
+global CommentOnStatement commentOnStatement;
 global java.util.Map output;
 
 /* Sentencias SELECT */
@@ -146,3 +148,12 @@ rule "isRevoke"
        revokeStatement.execute($queryDTO);
 end
 
+
+/* Sentencias COMMENT */
+rule "isComment"
+   agenda-group "query-evaluator"
+   when
+       $queryDTO : QueryContextDTO( query != null, query.trim().toUpperCase().startsWith("COMMENT ") )
+   then
+       commentOnStatement.execute($queryDTO);
+end

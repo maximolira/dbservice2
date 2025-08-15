@@ -29,6 +29,15 @@ public class ProviderStatementDTO {
 	private String privilege;
 	private String object;
 	private String grantee;
+	private String objectType; 
+	private String target;
+	private String comment;
+	private String columname;
+	
+	
+	
+	
+	
 	public ProviderStatementDTO(){
 		this.options = new HashMap<>();
 	}
