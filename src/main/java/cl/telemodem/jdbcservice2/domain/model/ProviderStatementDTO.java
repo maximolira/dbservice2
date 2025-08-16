@@ -35,9 +35,6 @@ public class ProviderStatementDTO {
 	private String columname;
 	
 	
-	
-	
-	
 	public ProviderStatementDTO(){
 		this.options = new HashMap<>();
 	}

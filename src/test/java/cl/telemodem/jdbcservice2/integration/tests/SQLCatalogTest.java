@@ -361,4 +361,206 @@ public class SQLCatalogTest extends BaseSQLTest {
         String sqlu7 = "drop user testuser";
         this.executeStatement(new String[] {sqlu7},"admin","admin");
     }
+    
+    @Test
+    @Tag("privileges-tests")
+    @DisplayName("Se prueba GRANT y REVOKE de privilegios básicos individualmente")
+    void validateSQL023() throws Exception {
+        // Crear usuario de prueba y tabla
+        this.executeStatement(new String[] {"CREATE USER testuser IDENTIFIED BY 'testing'"}, "admin", "admin");
+
+        String sql06 = "GRANT REVOKE ON TESTUSER TO ADMIN";
+		this.executeStatement(new String[] {sql06},"admin","admin");
+        // Lista de privilegios básicos
+        String[] basicPrivileges = {"SELECT", "INSERT", "UPDATE", "DELETE"};
+        for (String priv : basicPrivileges) {
+            // GRANT individual
+            this.executeStatement(new String[] {"GRANT " + priv + " ON TESTUSER TO ADMIN"}, "admin", "admin");
+
+            // Verificar en catálogo
+            ResultSet rs = this.executeStatement(new String[] {
+                "SELECT * FROM BASE.PRIVILEGES WHERE ON1 = 'TESTUSER' AND TO1 = 'ADMIN' AND PRIVILEGE = '" + priv + "'"
+            }, "admin", "admin");
+            Assertions.assertTrue(rs.next(), "No se encontró privilegio " + priv);
+
+            // REVOKE individual
+            this.executeStatement(new String[] {"REVOKE " + priv + " ON TESTUSER FROM ADMIN"}, "admin", "admin");
+
+            // Validar que desapareció
+            ResultSet rs2 = this.executeStatement(new String[] {
+                    "SELECT * FROM BASE.PRIVILEGES WHERE ON1 = 'TESTUSER' AND TO1 = 'ADMIN' AND PRIVILEGE = '" + priv + "'"
+                }, "admin", "admin");
+            Assertions.assertFalse(rs2.next(), "El privilegio " + priv + " no fue revocado correctamente");
+        }
+
+        // Cleanup
+        this.executeStatement(new String[] {"DROP USER testuser"}, "admin", "admin");
+    }
+
+    @Test
+    @Tag("privileges-tests")
+    @DisplayName("Se prueba GRANT y REVOKE de privilegios DDL individualmente (DROP, ALTER)")
+    void validateSQL024() throws Exception {
+        this.executeStatement(new String[] {"CREATE USER testuser IDENTIFIED BY 'testing'"}, "admin", "admin");
+        
+        String sql06 = "GRANT REVOKE ON TESTUSER TO ADMIN";
+		this.executeStatement(new String[] {sql06},"admin","admin");
+		
+        
+        String[] ddlPrivileges = {"DROP", "ALTER"};
+        for (String priv : ddlPrivileges) {
+            this.executeStatement(new String[] {"GRANT " + priv + " ON TESTUSER TO ADMIN"}, "admin", "admin");
+
+            // Verificar en catálogo
+            ResultSet rs = this.executeStatement(new String[] {
+                "SELECT * FROM BASE.PRIVILEGES WHERE ON1 = 'TESTUSER' AND TO1 = 'ADMIN' AND PRIVILEGE = '" + priv + "'"
+            }, "admin", "admin");
+            Assertions.assertTrue(rs.next(), "No se encontró privilegio " + priv);
+
+            this.executeStatement(new String[] {"REVOKE " + priv + " ON TESTUSER FROM ADMIN"}, "admin", "admin");
+
+            // Validar que desapareció
+            ResultSet rs2 = this.executeStatement(new String[] {
+                    "SELECT * FROM BASE.PRIVILEGES WHERE ON1 = 'TESTUSER' AND TO1 = 'ADMIN' AND PRIVILEGE = '" + priv + "'"
+                }, "admin", "admin");
+            Assertions.assertFalse(rs2.next(), "El privilegio " + priv + " no fue revocado correctamente");
+        }
+
+        this.executeStatement(new String[] {"DROP USER testuser"}, "admin", "admin");
+    }
+
+    @Test
+    @Tag("comment-tests")
+    @DisplayName("Validación de COMMENT ON TABLE")
+    void validateSQL025() throws Exception {
+        this.executeStatement(new String[] {"CREATE TABLE ADMIN.TEST_COMMENT_TABLE (ID INTEGER)"}, "admin", "admin");
+        this.executeStatement(new String[] {"COMMENT ON TABLE ADMIN.TEST_COMMENT_TABLE IS 'Tabla de prueba'"}, "admin", "admin");
+        ResultSet rs = this.executeStatement(new String[] {
+            "SELECT TABLE_COMMENT FROM BASE.TABLES WHERE TABLE_NAME = 'TEST_COMMENT_TABLE'"
+        }, "admin", "admin");
+        Assertions.assertTrue(rs.next());
+        Assertions.assertEquals("Tabla de prueba", rs.getString("TABLE_COMMENT"));
+
+        this.executeStatement(new String[] {"DROP TABLE ADMIN.TEST_COMMENT_TABLE"}, "admin", "admin");
+    }
+
+    @Test
+    @Tag("comment-tests")
+    @DisplayName("Validación de COMMENT ON COLUMN")
+    void validateSQL026() throws Exception {
+        this.executeStatement(new String[] {"CREATE TABLE ADMIN.TEST_COMMENT_TABLE2 (COLUMNA INTEGER)"}, "admin", "admin");
+        this.executeStatement(new String[] {"COMMENT ON COLUMN ADMIN.TEST_COMMENT_TABLE2.COLUMNA IS 'Columna de prueba'"}, "admin", "admin");
+        ResultSet rs = this.executeStatement(new String[] {
+            "SELECT COLUMN_COMMENT FROM BASE.COLUMNS WHERE TABLE_NAME = 'TEST_COMMENT_TABLE2' AND COLUMN_NAME='COLUMNA'"
+        }, "admin", "admin");
+        Assertions.assertTrue(rs.next());
+        Assertions.assertEquals("Columna de prueba", rs.getString("COLUMN_COMMENT"));
+        this.executeStatement(new String[] {"DROP TABLE ADMIN.TEST_COMMENT_TABLE2"}, "admin", "admin");
+    }
+    
+    @Test
+    @Tag("privileges-tests")
+    @DisplayName("Se prueba GRANT y REVOKE de privilegios EXECUTE y CREATE individualmente")
+    void validateSQL027() throws Exception {
+        this.executeStatement(new String[] {"CREATE USER testuser IDENTIFIED BY 'testing'"}, "admin", "admin");
+
+        String sql06 = "GRANT REVOKE ON TESTUSER TO ADMIN";
+        this.executeStatement(new String[] {sql06},"admin","admin");
+        String sql07 = "GRANT DROP ON TESTUSER TO ADMIN";
+        this.executeStatement(new String[] {sql07},"admin","admin");
+        
+        String[] privileges = {"EXECUTE", "CREATE"};
+        for (String priv : privileges) {
+            this.executeStatement(new String[] {"GRANT " + priv + " ON TESTUSER TO ADMIN"}, "admin", "admin");
+
+            ResultSet rs = this.executeStatement(new String[] {
+                "SELECT * FROM BASE.PRIVILEGES WHERE ON1 = 'TESTUSER' AND TO1 = 'ADMIN' AND PRIVILEGE = '" + priv + "'"
+            }, "admin", "admin");
+            Assertions.assertTrue(rs.next(), "No se encontró privilegio " + priv);
+
+            this.executeStatement(new String[] {"REVOKE " + priv + " ON TESTUSER FROM ADMIN"}, "admin", "admin");
+
+            ResultSet rs2 = this.executeStatement(new String[] {
+                "SELECT * FROM BASE.PRIVILEGES WHERE ON1 = 'TESTUSER' AND TO1 = 'ADMIN' AND PRIVILEGE = '" + priv + "'"
+            }, "admin", "admin");
+            Assertions.assertFalse(rs2.next(), "El privilegio " + priv + " no fue revocado correctamente");
+        }
+
+        this.executeStatement(new String[] {"DROP USER testuser"}, "admin", "admin");
+    }
+
+    @Test
+    @Tag("privileges-tests")
+    @DisplayName("Se prueba GRANT/REVOKE de privilegios en múltiples usuarios")
+    void validateSQL028() throws Exception {
+        this.executeStatement(new String[] {"CREATE USER user1 IDENTIFIED BY 'pwd1'"}, "admin", "admin");
+        this.executeStatement(new String[] {"CREATE USER user2 IDENTIFIED BY 'pwd2'"}, "admin", "admin");
+
+        String sql06 = "GRANT REVOKE ON USER1 TO ADMIN";
+        this.executeStatement(new String[] {sql06},"admin","admin");
+        
+        String sql07 = "GRANT REVOKE ON USER2 TO ADMIN";
+        this.executeStatement(new String[] {sql07},"admin","admin");
+        
+        
+        
+        String[] users = {"USER1", "USER2"};
+        String priv = "SELECT";
+
+        for (String user : users) {
+            this.executeStatement(new String[] {"GRANT " + priv + " ON "+ user + " TO ADMIN"}, "admin", "admin");
+
+            ResultSet rs = this.executeStatement(new String[] {
+                "SELECT * FROM BASE.PRIVILEGES WHERE TO1 = 'ADMIN' AND ON1 = '" + user + "' AND PRIVILEGE = '" + priv + "'"
+            }, "admin", "admin");
+            Assertions.assertTrue(rs.next(), "No se encontró privilegio en " + user);
+
+            this.executeStatement(new String[] {"REVOKE " + priv + " ON " + user + " from admin"}, "admin", "admin");
+
+            ResultSet rs2 = this.executeStatement(new String[] {
+                "SELECT * FROM BASE.PRIVILEGES WHERE TO1 = 'ADMIN' AND ON1 = '" + user + "' AND PRIVILEGE = '" + priv + "'"
+            }, "admin", "admin");
+            Assertions.assertFalse(rs2.next(), "El privilegio no fue revocado en " + user);
+        }
+
+        this.executeStatement(new String[] {"DROP USER user1" }, "admin", "admin");
+        this.executeStatement(new String[] {"DROP USER user2" }, "admin", "admin");
+    }
+
+    @Test
+    @Tag("privileges-tests")
+    @DisplayName("INSERT desde usuario con GRANT y verificación de REVOKE")
+    void validateSQL029() throws Exception {
+        // Crear usuario y tabla
+        this.executeStatement(new String[] {"CREATE USER testuser IDENTIFIED BY 'testing'",}, "admin", "admin");
+
+        this.executeStatement(new String[] {"GRANT CREATE ON TESTUSER TO ADMIN"}, "admin", "admin");
+        this.executeStatement(new String[] {"GRANT SELECT ON TESTUSER TO ADMIN"}, "admin", "admin");
+        this.executeStatement(new String[] {"GRANT DROP ON TESTUSER TO ADMIN"}, "admin", "admin");
+        this.executeStatement(new String[] {"GRANT REVOKE ON TESTUSER TO ADMIN"}, "admin", "admin");
+        this.executeStatement(new String[] {"GRANT INSERT ON TESTUSER to ADMIN"}, "admin", "admin");
+        
+        this.executeStatement(new String[] {"CREATE TABLE TESTUSER.TEST_CRUD (ID INTEGER, NAME VARCHAR(50))"}, "admin", "admin");
+        
+       
+        this.executeStatement(new String[] {"INSERT INTO TESTUSER.TEST_CRUD (ID, NAME) VALUES (1, 'Juan')"}, "admin", "admin");
+
+        // Verificar en la tabla
+        ResultSet rs = this.executeStatement(new String[] {"SELECT * FROM TESTUSER.TEST_CRUD WHERE ID=1"}, "admin", "admin");
+        Assertions.assertTrue(rs.next());
+        Assertions.assertEquals("Juan", rs.getString("NAME"));
+
+        // Revocar INSERT
+        this.executeStatement(new String[] {"REVOKE INSERT ON TESTUSER FROM ADMIN"}, "admin", "admin");
+
+        // Intento de INSERT debe fallar
+        Assertions.assertThrows(Exception.class, () -> {
+            this.executeStatement(new String[] {"INSERT INTO TESTUSER.TEST_CRUD (ID, NAME) VALUES (2, 'Pedro')"}, "admin", "admin");
+        });
+
+        // Cleanup
+        this.executeStatement(new String[] {"DROP TABLE TESTUSER.TEST_CRUD"}, "admin", "admin");
+        this.executeStatement(new String[] {"DROP USER testuser"}, "admin", "admin");
+    }
+
 }
