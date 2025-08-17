@@ -1,10 +1,14 @@
 package cl.telemodem.jdbcservice2.domain.statements;
 
 import java.sql.SQLException;
+
+import org.springframework.beans.factory.annotation.Autowired;
+
+import cl.telemodem.jdbcservice2.application.output.ResponseOutputPort;
 import cl.telemodem.jdbcservice2.domain.core.DroolsGlobal;
 import cl.telemodem.jdbcservice2.domain.core.SqlStatementHandler;
 import cl.telemodem.jdbcservice2.domain.model.ProviderStatementDTO;
-import cl.telemodem.jdbcservice2.domain.model.QueryContextDTO;
+import cl.telemodem.jdbcservice2.domain.model.StatementDTO;
 import cl.telemodem.jdbcservice2.domain.schemas.JdbcSchema;
 import cl.telemodem.jdbcservice2.domain.types.MutableTable;
 import net.sf.jsqlparser.JSQLParserException;
@@ -14,8 +18,11 @@ import net.sf.jsqlparser.statement.insert.Insert;
 @DroolsGlobal
 public class InsertSelectStatement extends SqlStatementHandler {
 	
+	@Autowired
+	private ResponseOutputPort serializer;
+	
 	@Override
-	protected ProviderStatementDTO parse(QueryContextDTO query) throws Exception {
+	protected ProviderStatementDTO parse(StatementDTO query) throws Exception {
 		ProviderStatementDTO dto = new ProviderStatementDTO();
 		net.sf.jsqlparser.statement.Statement statement = CCJSqlParserUtil.parse(query.getQuery());
     	Insert insert = (Insert) statement;
@@ -30,21 +37,21 @@ public class InsertSelectStatement extends SqlStatementHandler {
 	}
 
 	@Override
-	protected void run(QueryContextDTO query, ProviderStatementDTO statementDTO) throws SQLException {
-		var dtocontext = engine.executeStatements(statementDTO.getRelatedSQL(),engine.getOwner().get());
+	protected void run(StatementDTO query, ProviderStatementDTO statementDTO) throws SQLException {
+		var dtocontext = engine.executeStatements(statementDTO.getRelatedSQL(), query.getOwner().toUpperCase().trim());
 		JdbcSchema schema = engine.getAllSchemas().get(statementDTO.getSchema());
 		var table = (MutableTable) schema.getTableMap().get(statementDTO.getTable());
-		table.insert(dtocontext.getResultArray());
+		table.insert(serializer.getResultArray(dtocontext.getResultIterator(),dtocontext.getHasResultSet()));
 		schema.getTableMap().put(statementDTO.getTable(), table);
 		engine.getAllSchemas().put(statementDTO.getSchema(), schema);
 	}
 
 	@Override
-	protected Boolean isAbleTo(QueryContextDTO query) throws JSQLParserException {
+	protected Boolean isAbleTo(StatementDTO query) throws JSQLParserException {
 		net.sf.jsqlparser.statement.Statement ctst = CCJSqlParserUtil.parse(query.getQuery());
 		Insert ct = (Insert) ctst;
 		var to = ct.getTable().getFullyQualifiedName().split("\\.")[0];
-    	return (pservice.isAbleTo("INSERT", to, engine.getOwner().get()));
+    	return (pservice.isAbleTo("INSERT", to,  query.getOwner().toUpperCase().trim()));
 	}
 
 }

@@ -7,7 +7,7 @@ import net.sf.jsqlparser.statement.select.Values;
 import cl.telemodem.jdbcservice2.domain.core.DroolsGlobal;
 import cl.telemodem.jdbcservice2.domain.core.SqlStatementHandler;
 import cl.telemodem.jdbcservice2.domain.model.ProviderStatementDTO;
-import cl.telemodem.jdbcservice2.domain.model.QueryContextDTO;
+import cl.telemodem.jdbcservice2.domain.model.StatementDTO;
 import cl.telemodem.jdbcservice2.domain.schemas.JdbcSchema;
 import cl.telemodem.jdbcservice2.domain.types.MutableTable;
 import net.sf.jsqlparser.JSQLParserException;
@@ -22,7 +22,7 @@ import net.sf.jsqlparser.statement.insert.Insert;
 public class InsertIntoStatement extends SqlStatementHandler {
 
 	@Override
-	protected ProviderStatementDTO parse(QueryContextDTO query) throws JSQLParserException {
+	protected ProviderStatementDTO parse(StatementDTO query) throws JSQLParserException {
 	    ProviderStatementDTO dto = new ProviderStatementDTO();
 	    net.sf.jsqlparser.statement.Statement st = CCJSqlParserUtil.parse(query.getQuery());
 	    Insert ct = (Insert) st;
@@ -80,7 +80,7 @@ public class InsertIntoStatement extends SqlStatementHandler {
 	}
 
 	@Override
-	protected void run(QueryContextDTO query, ProviderStatementDTO statementDTO) {
+	protected void run(StatementDTO query, ProviderStatementDTO statementDTO) {
 		JdbcSchema schema = engine.getAllSchemas().get(statementDTO.getSchema());
 		var table = (MutableTable) schema.getTableMap().get(statementDTO.getTable());
 		var row = statementDTO.getValues();
@@ -90,11 +90,11 @@ public class InsertIntoStatement extends SqlStatementHandler {
 	}
 
 	@Override
-	protected Boolean isAbleTo(QueryContextDTO query) throws JSQLParserException {
+	protected Boolean isAbleTo(StatementDTO query) throws JSQLParserException {
 		net.sf.jsqlparser.statement.Statement ctst = CCJSqlParserUtil.parse(query.getQuery());
 		Insert ct = (Insert) ctst;
 		var to = ct.getTable().getFullyQualifiedName().split("\\.")[0];
-    	return (pservice.isAbleTo("INSERT", to, engine.getOwner().get()));
+    	return (pservice.isAbleTo("INSERT", to, query.getOwner().toUpperCase().trim()));
 	}
 	
 

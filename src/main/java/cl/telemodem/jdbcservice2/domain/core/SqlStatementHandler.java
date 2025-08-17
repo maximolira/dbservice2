@@ -13,8 +13,10 @@ import org.springframework.stereotype.Component;
 
 import com.google.common.collect.Multimap;
 
+import cl.telemodem.jdbcservice2.application.output.ResponseOutputPort;
 import cl.telemodem.jdbcservice2.domain.model.ProviderStatementDTO;
 import cl.telemodem.jdbcservice2.domain.model.QueryContextDTO;
+import cl.telemodem.jdbcservice2.domain.model.StatementDTO;
 import cl.telemodem.jdbcservice2.domain.services.EngineService;
 import cl.telemodem.jdbcservice2.domain.services.MetadataService;
 import cl.telemodem.jdbcservice2.domain.services.ProfileService;
@@ -39,15 +41,22 @@ public abstract class SqlStatementHandler {
 	@Autowired 
 	protected MetadataService metadata;
 	
-    protected abstract ProviderStatementDTO parse(QueryContextDTO query) throws Exception;
-    protected abstract void run(QueryContextDTO query, ProviderStatementDTO statementDTO) throws Exception;
-    protected abstract Boolean isAbleTo(QueryContextDTO query) throws Exception;
+	@Autowired
+	protected ResponseOutputPort responser;
+	
+    protected abstract ProviderStatementDTO parse(StatementDTO query) throws Exception;
+    protected abstract void run(StatementDTO query, ProviderStatementDTO statementDTO) throws Exception;
+    protected abstract Boolean isAbleTo(StatementDTO query) throws Exception;
     
     public void execute(QueryContextDTO query) {
         try {
-        	var statementDTO = this.parse(query);
-            if(isAbleTo(query)) {
-            	this.run(query,statementDTO);	
+        	StatementDTO dto = new StatementDTO();
+        	dto.setOwner(query.getOwner());
+        	dto.setQuery(query.getQuery());
+        	dto.setQueryId(query.getQueryId());
+        	var statementDTO = this.parse(dto);
+            if(isAbleTo(dto)) {
+            	this.run(dto,statementDTO);	
             } else {
             	throw new IllegalAccessError("Unauthorized");
             }	
@@ -104,7 +113,7 @@ public abstract class SqlStatementHandler {
 	            String subquery = select.toString();
 	            subquery = subquery.substring(1, subquery.length() - 1).trim();
 	            var resucontext = engine.executeStatements(subquery, engine.getOwner().get());
-	            var list = resucontext.getResultArray();
+	            var list = responser.getResultArray(resucontext.getResultIterator(),resucontext.getHasResultSet());
 	            for (Iterator<Map<String, Object>> iterator = list.iterator(); iterator.hasNext();) {
 					Map<String, Object> map = iterator.next();
 					String subCol = map.keySet().iterator().next();

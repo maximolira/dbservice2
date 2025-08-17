@@ -22,7 +22,9 @@ public class DroolsConfiguration {
     private KieFileSystem getKieFileSystem() {
         KieFileSystem kieFileSystem = kieServices.newKieFileSystem();
         List<String> rules = Arrays.asList(
-                "rules/query-evaluators.drl"
+        		"rules/wal-evaluators.drl",
+        		"rules/query-evaluators.drl"
+                
         );
         for (String rule : rules) {
             kieFileSystem.write(ResourceFactory.newClassPathResource(rule));

@@ -7,7 +7,7 @@ import org.apache.calcite.sql.type.SqlTypeName;
 import cl.telemodem.jdbcservice2.domain.core.DroolsGlobal;
 import cl.telemodem.jdbcservice2.domain.core.SqlStatementHandler;
 import cl.telemodem.jdbcservice2.domain.model.ProviderStatementDTO;
-import cl.telemodem.jdbcservice2.domain.model.QueryContextDTO;
+import cl.telemodem.jdbcservice2.domain.model.StatementDTO;
 import cl.telemodem.jdbcservice2.domain.types.MutableTable;
 import cl.telemodem.jdbcservice2.infraestructure.output.tables.CollectionMutableTable;
 import net.sf.jsqlparser.JSQLParserException;
@@ -19,7 +19,7 @@ import net.sf.jsqlparser.statement.create.table.CreateTable;
 public class CreateTableStatement extends SqlStatementHandler {
 
 	@Override
-	protected ProviderStatementDTO parse(QueryContextDTO query) throws JSQLParserException {
+	protected ProviderStatementDTO parse(StatementDTO query) throws JSQLParserException {
 		
 			ProviderStatementDTO returnable = new ProviderStatementDTO();
 			net.sf.jsqlparser.statement.Statement statement = CCJSqlParserUtil.parse(query.getQuery());
@@ -46,7 +46,7 @@ public class CreateTableStatement extends SqlStatementHandler {
 	}
 
 	@Override
-	protected void run(QueryContextDTO query, ProviderStatementDTO statementDTO) {
+	protected void run(StatementDTO query, ProviderStatementDTO statementDTO) {
 		CreateTable create = (CreateTable) statementDTO.getParsedStatement();
 		String tablename = create.getTable().getFullyQualifiedName().split("\\.")[1];
         String owner1 = create.getTable().getFullyQualifiedName().split("\\.")[0];
@@ -76,11 +76,11 @@ public class CreateTableStatement extends SqlStatementHandler {
 	}
 	
 	@Override
-	protected Boolean isAbleTo(QueryContextDTO query) throws JSQLParserException {
+	protected Boolean isAbleTo(StatementDTO query) throws JSQLParserException {
         net.sf.jsqlparser.statement.Statement ctst = CCJSqlParserUtil.parse(query.getQuery());
     	CreateTable ct = (CreateTable) ctst;
     	var to = ct.getTable().getFullyQualifiedName().split("\\.")[0];
-        return (pservice.isAbleTo("CREATE", to, engine.getOwner().get()));
+        return (pservice.isAbleTo("CREATE", to,  query.getOwner().toUpperCase().trim()));
     }
 	
 	

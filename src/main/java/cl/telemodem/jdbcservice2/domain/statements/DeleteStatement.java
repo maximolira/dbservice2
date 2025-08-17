@@ -7,7 +7,7 @@ import cl.telemodem.jdbcservice2.domain.core.Condition;
 import cl.telemodem.jdbcservice2.domain.core.DroolsGlobal;
 import cl.telemodem.jdbcservice2.domain.core.SqlStatementHandler;
 import cl.telemodem.jdbcservice2.domain.model.ProviderStatementDTO;
-import cl.telemodem.jdbcservice2.domain.model.QueryContextDTO;
+import cl.telemodem.jdbcservice2.domain.model.StatementDTO;
 import cl.telemodem.jdbcservice2.domain.schemas.JdbcSchema;
 import cl.telemodem.jdbcservice2.domain.types.MutableTable;
 import net.sf.jsqlparser.JSQLParserException;
@@ -18,7 +18,7 @@ import net.sf.jsqlparser.statement.delete.Delete;
 public class DeleteStatement extends SqlStatementHandler {
 	
 	@Override
-	protected ProviderStatementDTO parse(QueryContextDTO query) throws Exception {
+	protected ProviderStatementDTO parse(StatementDTO query) throws Exception {
 		ProviderStatementDTO dto = new ProviderStatementDTO();
 	    net.sf.jsqlparser.statement.Statement statement = CCJSqlParserUtil.parse(query.getQuery());
 	    var delete = (Delete) statement;
@@ -42,7 +42,7 @@ public class DeleteStatement extends SqlStatementHandler {
 
 	
 	@Override
-	protected void run(QueryContextDTO query, ProviderStatementDTO statementDTO) {
+	protected void run(StatementDTO query, ProviderStatementDTO statementDTO) {
 		JdbcSchema schema = engine.getAllSchemas().get(statementDTO.getSchema());
 		var table1 = (MutableTable) schema.getTableMap().get(statementDTO.getTable());
 		var data = statementDTO.getConditions();
@@ -52,11 +52,11 @@ public class DeleteStatement extends SqlStatementHandler {
 	}
 
 	@Override
-	protected Boolean isAbleTo(QueryContextDTO query) throws JSQLParserException {
+	protected Boolean isAbleTo(StatementDTO query) throws JSQLParserException {
 		net.sf.jsqlparser.statement.Statement ctst = CCJSqlParserUtil.parse(query.getQuery());
 		Delete ct = (Delete) ctst;
 		var to = ct.getTable().getFullyQualifiedName().split("\\.")[0];
-    	return (pservice.isAbleTo("DELETE", to, engine.getOwner().get()));
+    	return (pservice.isAbleTo("DELETE", to,  query.getOwner().toUpperCase().trim()));
 	}
 	
 }

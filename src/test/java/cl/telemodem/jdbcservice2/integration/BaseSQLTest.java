@@ -1,5 +1,6 @@
 package cl.telemodem.jdbcservice2.integration;
 
+import java.io.File;
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.ResultSet;
@@ -7,6 +8,9 @@ import java.sql.SQLException;
 import java.sql.Statement;
 import cl.telemodem.jdbcservice2.infraestructure.jdbc.JDBCDriver;
 import org.apache.commons.lang.StringUtils;
+import org.junit.jupiter.api.BeforeEach;
+import org.springframework.test.context.event.annotation.BeforeTestClass;
+import org.springframework.test.context.event.annotation.BeforeTestExecution;
 
 public class BaseSQLTest {
 	private String jdbcUrl = "jdbc:service:localhost:8080";
@@ -25,4 +29,5 @@ public class BaseSQLTest {
 			throw new SQLException(e);
 		}
 	}
+	
 }

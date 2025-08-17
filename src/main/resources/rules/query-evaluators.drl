@@ -1,6 +1,5 @@
 package rules;
 
-import cl.telemodem.jdbcservice2.domain.services.QueryService;
 import cl.telemodem.jdbcservice2.domain.services.SessionService;
 import cl.telemodem.jdbcservice2.domain.services.ProceduresService;
 import cl.telemodem.jdbcservice2.domain.model.QueryContextDTO;
@@ -15,7 +14,6 @@ import cl.telemodem.jdbcservice2.domain.statements.GrantStatement;
 import cl.telemodem.jdbcservice2.domain.statements.RevokeStatement;
 import cl.telemodem.jdbcservice2.domain.statements.CommentOnStatement;
 
-global QueryService queryService;
 global SessionService sessionService;
 global ProceduresService proceduresService;
 global CreateTableStatement createTableStatement;
@@ -29,15 +27,6 @@ global GrantStatement grantStatement;
 global RevokeStatement revokeStatement;
 global CommentOnStatement commentOnStatement;
 global java.util.Map output;
-
-/* Sentencias SELECT */
-rule "isSelectQuery"
-   agenda-group "query-evaluator"
-   when
-       $queryDTO : QueryContextDTO( query != null, query.trim().toUpperCase().startsWith("SELECT") )
-   then
-       queryService.resolve($queryDTO);
-end
 
 /* Sentencias CREATE USER */
 rule "isCreateUser"

@@ -1,0 +1,160 @@
+package rules;
+
+import cl.telemodem.jdbcservice2.domain.services.QueryService;
+import cl.telemodem.jdbcservice2.domain.services.EngineService;
+import cl.telemodem.jdbcservice2.domain.services.SessionService;
+import cl.telemodem.jdbcservice2.domain.services.ProceduresService;
+import cl.telemodem.jdbcservice2.domain.model.QueryContextDTO;
+
+global EngineService engineService;
+global QueryService queryService;
+global SessionService sessionService;
+global ProceduresService proceduresService;
+global java.util.Map output;
+
+/* Sentencias SELECT */
+rule "isSelectQuery"
+   agenda-group "wal-evaluator"
+   when
+       $queryDTO : QueryContextDTO( query != null, query.trim().toUpperCase().startsWith("SELECT") )
+   then
+       queryService.resolve($queryDTO);
+end
+
+/* Sentencias CREATE USER */
+rule "WALisCreateUser"
+   agenda-group "wal-evaluator"
+   when
+       $queryDTO : QueryContextDTO( query != null, query.trim().toUpperCase().startsWith("CREATE USER ") )
+   then
+       engineService.commit($queryDTO);
+end
+
+/* Sentencias DROP USER */
+rule "WALisDropUser"
+   agenda-group "wal-evaluator"
+   when
+       $queryDTO : QueryContextDTO( query != null, query.trim().toUpperCase().startsWith("DROP USER ") )
+   then
+       engineService.commit($queryDTO);
+end
+
+/* Sentencias CREATE TABLE */
+rule "WALisCreateTable"
+   agenda-group "wal-evaluator"
+   when
+       $queryDTO : QueryContextDTO( query != null, query.trim().toUpperCase().startsWith("CREATE TABLE ") )
+   then
+       engineService.commit($queryDTO);
+end
+
+/* Sentencias DROP TABLE */
+rule "WALisDropTable"
+   agenda-group "wal-evaluator"
+   when
+       $queryDTO : QueryContextDTO( query != null, query.trim().toUpperCase().startsWith("DROP TABLE ") )
+   then
+       engineService.commit($queryDTO);
+end
+
+/* Sentencias INSERT INTO simples */
+rule "WALisInsertInto"
+   agenda-group "wal-evaluator"
+   when
+       $queryDTO : QueryContextDTO(
+           query != null,
+           query.trim().toUpperCase().startsWith("INSERT INTO") &&
+           !query.toUpperCase().contains("SELECT")
+       )
+   then
+       engineService.commit($queryDTO);
+end
+
+/* Sentencias INSERT … SELECT */
+rule "WALisInsertSelect"
+   agenda-group "wal-evaluator"
+   when
+       $queryDTO : QueryContextDTO(
+           query != null,
+           query.trim().toUpperCase().startsWith("INSERT") &&
+           query.toUpperCase().contains("SELECT")
+       )
+   then
+       engineService.commit($queryDTO);
+end
+
+/* Sentencias DELETE */
+rule "WALisDelete"
+   agenda-group "wal-evaluator"
+   when
+       $queryDTO : QueryContextDTO( query != null, query.trim().toUpperCase().startsWith("DELETE FROM ") )
+   then
+       engineService.commit($queryDTO);
+end
+
+
+/* Sentencias UPDATE */
+rule "WALisUpdate"
+   agenda-group "wal-evaluator"
+   when
+       $queryDTO : QueryContextDTO( query != null, query.trim().toUpperCase().startsWith("UPDATE ") )
+   then
+       engineService.commit($queryDTO);
+end
+
+
+/* Sentencias ALTER */
+rule "WALisAlter"
+   agenda-group "wal-evaluator"
+   when
+       $queryDTO : QueryContextDTO( query != null, query.trim().toUpperCase().startsWith("ALTER ") )
+   then
+       engineService.commit($queryDTO);
+end
+
+
+/* Sentencias GRANT */
+rule "WALisGrant"
+   agenda-group "wal-evaluator"
+   when
+       $queryDTO : QueryContextDTO( query != null, query.trim().toUpperCase().startsWith("GRANT ") )
+   then
+       engineService.commit($queryDTO);
+end
+
+
+/* Sentencias REVOKE */
+rule "WALisRevoke"
+   agenda-group "wal-evaluator"
+   when
+       $queryDTO : QueryContextDTO( query != null, query.trim().toUpperCase().startsWith("REVOKE ") )
+   then
+       engineService.commit($queryDTO);
+end
+
+
+/* Sentencias COMMENT */
+rule "WALisComment"
+   agenda-group "wal-evaluator"
+   when
+       $queryDTO : QueryContextDTO( query != null, query.trim().toUpperCase().startsWith("COMMENT ") )
+   then
+       engineService.commit($queryDTO);
+end
+
+
+/* Sentencias CREATE/REPLACE PROCEDURE */
+rule "WALisCreateProcedure"
+   agenda-group "wal-evaluator"
+   when
+       $queryDTO : QueryContextDTO(
+           query != null,
+           eval(
+               query.trim().toUpperCase().startsWith("CREATE PROCEDURE ") ||
+               query.trim().toUpperCase().startsWith("REPLACE PROCEDURE ")
+           )
+       )
+   then
+       engineService.commit($queryDTO);
+end
+

@@ -3,17 +3,16 @@ package cl.telemodem.jdbcservice2.domain.statements;
 import java.sql.SQLException;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-
 import cl.telemodem.jdbcservice2.domain.core.DroolsGlobal;
 import cl.telemodem.jdbcservice2.domain.core.SqlStatementHandler;
 import cl.telemodem.jdbcservice2.domain.model.ProviderStatementDTO;
-import cl.telemodem.jdbcservice2.domain.model.QueryContextDTO;
+import cl.telemodem.jdbcservice2.domain.model.StatementDTO;
 
 @DroolsGlobal
 public class RevokeStatement extends SqlStatementHandler {
 
 	@Override
-	protected ProviderStatementDTO parse(QueryContextDTO query) throws Exception {
+	protected ProviderStatementDTO parse(StatementDTO query) throws Exception {
 		ProviderStatementDTO result = new ProviderStatementDTO();
 	    String revokePattern = 
 	        "REVOKE\\s+([A-Z_,\\s]+)\\s+ON\\s+([A-Z0-9_.*]+)\\s+FROM\\s+([A-Z0-9_@'\".*]+)";
@@ -30,14 +29,14 @@ public class RevokeStatement extends SqlStatementHandler {
 	}
 
 	@Override
-	protected void run(QueryContextDTO query, ProviderStatementDTO statementDTO) throws SQLException {
+	protected void run(StatementDTO query, ProviderStatementDTO statementDTO) throws SQLException {
 		pservice.removePrivilege(statementDTO.getPrivilege().toUpperCase()  ,statementDTO.getObject().toUpperCase(), statementDTO.getGrantee().toUpperCase());
 	}
 
 	@Override
-	protected Boolean isAbleTo(QueryContextDTO query) throws Exception {
+	protected Boolean isAbleTo(StatementDTO query) throws Exception {
 		var result = this.parse(query);
-        return (pservice.isAbleTo("REVOKE", result.getObject().toUpperCase(), engine.getOwner().get()));
+        return (pservice.isAbleTo("REVOKE", result.getObject().toUpperCase(), result.getGrantee().toUpperCase().trim()));
 	}
 
 }

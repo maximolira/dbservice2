@@ -1,10 +1,13 @@
 
 package cl.telemodem.jdbcservice2.domain.services;
 
+import java.io.File;
+import java.security.SecureRandom;
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.SQLException;
 import java.util.ArrayList;
+import java.util.Date;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -24,6 +27,7 @@ import org.springframework.context.ApplicationContext;
 import org.springframework.stereotype.Service;
 
 import cl.telemodem.jdbcservice2.application.input.EnginePort;
+import cl.telemodem.jdbcservice2.application.output.WALOutputPort;
 import cl.telemodem.jdbcservice2.domain.core.DroolsGlobal;
 import cl.telemodem.jdbcservice2.domain.core.QueryContextConfiguration;
 import cl.telemodem.jdbcservice2.domain.model.QueryContextDTO;
@@ -51,6 +55,9 @@ public class EngineService implements EnginePort {
 	
 	@Autowired
 	private ProceduresService proceduresService;
+	
+	@Autowired
+	private WALOutputPort WAL;
 	
 	@Value("${default.credentials.username}")
 	private String defaultUsername;
@@ -123,7 +130,37 @@ public class EngineService implements EnginePort {
     public QueryContextDTO executeStatements(String originalSql, String owner) {
         try {
             this.owner.set(owner.toUpperCase());
-            var queryDTO = new QueryContextDTO(originalSql, owner);
+            String queryId = this.generateRandomString(10);
+            var queryDTO = new QueryContextDTO();
+            queryDTO.setQueryId(queryId);
+            queryDTO.setQuery(originalSql);
+            queryDTO.setOwner(owner.toUpperCase().trim());
+            queryDTO.setCreatedAt(new Date());
+    		queryDTO.setStatus("CREATED");
+    		queryDTO.setHasResultSet(false);
+            QueryContextConfiguration.setQuery(queryDTO);
+            KieSession kieSession = kieContainer.newKieSession();
+            Map<String, String> salida = new HashMap<>();
+            kieSession.setGlobal("output", salida);
+            kieSession.setGlobal("engineService", this);
+            kieSession.setGlobal("queryService", queryService);
+            kieSession.setGlobal("sessionService", sessionService);
+            kieSession.setGlobal("proceduresService", proceduresService);
+            kieSession.insert(queryDTO);
+            kieSession.getAgenda().getAgendaGroup("wal-evaluator").setFocus();
+            kieSession.fireAllRules();
+            kieSession.dispose();
+            queryDTO.setStatus("RESOLVED");
+            queryDTO.setEndsAt(new Date());
+            return queryDTO;
+        } catch (Exception e) {
+            throw new RuntimeException(e.getMessage(), e);
+        }
+    }
+
+    @Override
+    public void resolveStatements(QueryContextDTO queryDTO) {
+        try {
             QueryContextConfiguration.setQuery(queryDTO);
             KieSession kieSession = kieContainer.newKieSession();
             Map<String, String> salida = new HashMap<>();
@@ -140,13 +177,13 @@ public class EngineService implements EnginePort {
             kieSession.getAgenda().getAgendaGroup("query-evaluator").setFocus();
             kieSession.fireAllRules();
             kieSession.dispose();
-            queryDTO.finish();
-            return queryDTO;
         } catch (Exception e) {
             throw new RuntimeException(e.getMessage(), e);
         }
     }
 
+    
+    
     public List<Map<String, Object>> supportedDataTypes() {
         List<Map<String, Object>> list = new ArrayList<>();
 
@@ -264,4 +301,24 @@ public class EngineService implements EnginePort {
         return statements.toArray(new String[0]);
     }
 
+    private static final String CHARACTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
+    private static final SecureRandom RANDOM = new SecureRandom();
+	public String generateRandomString(int length) {
+        StringBuilder result = new StringBuilder(length);
+        for (int i = 0; i < length; i++) {
+            int index = RANDOM.nextInt(CHARACTERS.length());
+            result.append(CHARACTERS.charAt(index));
+        }
+        return result.toString();
+    }
+	
+	
+	public void commit(QueryContextDTO query) {
+		WAL.commit(query);
+	}
+
+	@Override
+	public File walFile() {
+		return WAL.walFile();
+	}
 }

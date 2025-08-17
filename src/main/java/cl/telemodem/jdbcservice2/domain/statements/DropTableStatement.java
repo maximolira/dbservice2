@@ -3,7 +3,7 @@ package cl.telemodem.jdbcservice2.domain.statements;
 import cl.telemodem.jdbcservice2.domain.core.DroolsGlobal;
 import cl.telemodem.jdbcservice2.domain.core.SqlStatementHandler;
 import cl.telemodem.jdbcservice2.domain.model.ProviderStatementDTO;
-import cl.telemodem.jdbcservice2.domain.model.QueryContextDTO;
+import cl.telemodem.jdbcservice2.domain.model.StatementDTO;
 import cl.telemodem.jdbcservice2.domain.schemas.JdbcSchema;
 import net.sf.jsqlparser.JSQLParserException;
 import net.sf.jsqlparser.parser.CCJSqlParserUtil;
@@ -14,7 +14,7 @@ public class DropTableStatement extends SqlStatementHandler  {
 
 	
 	@Override
-	protected ProviderStatementDTO parse(QueryContextDTO query) throws JSQLParserException {
+	protected ProviderStatementDTO parse(StatementDTO query) throws JSQLParserException {
 			net.sf.jsqlparser.statement.Statement statement = CCJSqlParserUtil.parse(query.getQuery());
 	        Drop drop = (Drop) statement;
 			ProviderStatementDTO provider = new ProviderStatementDTO();
@@ -24,21 +24,21 @@ public class DropTableStatement extends SqlStatementHandler  {
 	}
 
 	@Override
-	protected void run(QueryContextDTO query, ProviderStatementDTO statementDTO) {
+	protected void run(StatementDTO query, ProviderStatementDTO statementDTO) {
 		JdbcSchema schema = engine.getAllSchemas().get(statementDTO.getSchema());
 		schema.getTableMap().remove(statementDTO.getTable());
 		engine.getAllSchemas().put(statementDTO.getSchema(), schema);
 	}
 
 	@Override
-	protected Boolean isAbleTo(QueryContextDTO query) {
+	protected Boolean isAbleTo(StatementDTO query) {
 		try {
         	net.sf.jsqlparser.statement.Statement ctst = CCJSqlParserUtil.parse(query.getQuery());
         	 Drop drop = (Drop) ctst;
              if ("TABLE".equalsIgnoreCase(drop.getType())) { 
             	 String fullName = drop.getName().getFullyQualifiedName(); 
             	 var to = fullName.split("\\.")[0];
-             	return (pservice.isAbleTo("CREATE", to, engine.getOwner().get()));
+             	return (pservice.isAbleTo("CREATE", to,  query.getOwner().toUpperCase().trim()));
              } else {
             	 throw new IllegalAccessError("Unauthorized");
              }

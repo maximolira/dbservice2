@@ -6,7 +6,7 @@ import org.apache.calcite.schema.Table;
 import cl.telemodem.jdbcservice2.domain.core.DroolsGlobal;
 import cl.telemodem.jdbcservice2.domain.core.SqlStatementHandler;
 import cl.telemodem.jdbcservice2.domain.model.ProviderStatementDTO;
-import cl.telemodem.jdbcservice2.domain.model.QueryContextDTO;
+import cl.telemodem.jdbcservice2.domain.model.StatementDTO;
 import cl.telemodem.jdbcservice2.domain.schemas.JdbcSchema;
 import cl.telemodem.jdbcservice2.domain.types.MutableTable;
 
@@ -14,7 +14,7 @@ import cl.telemodem.jdbcservice2.domain.types.MutableTable;
 public class CommentOnStatement extends SqlStatementHandler{
 
 	@Override
-	protected ProviderStatementDTO parse(QueryContextDTO query) throws Exception {
+	protected ProviderStatementDTO parse(StatementDTO query) throws Exception {
 		ProviderStatementDTO dto = new ProviderStatementDTO();
 		Pattern pattern = Pattern.compile(
 	        "COMMENT\\s+ON\\s+(COLUMN|TABLE)\\s+([\\w\\.]+)\\s+IS\\s+'((?:[^']|'')*)'", 
@@ -45,7 +45,7 @@ public class CommentOnStatement extends SqlStatementHandler{
 	}
 
 	@Override
-	protected void run(QueryContextDTO query, ProviderStatementDTO statementDTO) throws Exception {
+	protected void run(StatementDTO query, ProviderStatementDTO statementDTO) throws Exception {
 		JdbcSchema schema = engine.getAllSchemas().get(statementDTO.getSchema());
 	    var table = (MutableTable) schema.getTableMap().get(statementDTO.getTable());
 	    if(statementDTO.getObjectType().equals("TABLE")) {
@@ -58,9 +58,9 @@ public class CommentOnStatement extends SqlStatementHandler{
 	}
 
 	@Override
-	protected Boolean isAbleTo(QueryContextDTO query) throws Exception {
+	protected Boolean isAbleTo(StatementDTO query) throws Exception {
 		var rsp = this.parse(query);
-		return (pservice.isAbleTo("DESCRIBE", rsp.getSchema(), engine.getOwner().get()));
+		return (pservice.isAbleTo("DESCRIBE", rsp.getSchema(),  query.getOwner().toUpperCase().trim()));
 	}
 
 }

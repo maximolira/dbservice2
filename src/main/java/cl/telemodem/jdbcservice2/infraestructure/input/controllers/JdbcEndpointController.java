@@ -15,6 +15,7 @@ import org.springframework.web.bind.annotation.RestController;
 import cl.telemodem.jdbcservice2.application.input.EnginePort;
 import cl.telemodem.jdbcservice2.application.input.SessionPort;
 import cl.telemodem.jdbcservice2.domain.model.QueryContextDTO;
+import cl.telemodem.jdbcservice2.infraestructure.output.ResponseSerializer;
 import lombok.extern.log4j.Log4j2;
 
 @Log4j2
@@ -29,6 +30,7 @@ public class JdbcEndpointController {
 	@Autowired
 	private EnginePort engine;
 	
+	private ResponseSerializer serializer = new ResponseSerializer();
 	
     @PostMapping("/execute")
     public ResponseEntity<String> execute(
@@ -45,12 +47,12 @@ public class JdbcEndpointController {
         		JSONArray result = new JSONArray();
         		if(queryStatement.startsWith("CREATE PROCEDURE") || queryStatement.startsWith("REPLACE PROCEDURE")) {
         			QueryContextDTO queryDTO = engine.executeStatements(queryStatement,session.getString("username"));
-                    result.put(queryDTO.toJson());
+                    result.put(serializer.build(queryDTO));
         		} else {
         			String[] sqlStatements = queryStatement.split(";");
                     for (String originalSql : sqlStatements) {
                         QueryContextDTO queryDTO = engine.executeStatements(originalSql,session.getString("username"));
-                        result.put(queryDTO.toJson());
+                        result.put(serializer.build(queryDTO));
                     }	
         		}
                 return ResponseEntity.ok(result.toString());            

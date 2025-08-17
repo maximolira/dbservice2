@@ -11,7 +11,7 @@ import cl.telemodem.jdbcservice2.domain.core.Condition;
 import cl.telemodem.jdbcservice2.domain.core.DroolsGlobal;
 import cl.telemodem.jdbcservice2.domain.core.SqlStatementHandler;
 import cl.telemodem.jdbcservice2.domain.model.ProviderStatementDTO;
-import cl.telemodem.jdbcservice2.domain.model.QueryContextDTO;
+import cl.telemodem.jdbcservice2.domain.model.StatementDTO;
 import cl.telemodem.jdbcservice2.domain.schemas.JdbcSchema;
 import cl.telemodem.jdbcservice2.domain.types.MutableTable;
 import net.sf.jsqlparser.JSQLParserException;
@@ -24,7 +24,7 @@ import net.sf.jsqlparser.statement.update.UpdateSet;
 public class UpdateStatement extends SqlStatementHandler {
 
     @Override
-    protected ProviderStatementDTO parse(QueryContextDTO query) throws Exception {
+    protected ProviderStatementDTO parse(StatementDTO query) throws Exception {
         ProviderStatementDTO dto = new ProviderStatementDTO();
         Update update = (Update) CCJSqlParserUtil.parse(query.getQuery());
         String[] parts = update.getTable().getFullyQualifiedName().split("\\.", 2);
@@ -66,7 +66,7 @@ public class UpdateStatement extends SqlStatementHandler {
 
     
     @Override
-    protected void run(QueryContextDTO query, ProviderStatementDTO statementDTO) {
+    protected void run(StatementDTO query, ProviderStatementDTO statementDTO) {
         JdbcSchema schema = engine.getAllSchemas().get(statementDTO.getSchema());
         var table = (MutableTable) schema.getTableMap().get(statementDTO.getTable());
         table.update(statementDTO.getConditions(),statementDTO.getRowsToUpdate());
@@ -75,9 +75,9 @@ public class UpdateStatement extends SqlStatementHandler {
     }
 
     @Override
-    protected Boolean isAbleTo(QueryContextDTO query) throws JSQLParserException {
+    protected Boolean isAbleTo(StatementDTO query) throws JSQLParserException {
         Update ct = (Update) CCJSqlParserUtil.parse(query.getQuery());
         var to = ct.getTable().getFullyQualifiedName().split("\\.")[0];
-        return (pservice.isAbleTo("UPDATE", to, engine.getOwner().get()));
+        return (pservice.isAbleTo("UPDATE", to,  query.getOwner().toUpperCase().trim()));
     }
 }

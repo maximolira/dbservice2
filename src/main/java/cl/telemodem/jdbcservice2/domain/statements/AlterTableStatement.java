@@ -4,7 +4,7 @@ import java.sql.SQLException;
 import cl.telemodem.jdbcservice2.domain.core.DroolsGlobal;
 import cl.telemodem.jdbcservice2.domain.core.SqlStatementHandler;
 import cl.telemodem.jdbcservice2.domain.model.ProviderStatementDTO;
-import cl.telemodem.jdbcservice2.domain.model.QueryContextDTO;
+import cl.telemodem.jdbcservice2.domain.model.StatementDTO;
 import cl.telemodem.jdbcservice2.domain.schemas.JdbcSchema;
 import cl.telemodem.jdbcservice2.domain.types.MutableTable;
 import net.sf.jsqlparser.JSQLParserException;
@@ -17,7 +17,7 @@ import net.sf.jsqlparser.statement.alter.AlterOperation;
 public class AlterTableStatement extends SqlStatementHandler{
 
 	@Override
-	protected ProviderStatementDTO parse(QueryContextDTO query) throws Exception {
+	protected ProviderStatementDTO parse(StatementDTO query) throws Exception {
 		ProviderStatementDTO returnable = new ProviderStatementDTO();
 		net.sf.jsqlparser.statement.Statement statement = CCJSqlParserUtil.parse(query.getQuery());
 		Alter alter = (Alter) statement;
@@ -29,7 +29,7 @@ public class AlterTableStatement extends SqlStatementHandler{
 	}
 
 	@Override
-	protected void run(QueryContextDTO query, ProviderStatementDTO statementDTO) throws SQLException {
+	protected void run(StatementDTO query, ProviderStatementDTO statementDTO) throws SQLException {
 		Alter alter = (Alter) statementDTO.getParsedStatement();
 	    JdbcSchema schema = engine.getAllSchemas().get(statementDTO.getSchema());
 	    var table = schema.getTable(statementDTO.getTable());
@@ -47,11 +47,11 @@ public class AlterTableStatement extends SqlStatementHandler{
 	}
 
 	@Override
-	protected Boolean isAbleTo(QueryContextDTO query) throws JSQLParserException {
+	protected Boolean isAbleTo(StatementDTO query) throws JSQLParserException {
 		net.sf.jsqlparser.statement.Statement ctst = CCJSqlParserUtil.parse(query.getQuery());
 		Alter ct = (Alter) ctst;
 		var to = ct.getTable().getFullyQualifiedName().split("\\.")[0];
-    	return (pservice.isAbleTo("ALTER", to, engine.getOwner().get()));
+    	return (pservice.isAbleTo("ALTER", to, query.getOwner().toUpperCase().trim()));
 	}
 
 }

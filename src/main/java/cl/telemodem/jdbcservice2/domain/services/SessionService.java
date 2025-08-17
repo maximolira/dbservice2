@@ -93,8 +93,7 @@ public class SessionService implements SessionPort{
 	   }
 	   var schemaPlus = engine.getCalciteConnection().getRootSchema();
 	   schemaPlus.add(defaultUsername.toUpperCase(), defaultSchema);
-	   this.pservice.addPrivilege("GRANT", defaultUsername.toUpperCase().trim(), engine.getOwner().get());
-       query.setRowsAffected(1);
+	   this.pservice.addPrivilege("GRANT", defaultUsername.toUpperCase().trim(), query.getOwner());
 	}
 
 	public void dropUser(QueryContextDTO query) {
@@ -106,7 +105,6 @@ public class SessionService implements SessionPort{
 	   }
 	   if (engine.getAllSchemas().containsKey(username)) {
 		   engine.getAllSchemas().remove(username);
-		   query.setRowsAffected(1);
 	   } else {
 		   throw new IllegalArgumentException("USER NOT EXISTS");
 	   }
