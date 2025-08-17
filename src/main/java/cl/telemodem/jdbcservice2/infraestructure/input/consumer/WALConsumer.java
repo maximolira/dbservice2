@@ -2,6 +2,7 @@ package cl.telemodem.jdbcservice2.infraestructure.input.consumer;
 
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import cl.telemodem.jdbcservice2.application.input.EnginePort;
@@ -24,13 +25,17 @@ public class WALConsumer {
 	@Autowired
     private EnginePort engine;
 	
+	@Value("${wal.active}")
+	private Integer walFlag;
+	
 	private volatile boolean running = true;
 	private long lastReadOffset = 0L;
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
 
     @PostConstruct
     public void start() {
-        executor.submit(this::run);
+    	if(walFlag.equals(1))
+    		executor.submit(this::run);
     }
 
 

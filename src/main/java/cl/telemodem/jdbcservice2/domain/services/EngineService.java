@@ -41,6 +41,9 @@ import lombok.extern.log4j.Log4j2;
 @Service
 public class EngineService implements EnginePort {
 
+	@Value("${wal.active}")
+	private Integer walFlag;
+	
 	@Autowired
 	private KieContainer kieContainer;
 	
@@ -314,7 +317,11 @@ public class EngineService implements EnginePort {
 	
 	
 	public void commit(QueryContextDTO query) {
-		WAL.commit(query);
+		if(walFlag.equals(1)) {
+			WAL.commit(query);	
+		} else {
+			resolveStatements(query);	
+		}
 	}
 
 	@Override
