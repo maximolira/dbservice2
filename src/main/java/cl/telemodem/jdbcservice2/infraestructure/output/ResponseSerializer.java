@@ -29,9 +29,6 @@ public class ResponseSerializer implements ResponseOutputPort {
 	    json.put("queryId", dto.getQueryId());
 	    json.put("query", dto.getQuery());
 	    json.put("owner", dto.getOwner());
-	    json.put("status", dto.getStatus());
-	    json.put("createdAt", dto.getCreatedAt() != null ? dto.getCreatedAt().getTime() : null);
-	    json.put("endsAt", dto.getEndsAt() != null ? dto.getEndsAt().getTime() : null);
 	    json.put("hasResultSet", dto.getHasResultSet());
 	    if (dto.getResultIterator() != null && dto.getHasResultSet()) {
 	        ResultSetMetaData metaData = dto.getResultIterator().getMetaData();

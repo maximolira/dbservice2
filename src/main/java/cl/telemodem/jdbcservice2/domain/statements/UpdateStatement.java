@@ -11,6 +11,7 @@ import cl.telemodem.jdbcservice2.domain.core.Condition;
 import cl.telemodem.jdbcservice2.domain.core.DroolsGlobal;
 import cl.telemodem.jdbcservice2.domain.core.SqlStatementHandler;
 import cl.telemodem.jdbcservice2.domain.model.ProviderStatementDTO;
+import cl.telemodem.jdbcservice2.domain.model.QueryContextDTO;
 import cl.telemodem.jdbcservice2.domain.model.StatementDTO;
 import cl.telemodem.jdbcservice2.domain.schemas.JdbcSchema;
 import cl.telemodem.jdbcservice2.domain.types.MutableTable;
@@ -75,7 +76,7 @@ public class UpdateStatement extends SqlStatementHandler {
     }
 
     @Override
-    protected Boolean isAbleTo(StatementDTO query) throws JSQLParserException {
+    public Boolean isAbleTo(QueryContextDTO query) throws JSQLParserException {
         Update ct = (Update) CCJSqlParserUtil.parse(query.getQuery());
         var to = ct.getTable().getFullyQualifiedName().split("\\.")[0];
         return (pservice.isAbleTo("UPDATE", to,  query.getOwner().toUpperCase().trim()));

@@ -6,6 +6,7 @@ import java.util.regex.Pattern;
 import cl.telemodem.jdbcservice2.domain.core.DroolsGlobal;
 import cl.telemodem.jdbcservice2.domain.core.SqlStatementHandler;
 import cl.telemodem.jdbcservice2.domain.model.ProviderStatementDTO;
+import cl.telemodem.jdbcservice2.domain.model.QueryContextDTO;
 import cl.telemodem.jdbcservice2.domain.model.StatementDTO;
 
 @DroolsGlobal
@@ -34,8 +35,9 @@ public class RevokeStatement extends SqlStatementHandler {
 	}
 
 	@Override
-	protected Boolean isAbleTo(StatementDTO query) throws Exception {
-		var result = this.parse(query);
+	public Boolean isAbleTo(QueryContextDTO query) throws Exception {
+		StatementDTO dto = modelMapper.map(query, StatementDTO.class);
+		var result = this.parse(dto);
         return (pservice.isAbleTo("REVOKE", result.getObject().toUpperCase(), result.getGrantee().toUpperCase().trim()));
 	}
 

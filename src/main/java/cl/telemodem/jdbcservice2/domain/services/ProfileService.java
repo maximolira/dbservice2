@@ -21,16 +21,21 @@ public class ProfileService {
 	
 	public void initialSetup() {
 		log.info("starting initial setup");
+		
 		this.addPrivilege("SELECT", "BASE", defaultUsername.toUpperCase());
+		this.addPrivilege("MAKE", "BASE", defaultUsername.toUpperCase());
 		this.addPrivilege("SELECT", defaultUsername.toUpperCase(), defaultUsername.toUpperCase());
-		this.addPrivilege("MAKE", defaultUsername.toUpperCase(), defaultUsername.toUpperCase());
 		this.addPrivilege("CREATE", defaultUsername.toUpperCase(), defaultUsername.toUpperCase());
 		this.addPrivilege("DROP", defaultUsername.toUpperCase(), defaultUsername.toUpperCase());
 		this.addPrivilege("INSERT", defaultUsername.toUpperCase(), defaultUsername.toUpperCase());
 		this.addPrivilege("DELETE", defaultUsername.toUpperCase(), defaultUsername.toUpperCase());
 		this.addPrivilege("UPDATE", defaultUsername.toUpperCase(), defaultUsername.toUpperCase());
 		this.addPrivilege("ALTER", defaultUsername.toUpperCase(), defaultUsername.toUpperCase());
+		this.addPrivilege("GRANT", defaultUsername.toUpperCase(), defaultUsername.toUpperCase());
+		this.addPrivilege("REVOKE", defaultUsername.toUpperCase(), defaultUsername.toUpperCase());
 		this.addPrivilege("DESCRIBE", defaultUsername.toUpperCase(), defaultUsername.toUpperCase());
+		this.addPrivilege("CREATE_PROCEDURE", defaultUsername.toUpperCase(), defaultUsername.toUpperCase());
+		this.addPrivilege("DROP_PROCEDURE", defaultUsername.toUpperCase(), defaultUsername.toUpperCase());
 		this.addPrivilege("EXECUTE", defaultUsername.toUpperCase(), defaultUsername.toUpperCase());
 	}
 	public void addPrivilege(String privilege,String on,String to) {

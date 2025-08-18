@@ -32,7 +32,7 @@ public class CustomProcedure extends ProcedureExecutor {
         ApplicationContext appCtx = ApplicationContextUtils.getApplicationContext();
         var service = appCtx.getBean("engineService", EngineService.class);
         
-        if (this.isExecuteEnabled(this.owner.trim().toUpperCase())) {
+        if (this.hasPrivileges("EXECUTE", this.owner.trim().toUpperCase())) {
 	        var sqlStatements = service.parseSQLStatements(body);
 	        Multimap<Integer,QueryContextDTO> context = ArrayListMultimap.create();
 	        for (int i = 0; i < sqlStatements.length; i++) {

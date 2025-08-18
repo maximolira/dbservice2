@@ -7,7 +7,6 @@ import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.SQLException;
 import java.util.ArrayList;
-import java.util.Date;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -52,12 +51,6 @@ public class EngineService implements EnginePort {
 	
 	@Autowired
 	private ProfileService profileService;
-	
-	@Autowired
-	private SessionService sessionService;
-	
-	@Autowired
-	private ProceduresService proceduresService;
 	
 	@Autowired
 	private WALOutputPort WAL;
@@ -138,8 +131,6 @@ public class EngineService implements EnginePort {
             queryDTO.setQueryId(queryId);
             queryDTO.setQuery(originalSql);
             queryDTO.setOwner(owner.toUpperCase().trim());
-            queryDTO.setCreatedAt(new Date());
-    		queryDTO.setStatus("CREATED");
     		queryDTO.setHasResultSet(false);
             QueryContextConfiguration.setQuery(queryDTO);
             KieSession kieSession = kieContainer.newKieSession();
@@ -147,14 +138,14 @@ public class EngineService implements EnginePort {
             kieSession.setGlobal("output", salida);
             kieSession.setGlobal("engineService", this);
             kieSession.setGlobal("queryService", queryService);
-            kieSession.setGlobal("sessionService", sessionService);
-            kieSession.setGlobal("proceduresService", proceduresService);
+            Map<String, Object> droolsGlobals = context.getBeansWithAnnotation(DroolsGlobal.class);
+            for (Map.Entry<String, Object> entry : droolsGlobals.entrySet()) {
+                kieSession.setGlobal(entry.getKey(), entry.getValue());
+            }
             kieSession.insert(queryDTO);
             kieSession.getAgenda().getAgendaGroup("wal-evaluator").setFocus();
             kieSession.fireAllRules();
             kieSession.dispose();
-            queryDTO.setStatus("RESOLVED");
-            queryDTO.setEndsAt(new Date());
             return queryDTO;
         } catch (Exception e) {
             throw new RuntimeException(e.getMessage(), e);
@@ -168,10 +159,6 @@ public class EngineService implements EnginePort {
             KieSession kieSession = kieContainer.newKieSession();
             Map<String, String> salida = new HashMap<>();
             kieSession.setGlobal("output", salida);
-            kieSession.setGlobal("queryService", queryService);
-            kieSession.setGlobal("sessionService", sessionService);
-            kieSession.setGlobal("proceduresService", proceduresService);
-            
             Map<String, Object> droolsGlobals = context.getBeansWithAnnotation(DroolsGlobal.class);
             for (Map.Entry<String, Object> entry : droolsGlobals.entrySet()) {
                 kieSession.setGlobal(entry.getKey(), entry.getValue());

@@ -6,6 +6,7 @@ import org.apache.calcite.schema.Table;
 import cl.telemodem.jdbcservice2.domain.core.DroolsGlobal;
 import cl.telemodem.jdbcservice2.domain.core.SqlStatementHandler;
 import cl.telemodem.jdbcservice2.domain.model.ProviderStatementDTO;
+import cl.telemodem.jdbcservice2.domain.model.QueryContextDTO;
 import cl.telemodem.jdbcservice2.domain.model.StatementDTO;
 import cl.telemodem.jdbcservice2.domain.schemas.JdbcSchema;
 import cl.telemodem.jdbcservice2.domain.types.MutableTable;
@@ -58,8 +59,9 @@ public class CommentOnStatement extends SqlStatementHandler{
 	}
 
 	@Override
-	protected Boolean isAbleTo(StatementDTO query) throws Exception {
-		var rsp = this.parse(query);
+	public Boolean isAbleTo(QueryContextDTO query) throws Exception {
+		StatementDTO dto = modelMapper.map(query, StatementDTO.class);
+		var rsp = this.parse(dto);
 		return (pservice.isAbleTo("DESCRIBE", rsp.getSchema(),  query.getOwner().toUpperCase().trim()));
 	}
 

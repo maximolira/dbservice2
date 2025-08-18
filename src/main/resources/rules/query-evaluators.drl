@@ -1,7 +1,5 @@
 package rules;
 
-import cl.telemodem.jdbcservice2.domain.services.SessionService;
-import cl.telemodem.jdbcservice2.domain.services.ProceduresService;
 import cl.telemodem.jdbcservice2.domain.model.QueryContextDTO;
 import cl.telemodem.jdbcservice2.domain.statements.CreateTableStatement;
 import cl.telemodem.jdbcservice2.domain.statements.DropTableStatement;
@@ -13,9 +11,12 @@ import cl.telemodem.jdbcservice2.domain.statements.AlterTableStatement;
 import cl.telemodem.jdbcservice2.domain.statements.GrantStatement;
 import cl.telemodem.jdbcservice2.domain.statements.RevokeStatement;
 import cl.telemodem.jdbcservice2.domain.statements.CommentOnStatement;
+import cl.telemodem.jdbcservice2.domain.statements.CreateUserStatement;
+import cl.telemodem.jdbcservice2.domain.statements.DropUserStatement;
+import cl.telemodem.jdbcservice2.domain.statements.CreateProcedureStatement;
 
-global SessionService sessionService;
-global ProceduresService proceduresService;
+global CreateUserStatement createUserStatement;
+global DropUserStatement dropUserStatement;
 global CreateTableStatement createTableStatement;
 global DropTableStatement dropTableStatement;
 global InsertIntoStatement insertIntoStatement;
@@ -26,6 +27,7 @@ global AlterTableStatement alterTableStatement;
 global GrantStatement grantStatement;
 global RevokeStatement revokeStatement;
 global CommentOnStatement commentOnStatement;
+global CreateProcedureStatement createProcedureStatement;
 global java.util.Map output;
 
 /* Sentencias CREATE USER */
@@ -34,7 +36,7 @@ rule "isCreateUser"
    when
        $queryDTO : QueryContextDTO( query != null, query.trim().toUpperCase().startsWith("CREATE USER ") )
    then
-       sessionService.createUser($queryDTO);
+       createUserStatement.execute($queryDTO);
 end
 
 /* Sentencias DROP USER */
@@ -43,7 +45,7 @@ rule "isDropUser"
    when
        $queryDTO : QueryContextDTO( query != null, query.trim().toUpperCase().startsWith("DROP USER ") )
    then
-       sessionService.dropUser($queryDTO);
+       dropUserStatement.execute($queryDTO);
 end
 
 /* Sentencias CREATE TABLE */
@@ -162,6 +164,6 @@ rule "isCreateProcedure"
            )
        )
    then
-       proceduresService.createProcedure($queryDTO);
+       createProcedureStatement.execute($queryDTO);
 end
 

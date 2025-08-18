@@ -14,10 +14,25 @@ public abstract class ProcedureExecutor {
 	public abstract String getComments();
 	public abstract Map<String,SqlTypeName> getTypes();
 	
-	public Boolean isExecuteEnabled(String objectName) {
+	public Boolean hasPrivileges(String privilege,String schema) {
+		ApplicationContext appCtx = ApplicationContextUtils.getApplicationContext();
+		var service =  appCtx.getBean("profileService", ProfileService.class);
+		var cservice =  appCtx.getBean("engineService", EngineService.class);
+		return service.isAbleTo(privilege, schema,cservice.getOwner().get());
+	}
+	
+	
+	/*public Boolean isExecuteEnabled(String objectName) {
 		ApplicationContext appCtx = ApplicationContextUtils.getApplicationContext();
 		var service =  appCtx.getBean("profileService", ProfileService.class);
 		var cservice =  appCtx.getBean("engineService", EngineService.class);
 		return service.isAbleTo("EXECUTE", objectName,cservice.getOwner().get());
 	}
+	
+	public Boolean isDropProcedureEnabled(String objectName) {
+		ApplicationContext appCtx = ApplicationContextUtils.getApplicationContext();
+		var service =  appCtx.getBean("profileService", ProfileService.class);
+		var cservice =  appCtx.getBean("engineService", EngineService.class);
+		return service.isAbleTo("DROP_PROCEDURE", objectName,cservice.getOwner().get());
+	}*/
 }

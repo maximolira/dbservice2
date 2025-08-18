@@ -7,6 +7,7 @@ import java.util.Map;
 import java.util.function.Function;
 
 import org.apache.calcite.sql.type.SqlTypeName;
+import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.ApplicationContext;
 import org.springframework.stereotype.Component;
@@ -19,7 +20,9 @@ import cl.telemodem.jdbcservice2.domain.model.QueryContextDTO;
 import cl.telemodem.jdbcservice2.domain.model.StatementDTO;
 import cl.telemodem.jdbcservice2.domain.services.EngineService;
 import cl.telemodem.jdbcservice2.domain.services.MetadataService;
+import cl.telemodem.jdbcservice2.domain.services.ProceduresService;
 import cl.telemodem.jdbcservice2.domain.services.ProfileService;
+import cl.telemodem.jdbcservice2.domain.services.SessionService;
 import cl.telemodem.jdbcservice2.infraestructure.confs.ApplicationContextUtils;
 import net.sf.jsqlparser.expression.BinaryExpression;
 import net.sf.jsqlparser.expression.Expression;
@@ -42,24 +45,24 @@ public abstract class SqlStatementHandler {
 	protected MetadataService metadata;
 	
 	@Autowired
+	protected SessionService session;
+	
+	@Autowired
+	protected ProceduresService procedures;
+	
+	@Autowired
 	protected ResponseOutputPort responser;
 	
+	protected ModelMapper modelMapper = new ModelMapper();
     protected abstract ProviderStatementDTO parse(StatementDTO query) throws Exception;
     protected abstract void run(StatementDTO query, ProviderStatementDTO statementDTO) throws Exception;
-    protected abstract Boolean isAbleTo(StatementDTO query) throws Exception;
+    public abstract Boolean isAbleTo(QueryContextDTO query) throws Exception;
     
     public void execute(QueryContextDTO query) {
         try {
-        	StatementDTO dto = new StatementDTO();
-        	dto.setOwner(query.getOwner());
-        	dto.setQuery(query.getQuery());
-        	dto.setQueryId(query.getQueryId());
+        	StatementDTO dto = modelMapper.map(query, StatementDTO.class);
         	var statementDTO = this.parse(dto);
-            if(isAbleTo(dto)) {
-            	this.run(dto,statementDTO);	
-            } else {
-            	throw new IllegalAccessError("Unauthorized");
-            }	
+            this.run(dto,statementDTO);	
 		} catch (Exception e) {
 			e.printStackTrace();
 			throw new IllegalAccessError("not authorized");

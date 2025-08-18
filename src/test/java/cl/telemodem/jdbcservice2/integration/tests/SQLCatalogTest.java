@@ -282,7 +282,7 @@ public class SQLCatalogTest extends BaseSQLTest {
     void validateSQL020() throws Exception {
     	String sql0 = "CREATE USER testuser IDENTIFIED BY 'testing'";
     	String sql01 = "GRANT EXECUTE ON TESTUSER TO ADMIN";
-    	String sql02 = "GRANT CREATE ON TESTUSER TO ADMIN";
+    	String sql02 = "GRANT CREATE_PROCEDURE ON TESTUSER TO ADMIN";
     	this.executeStatement(new String[] {sql0,sql01,sql02},"admin","admin");
     	String sql1 = "CREATE PROCEDURE testuser.PRUEBA AS BEGIN select * from BASE.COLUMNS; END";
     	this.executeStatement(new String[] {sql1},"admin","admin");
@@ -306,10 +306,12 @@ public class SQLCatalogTest extends BaseSQLTest {
     void validateSQL021() throws Exception {
     	String sql0 = "CREATE USER testuser IDENTIFIED BY 'testing'";
     	String sql01 = "GRANT EXECUTE ON TESTUSER TO ADMIN";
-    	String sql02 = "GRANT CREATE ON TESTUSER TO ADMIN";
+    	String sql02 = "GRANT CREATE_PROCEDURE ON TESTUSER TO ADMIN";
+    	String sql03 = "GRANT DESCRIBE ON TESTUSER TO ADMIN";
     	this.executeStatement(new String[] {sql0},"admin","admin");
     	this.executeStatement(new String[] {sql01},"admin","admin");
     	this.executeStatement(new String[] {sql02},"admin","admin");
+    	this.executeStatement(new String[] {sql03},"admin","admin");
     	String sql1 = "CREATE PROCEDURE testuser.PRUEBA AS BEGIN select * from BASE.COLUMNS; END";
     	this.executeStatement(new String[] {sql1},"admin","admin");
     	String sql2 = "select * from BASE.PROCEDURES where PROCEDURE_NAME = 'PRUEBA'";
@@ -335,12 +337,14 @@ public class SQLCatalogTest extends BaseSQLTest {
     void validateSQL022() throws Exception {
     	String sql0 = "CREATE USER testuser IDENTIFIED BY 'testing'";
     	String sql01 = "GRANT EXECUTE ON TESTUSER TO ADMIN";
-    	String sql02 = "GRANT CREATE ON TESTUSER TO ADMIN";
-    	String sql03 = "GRANT DROP ON TESTUSER TO ADMIN";
+    	String sql02 = "GRANT CREATE_PROCEDURE ON TESTUSER TO ADMIN";
+    	String sql03 = "GRANT DROP_PROCEDURE ON TESTUSER TO ADMIN";
+    	String sql04 = "GRANT DESCRIBE ON TESTUSER TO ADMIN";
     	this.executeStatement(new String[] {sql0},"admin","admin");
     	this.executeStatement(new String[] {sql01},"admin","admin");
     	this.executeStatement(new String[] {sql02},"admin","admin");
     	this.executeStatement(new String[] {sql03},"admin","admin");
+    	this.executeStatement(new String[] {sql04},"admin","admin");
     	String sql1 = "CREATE PROCEDURE testuser.PRUEBA AS BEGIN select * from BASE.COLUMNS; END";
     	this.executeStatement(new String[] {sql1},"admin","admin");
     	String sql2 = "select * from BASE.PROCEDURES where PROCEDURE_NAME = 'PRUEBA'";

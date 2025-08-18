@@ -10,7 +10,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import cl.telemodem.jdbcservice2.application.input.SessionPort;
-import cl.telemodem.jdbcservice2.domain.model.QueryContextDTO;
 import cl.telemodem.jdbcservice2.domain.schemas.JdbcSchema;
 
 @Service
@@ -75,34 +74,17 @@ public class SessionService implements SessionPort{
         return hexString.toString();
 	}
 	
-	public void createUser(QueryContextDTO query) {
-	   String createUser = query.getQuery();
-	   String[] tokens = createUser.split("\\s+");
-	   if (tokens.length < 6 || !"CREATE".equalsIgnoreCase(tokens[0]) || !"USER".equalsIgnoreCase(tokens[1])) {
-	        throw new IllegalArgumentException("Invalid CREATE USER command");
-	   }
-	   String defaultUsername = tokens[2]; // TESTUSER
-	   String defaultPwd = createUser.substring(createUser.indexOf("IDENTIFIED BY") + 13).trim().replaceAll("'", "");
+	public void createUser(String username, String pwd, String owner) {
 	   JdbcSchema defaultSchema = new JdbcSchema() {};
-	   defaultSchema.setName(defaultUsername.toUpperCase());
-	   defaultSchema.setPwd(defaultPwd);
-	   if(!engine.getAllSchemas().containsKey(defaultUsername.toUpperCase())) {
-		   engine.getAllSchemas().put(defaultUsername.toUpperCase(), defaultSchema);	
-	   } else {
-	      	throw new IllegalArgumentException("USER ALREADY EXISTS");
-	   }
+	   defaultSchema.setName(username.toUpperCase());
+	   defaultSchema.setPwd(pwd);
+	   engine.getAllSchemas().put(username.toUpperCase(), defaultSchema);
 	   var schemaPlus = engine.getCalciteConnection().getRootSchema();
-	   schemaPlus.add(defaultUsername.toUpperCase(), defaultSchema);
-	   this.pservice.addPrivilege("GRANT", defaultUsername.toUpperCase().trim(), query.getOwner());
+	   schemaPlus.add(username.toUpperCase(), defaultSchema);
+	   this.pservice.addPrivilege("GRANT", username.toUpperCase().trim(), owner);
 	}
 
-	public void dropUser(QueryContextDTO query) {
-	   String dropuserStatement = query.getQuery();
-	   String[] tokens = dropuserStatement.split("\\s+");
-	   String username = tokens[2].trim().toUpperCase();
-	   if (tokens.length != 3 || !"DROP".equalsIgnoreCase(tokens[0]) || !"USER".equalsIgnoreCase(tokens[1])) {
-		  throw new IllegalArgumentException("Invalid DROP USER command");
-	   }
+	public void dropUser(String username) {
 	   if (engine.getAllSchemas().containsKey(username)) {
 		   engine.getAllSchemas().remove(username);
 	   } else {

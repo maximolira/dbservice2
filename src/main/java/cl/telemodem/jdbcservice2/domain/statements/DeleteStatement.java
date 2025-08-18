@@ -7,6 +7,7 @@ import cl.telemodem.jdbcservice2.domain.core.Condition;
 import cl.telemodem.jdbcservice2.domain.core.DroolsGlobal;
 import cl.telemodem.jdbcservice2.domain.core.SqlStatementHandler;
 import cl.telemodem.jdbcservice2.domain.model.ProviderStatementDTO;
+import cl.telemodem.jdbcservice2.domain.model.QueryContextDTO;
 import cl.telemodem.jdbcservice2.domain.model.StatementDTO;
 import cl.telemodem.jdbcservice2.domain.schemas.JdbcSchema;
 import cl.telemodem.jdbcservice2.domain.types.MutableTable;
@@ -52,7 +53,7 @@ public class DeleteStatement extends SqlStatementHandler {
 	}
 
 	@Override
-	protected Boolean isAbleTo(StatementDTO query) throws JSQLParserException {
+	public Boolean isAbleTo(QueryContextDTO query) throws JSQLParserException {
 		net.sf.jsqlparser.statement.Statement ctst = CCJSqlParserUtil.parse(query.getQuery());
 		Delete ct = (Delete) ctst;
 		var to = ct.getTable().getFullyQualifiedName().split("\\.")[0];

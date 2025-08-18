@@ -2,14 +2,38 @@ package rules;
 
 import cl.telemodem.jdbcservice2.domain.services.QueryService;
 import cl.telemodem.jdbcservice2.domain.services.EngineService;
-import cl.telemodem.jdbcservice2.domain.services.SessionService;
-import cl.telemodem.jdbcservice2.domain.services.ProceduresService;
+
+import cl.telemodem.jdbcservice2.domain.statements.CreateTableStatement;
+import cl.telemodem.jdbcservice2.domain.statements.DropTableStatement;
+import cl.telemodem.jdbcservice2.domain.statements.InsertIntoStatement;
+import cl.telemodem.jdbcservice2.domain.statements.InsertSelectStatement;
+import cl.telemodem.jdbcservice2.domain.statements.DeleteStatement;
+import cl.telemodem.jdbcservice2.domain.statements.UpdateStatement;
+import cl.telemodem.jdbcservice2.domain.statements.AlterTableStatement;
+import cl.telemodem.jdbcservice2.domain.statements.GrantStatement;
+import cl.telemodem.jdbcservice2.domain.statements.RevokeStatement;
+import cl.telemodem.jdbcservice2.domain.statements.CommentOnStatement;
+import cl.telemodem.jdbcservice2.domain.statements.CreateUserStatement;
+import cl.telemodem.jdbcservice2.domain.statements.DropUserStatement;
+import cl.telemodem.jdbcservice2.domain.statements.CreateProcedureStatement;
 import cl.telemodem.jdbcservice2.domain.model.QueryContextDTO;
 
 global EngineService engineService;
 global QueryService queryService;
-global SessionService sessionService;
-global ProceduresService proceduresService;
+global CreateUserStatement createUserStatement;
+global DropUserStatement dropUserStatement;
+global CreateProcedureStatement createProcedureStatement;
+global CreateTableStatement createTableStatement;
+global DropTableStatement dropTableStatement;
+global InsertIntoStatement insertIntoStatement;
+global InsertSelectStatement insertSelectStatement;
+global DeleteStatement deleteStatement;
+global UpdateStatement updateStatement;
+global AlterTableStatement alterTableStatement;
+global GrantStatement grantStatement;
+global RevokeStatement revokeStatement;
+global CommentOnStatement commentOnStatement;
+global CreateProcedureStatement createProcedureStatement;
 global java.util.Map output;
 
 /* Sentencias SELECT */
@@ -27,7 +51,11 @@ rule "WALisCreateUser"
    when
        $queryDTO : QueryContextDTO( query != null, query.trim().toUpperCase().startsWith("CREATE USER ") )
    then
-       engineService.commit($queryDTO);
+        if (createUserStatement.isAbleTo($queryDTO)) {
+       		engineService.commit($queryDTO);
+        } else {
+       		throw new IllegalAccessError("Unauthorized: insufficient privileges for CREATE USER statement");
+       	}
 end
 
 /* Sentencias DROP USER */
@@ -36,7 +64,11 @@ rule "WALisDropUser"
    when
        $queryDTO : QueryContextDTO( query != null, query.trim().toUpperCase().startsWith("DROP USER ") )
    then
-       engineService.commit($queryDTO);
+        if (dropUserStatement.isAbleTo($queryDTO)) {
+       		engineService.commit($queryDTO);
+        } else {
+       		throw new IllegalAccessError("Unauthorized: insufficient privileges for DROP USER statement");
+       	}
 end
 
 /* Sentencias CREATE TABLE */
@@ -45,7 +77,11 @@ rule "WALisCreateTable"
    when
        $queryDTO : QueryContextDTO( query != null, query.trim().toUpperCase().startsWith("CREATE TABLE ") )
    then
-       engineService.commit($queryDTO);
+       if (createTableStatement.isAbleTo($queryDTO)) {
+       		engineService.commit($queryDTO);
+       } else {
+       		throw new IllegalAccessError("Unauthorized: insufficient privileges for CREATE TABLE statement");
+       }
 end
 
 /* Sentencias DROP TABLE */
@@ -54,7 +90,11 @@ rule "WALisDropTable"
    when
        $queryDTO : QueryContextDTO( query != null, query.trim().toUpperCase().startsWith("DROP TABLE ") )
    then
-       engineService.commit($queryDTO);
+       if (dropTableStatement.isAbleTo($queryDTO)) {
+       		engineService.commit($queryDTO);
+       } else {
+       		throw new IllegalAccessError("Unauthorized: insufficient privileges for DROP TABLE statement");
+       }
 end
 
 /* Sentencias INSERT INTO simples */
@@ -67,8 +107,13 @@ rule "WALisInsertInto"
            !query.toUpperCase().contains("SELECT")
        )
    then
-       engineService.commit($queryDTO);
+       if (insertIntoStatement.isAbleTo($queryDTO)) {
+       		engineService.commit($queryDTO);
+       } else {
+       		throw new IllegalAccessError("Unauthorized: insufficient privileges for INSERT INTO statement");
+       }
 end
+
 
 /* Sentencias INSERT … SELECT */
 rule "WALisInsertSelect"
@@ -80,7 +125,11 @@ rule "WALisInsertSelect"
            query.toUpperCase().contains("SELECT")
        )
    then
-       engineService.commit($queryDTO);
+       if (insertSelectStatement.isAbleTo($queryDTO)) {
+       		engineService.commit($queryDTO);
+       } else {
+       		throw new IllegalAccessError("Unauthorized: insufficient privileges for INSERT SELECT statement");
+       }
 end
 
 /* Sentencias DELETE */
@@ -89,7 +138,11 @@ rule "WALisDelete"
    when
        $queryDTO : QueryContextDTO( query != null, query.trim().toUpperCase().startsWith("DELETE FROM ") )
    then
-       engineService.commit($queryDTO);
+        if (deleteStatement.isAbleTo($queryDTO)) {
+        	engineService.commit($queryDTO);
+        } else {
+       		throw new IllegalAccessError("Unauthorized: insufficient privileges for DELETE statement");
+        }
 end
 
 
@@ -99,7 +152,11 @@ rule "WALisUpdate"
    when
        $queryDTO : QueryContextDTO( query != null, query.trim().toUpperCase().startsWith("UPDATE ") )
    then
-       engineService.commit($queryDTO);
+        if (updateStatement.isAbleTo($queryDTO)) {
+       		engineService.commit($queryDTO);
+       	} else {
+       		throw new IllegalAccessError("Unauthorized: insufficient privileges for UPDATE statement");
+        }
 end
 
 
@@ -109,7 +166,11 @@ rule "WALisAlter"
    when
        $queryDTO : QueryContextDTO( query != null, query.trim().toUpperCase().startsWith("ALTER ") )
    then
-       engineService.commit($queryDTO);
+        if (alterTableStatement.isAbleTo($queryDTO)) {
+       		engineService.commit($queryDTO);
+       	} else {
+       		throw new IllegalAccessError("Unauthorized: insufficient privileges for ALTER statement");
+        }
 end
 
 
@@ -119,7 +180,11 @@ rule "WALisGrant"
    when
        $queryDTO : QueryContextDTO( query != null, query.trim().toUpperCase().startsWith("GRANT ") )
    then
-       engineService.commit($queryDTO);
+        if (grantStatement.isAbleTo($queryDTO)) {
+       		engineService.commit($queryDTO);
+       	} else {
+       		throw new IllegalAccessError("Unauthorized: insufficient privileges for GRANT statement");
+        }
 end
 
 
@@ -129,7 +194,11 @@ rule "WALisRevoke"
    when
        $queryDTO : QueryContextDTO( query != null, query.trim().toUpperCase().startsWith("REVOKE ") )
    then
-       engineService.commit($queryDTO);
+        if (revokeStatement.isAbleTo($queryDTO)) {
+       		engineService.commit($queryDTO);
+       	} else {
+       		throw new IllegalAccessError("Unauthorized: insufficient privileges for REVOKE statement");
+        }
 end
 
 
@@ -139,7 +208,11 @@ rule "WALisComment"
    when
        $queryDTO : QueryContextDTO( query != null, query.trim().toUpperCase().startsWith("COMMENT ") )
    then
-       engineService.commit($queryDTO);
+        if (commentOnStatement.isAbleTo($queryDTO)) {
+       		engineService.commit($queryDTO);
+        } else {
+       		throw new IllegalAccessError("Unauthorized: insufficient privileges for COMMENT statement");
+       	}
 end
 
 
@@ -155,6 +228,9 @@ rule "WALisCreateProcedure"
            )
        )
    then
-       engineService.commit($queryDTO);
+        if (createProcedureStatement.isAbleTo($queryDTO)) {
+       		engineService.commit($queryDTO);
+       	} else {
+       		throw new IllegalAccessError("Unauthorized: insufficient privileges for CREATE/REPLACE PROCEDURE statement");
+       	}
 end
-

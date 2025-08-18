@@ -15,7 +15,7 @@ import net.sf.jsqlparser.statement.Statement;
 public class ProviderStatementDTO {
 	private Statement parsedStatement;
 	private Map<String, SqlTypeName> columnSchema;
-	private Map<String, Object> options;
+	private Map<String, Object> options = new HashMap<>();
 	private Map<String, Object> values;
 	private Multimap<Condition.Operator,Condition> conditions;
 	private List<Map<String, Object>> rowsToUpdate;
@@ -33,9 +33,9 @@ public class ProviderStatementDTO {
 	private String target;
 	private String comment;
 	private String columname;
-	
-	
-	public ProviderStatementDTO(){
-		this.options = new HashMap<>();
-	}
+	private String username;
+	private String pwd;
+	private String creator;
+	private String procName;
+	private String procBody;
 }

@@ -15,10 +15,14 @@ import cl.telemodem.jdbcservice2.infraestructure.confs.ApplicationContextUtils;
 
 public class ShowProcedure  extends ProcedureExecutor  {
 	public Object run(String owner,String procedureName) {
-		ApplicationContext appCtx = ApplicationContextUtils.getApplicationContext();
-		var service =  appCtx.getBean("proceduresService",ProceduresService.class);
-		var cservice =  appCtx.getBean("engineService", EngineService.class);
-		return service.getProcedure(cservice.getAllSchemas(),owner,procedureName);
+		if(this.hasPrivileges("DESCRIBE", owner.trim().toUpperCase())) {
+			ApplicationContext appCtx = ApplicationContextUtils.getApplicationContext();
+			var service =  appCtx.getBean("proceduresService",ProceduresService.class);
+			var cservice =  appCtx.getBean("engineService", EngineService.class);
+			return service.getProcedure(cservice.getAllSchemas(),owner,procedureName);
+		} else {
+			throw new IllegalArgumentException("not authorized");
+		}
 	}
 
 	@Override
