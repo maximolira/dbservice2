@@ -27,8 +27,11 @@ public class DropTableStatement extends SqlStatementHandler  {
 	@Override
 	protected void run(StatementDTO query, ProviderStatementDTO statementDTO) {
 		JdbcSchema schema = engine.getAllSchemas().get(statementDTO.getSchema());
-		schema.getTableMap().remove(statementDTO.getTable());
-		engine.getAllSchemas().put(statementDTO.getSchema(), schema);
+		if(schema.getLastReadOffset()	< query.getOffset()) {
+			schema.setLastReadOffset(query.getOffset());
+			schema.getTableMap().remove(statementDTO.getTable());
+			engine.getAllSchemas().put(statementDTO.getSchema(), schema);
+		}
 	}
 
 	@Override

@@ -35,8 +35,9 @@ rule "isCreateUser"
    agenda-group "query-evaluator"
    when
        $queryDTO : QueryContextDTO( query != null, query.trim().toUpperCase().startsWith("CREATE USER ") )
+       $offset   : Long()
    then
-       createUserStatement.execute($queryDTO);
+       createUserStatement.execute($queryDTO,$offset);
 end
 
 /* Sentencias DROP USER */
@@ -44,8 +45,9 @@ rule "isDropUser"
    agenda-group "query-evaluator"
    when
        $queryDTO : QueryContextDTO( query != null, query.trim().toUpperCase().startsWith("DROP USER ") )
+       $offset   : Long()
    then
-       dropUserStatement.execute($queryDTO);
+       dropUserStatement.execute($queryDTO,$offset);
 end
 
 /* Sentencias CREATE TABLE */
@@ -53,8 +55,9 @@ rule "isCreateTable"
    agenda-group "query-evaluator"
    when
        $queryDTO : QueryContextDTO( query != null, query.trim().toUpperCase().startsWith("CREATE TABLE ") )
+       $offset   : Long()
    then
-       createTableStatement.execute($queryDTO);
+       createTableStatement.execute($queryDTO,$offset);
 end
 
 /* Sentencias DROP TABLE */
@@ -62,8 +65,9 @@ rule "isDropTable"
    agenda-group "query-evaluator"
    when
        $queryDTO : QueryContextDTO( query != null, query.trim().toUpperCase().startsWith("DROP TABLE ") )
+       $offset   : Long()
    then
-       dropTableStatement.execute($queryDTO);
+       dropTableStatement.execute($queryDTO,$offset);
 end
 
 /* Sentencias INSERT INTO simples */
@@ -75,8 +79,9 @@ rule "isInsertInto"
            query.trim().toUpperCase().startsWith("INSERT INTO") &&
            !query.toUpperCase().contains("SELECT")
        )
+       $offset   : Long()
    then
-       insertIntoStatement.execute($queryDTO);
+       insertIntoStatement.execute($queryDTO,$offset);
 end
 
 /* Sentencias INSERT … SELECT */
@@ -88,8 +93,9 @@ rule "isInsertSelect"
            query.trim().toUpperCase().startsWith("INSERT") &&
            query.toUpperCase().contains("SELECT")
        )
+       $offset   : Long()
    then
-       insertSelectStatement.execute($queryDTO);
+       insertSelectStatement.execute($queryDTO,$offset);
 end
 
 /* Sentencias DELETE */
@@ -97,8 +103,9 @@ rule "isDelete"
    agenda-group "query-evaluator"
    when
        $queryDTO : QueryContextDTO( query != null, query.trim().toUpperCase().startsWith("DELETE FROM ") )
+       $offset   : Long()
    then
-       deleteStatement.execute($queryDTO);
+       deleteStatement.execute($queryDTO,$offset);
 end
 
 
@@ -107,8 +114,9 @@ rule "isUpdate"
    agenda-group "query-evaluator"
    when
        $queryDTO : QueryContextDTO( query != null, query.trim().toUpperCase().startsWith("UPDATE ") )
+       $offset   : Long()
    then
-       updateStatement.execute($queryDTO);
+       updateStatement.execute($queryDTO,$offset);
 end
 
 
@@ -117,8 +125,9 @@ rule "isAlter"
    agenda-group "query-evaluator"
    when
        $queryDTO : QueryContextDTO( query != null, query.trim().toUpperCase().startsWith("ALTER ") )
+       $offset   : Long()
    then
-       alterTableStatement.execute($queryDTO);
+       alterTableStatement.execute($queryDTO,$offset);
 end
 
 
@@ -127,8 +136,9 @@ rule "isGrant"
    agenda-group "query-evaluator"
    when
        $queryDTO : QueryContextDTO( query != null, query.trim().toUpperCase().startsWith("GRANT ") )
+       $offset   : Long()
    then
-       grantStatement.execute($queryDTO);
+       grantStatement.execute($queryDTO,$offset);
 end
 
 
@@ -137,8 +147,9 @@ rule "isRevoke"
    agenda-group "query-evaluator"
    when
        $queryDTO : QueryContextDTO( query != null, query.trim().toUpperCase().startsWith("REVOKE ") )
+       $offset   : Long()
    then
-       revokeStatement.execute($queryDTO);
+       revokeStatement.execute($queryDTO,$offset);
 end
 
 
@@ -147,8 +158,9 @@ rule "isComment"
    agenda-group "query-evaluator"
    when
        $queryDTO : QueryContextDTO( query != null, query.trim().toUpperCase().startsWith("COMMENT ") )
+       $offset   : Long()
    then
-       commentOnStatement.execute($queryDTO);
+       commentOnStatement.execute($queryDTO,$offset);
 end
 
 
@@ -163,7 +175,8 @@ rule "isCreateProcedure"
                query.trim().toUpperCase().startsWith("REPLACE PROCEDURE ")
            )
        )
+       $offset   : Long()
    then
-       createProcedureStatement.execute($queryDTO);
+       createProcedureStatement.execute($queryDTO,$offset);
 end
 

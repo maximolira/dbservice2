@@ -24,6 +24,7 @@ public class SchemasTable extends ReadTable {
 		Map<String, SqlTypeName> map = new HashMap<>();
 		map.put("TABLE_SCHEM", SqlTypeName.VARCHAR);
 		map.put("TABLE_CAT", SqlTypeName.VARCHAR);
+		map.put("SCHEM_LAST_OFFSET", SqlTypeName.VARCHAR);
 		return map;
 	}
 
@@ -36,9 +37,10 @@ public class SchemasTable extends ReadTable {
 		var keys = schemas.keySet();
 		for (Iterator<String> iterator = keys.iterator(); iterator.hasNext();) {
 			String schemaName = iterator.next();
-			Object[] row = new Object[2];
+			Object[] row = new Object[3];
 			row[0] = "BASE";
 			row[1] = schemaName;
+			row[2] = service.getAllSchemas().get(schemaName).getLastReadOffset().toString();
 			list.add(row);
 		}
 		return list;

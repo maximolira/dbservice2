@@ -7,4 +7,5 @@ public class StatementDTO {
 	private String queryId;
 	private String query;
 	private String owner;
+	private Long offset;
 }

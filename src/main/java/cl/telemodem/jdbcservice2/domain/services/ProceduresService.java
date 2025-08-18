@@ -19,20 +19,22 @@ public class ProceduresService {
 	
 	private Map<String,CustomProcedure> procedures = new HashMap<>();
 	
-	public void createProcedure(String creator, String procName ,String procedureBody ) throws Exception {
-		this.createReplaceProcedure(engine.getAllSchemas(),creator, procName, procedureBody);
+	public void createProcedure(String creator, String procName ,String procedureBody, Long offset ) throws Exception {
+		this.createReplaceProcedure(engine.getAllSchemas(),creator, procName, procedureBody,offset);
 	}
 
-	private void createReplaceProcedure(Map<String, JdbcSchema> schemas,String owner,String name,String body) throws NoSuchMethodException, SecurityException {
+	private void createReplaceProcedure(Map<String, JdbcSchema> schemas,String owner,String name,String body, Long offset) throws NoSuchMethodException, SecurityException {
 		var schema = schemas.get(owner.trim().toUpperCase());
-		var functionMap = schema.getFunctionMap();
-		CustomProcedure procedureInstance = new CustomProcedure(owner, name, body);
-		this.procedures.put(owner.trim().toUpperCase()+"."+name.trim().toUpperCase(), procedureInstance);
-		CustomProcedureWrapper.setInstance(owner.trim().toUpperCase()+"."+name.trim().toUpperCase(),procedureInstance);
-        functionMap.put(name.trim().toUpperCase(), ScalarFunctionImpl.create(CustomProcedureWrapper.class, "run"));
-		schema.setFunctionMap(functionMap);
-		schemas.put(owner.trim().toUpperCase(), schema);
-		
+		if(schema.getLastReadOffset()	< offset) {
+			var functionMap = schema.getFunctionMap();
+			CustomProcedure procedureInstance = new CustomProcedure(owner, name, body);
+			this.procedures.put(owner.trim().toUpperCase()+"."+name.trim().toUpperCase(), procedureInstance);
+			CustomProcedureWrapper.setInstance(owner.trim().toUpperCase()+"."+name.trim().toUpperCase(),procedureInstance);
+	        functionMap.put(name.trim().toUpperCase(), ScalarFunctionImpl.create(CustomProcedureWrapper.class, "run"));
+			schema.setFunctionMap(functionMap);
+			schema.setLastReadOffset(offset);
+			schemas.put(owner.trim().toUpperCase(), schema);
+		}
 	}
 	public String getProcedure(Map<String, JdbcSchema> map, String owner, String procedureName) {
 		JdbcSchema schema = map.get(owner.toUpperCase().trim());

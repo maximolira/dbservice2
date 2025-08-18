@@ -6,8 +6,12 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
+
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
+
+import cl.telemodem.jdbcservice2.domain.schemas.JdbcSchema;
 import lombok.extern.log4j.Log4j2;
 
 @Log4j2
@@ -17,11 +21,11 @@ public class ProfileService {
 	@Value("${default.credentials.username}")
 	private String defaultUsername;
 
-	private List<Map<String,String>> permisos = new ArrayList<>(); //snapshot
+	@Autowired
+	private EngineService engine;
 	
 	public void initialSetup() {
 		log.info("starting initial setup");
-		
 		this.addPrivilege("SELECT", "BASE", defaultUsername.toUpperCase());
 		this.addPrivilege("MAKE", "BASE", defaultUsername.toUpperCase());
 		this.addPrivilege("SELECT", defaultUsername.toUpperCase(), defaultUsername.toUpperCase());
@@ -38,32 +42,68 @@ public class ProfileService {
 		this.addPrivilege("DROP_PROCEDURE", defaultUsername.toUpperCase(), defaultUsername.toUpperCase());
 		this.addPrivilege("EXECUTE", defaultUsername.toUpperCase(), defaultUsername.toUpperCase());
 	}
-	public void addPrivilege(String privilege,String on,String to) {
+	private void addPrivilege(String privilege,String on,String to) {
     	Map<String,String> permisos = new HashMap<String,String>();
 		permisos.put("PRIVILEGE", privilege);
 		permisos.put("ON", on);
 		permisos.put("TO", to);
-		this.permisos.add(permisos);
+		JdbcSchema schema = engine.getAllSchemas().get(on.toUpperCase().trim());
+		schema.getPermisos().add(permisos);
+	}
+	
+	public void addPrivilege(String privilege,String on,String to, Long offset) {
+    	Map<String,String> permisos = new HashMap<String,String>();
+		permisos.put("PRIVILEGE", privilege);
+		permisos.put("ON", on);
+		permisos.put("TO", to);
+		JdbcSchema schema = engine.getAllSchemas().get(on.toUpperCase().trim());
+		schema.setLastReadOffset(offset);
+		schema.getPermisos().add(permisos);
+		engine.getAllSchemas().put(on.toUpperCase().trim(), schema);
 	} 
 	
-	public Boolean isAbleTo(String privilege,String on,String to) {
-		var list = this.permisos.stream().filter(e-> { 
-			return e.get("PRIVILEGE").toString().equals(privilege) && e.get("ON").toString().equals(on.toUpperCase()) && e.get("TO").toString().equals(to); }).collect(Collectors.toList());
-		return list.size() > 0;	
+	public Boolean isAbleTo(String privilege, String on, String to) {
+	    // Si viene "BASE.TABLA", me quedo solo con "BASE"
+	    String schemaName1 = on.contains(".") ? on.substring(0, on.indexOf(".")) : on;
+	    final String schemaName = schemaName1.toUpperCase().trim();
+
+	    JdbcSchema schema = engine.getAllSchemas().get(schemaName);
+	    if (schema == null) {
+	        return false; // no existe el schema
+	    }
+	    var list = schema.getPermisos().stream()
+	        .filter(e -> 
+	            privilege.equals(e.get("PRIVILEGE")) &&
+	            schemaName.equals(e.get("ON").toUpperCase()) &&
+	            to.equals(e.get("TO"))
+	        )
+	        .collect(Collectors.toList());
+
+	    return !list.isEmpty();
 	}
-	public void removePrivilege(String privilege, String on, String to) {
-	    for (Iterator<Map<String, String>> iterator = this.permisos.iterator(); iterator.hasNext(); ) {
+
+	public void removePrivilege(String privilege, String on, String to,Long offset) {
+		JdbcSchema schema = engine.getAllSchemas().get(on.toUpperCase().trim());
+		for (Iterator<Map<String, String>> iterator = schema.getPermisos().iterator(); iterator.hasNext(); ) {
 	        Map<String, String> permiso = iterator.next();
 	        boolean match = (privilege == null || privilege.equals(permiso.get("PRIVILEGE")))
-	                     && (on == null || on.equals(permiso.get("ON")))
+	                     && on.equals(permiso.get("ON"))
 	                     && (to == null || to.equals(permiso.get("TO")));
 	        if (match) {
 	            iterator.remove();
 	        }
 	    }
+		schema.setLastReadOffset(offset);
+		engine.getAllSchemas().put(on.toUpperCase().trim(), schema);
 	}
 	public List<Map<String,String>> getPrivileges(){
-    	return this.permisos;
+		List<Map<String,String>> list = new ArrayList<>();
+		var schemaNames = engine.getAllSchemas().keySet();
+    	for (Iterator<String> iterator = schemaNames.iterator(); iterator.hasNext();) {
+			 String name = iterator.next();
+			 list.addAll(engine.getAllSchemas().get(name).getPermisos());
+		}
+    	return list;
     }
 	
 

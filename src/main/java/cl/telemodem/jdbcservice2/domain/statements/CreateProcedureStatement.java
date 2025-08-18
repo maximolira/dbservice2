@@ -39,7 +39,7 @@ public class CreateProcedureStatement extends SqlStatementHandler{
 
 	@Override
 	protected void run(StatementDTO query, ProviderStatementDTO statementDTO) throws Exception {
-		procedures.createProcedure(statementDTO.getCreator(), statementDTO.getProcName(), statementDTO.getProcBody());
+		procedures.createProcedure(statementDTO.getCreator(), statementDTO.getProcName(), statementDTO.getProcBody(),query.getOffset());
 	}
 
 	@Override

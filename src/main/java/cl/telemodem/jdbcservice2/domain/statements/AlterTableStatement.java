@@ -44,6 +44,7 @@ public class AlterTableStatement extends SqlStatementHandler{
 		    }
 	    }
 	    schema.getTableMap().put(statementDTO.getTable(), table);
+	    schema.setLastReadOffset(query.getOffset());
 		engine.getAllSchemas().put(statementDTO.getSchema(), schema);
 	}
 

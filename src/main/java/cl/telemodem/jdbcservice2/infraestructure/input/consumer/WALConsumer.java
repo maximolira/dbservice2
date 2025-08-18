@@ -62,7 +62,7 @@ public class WALConsumer {
                         if (raf.read(data) != size) break;
 
                         QueryContextDTO dto = kryoSerializer.deserialize(data, QueryContextDTO.class);
-                        handleQuery(dto);
+                        handleQuery(dto,lastReadOffset);
 
                         lastReadOffset = raf.getFilePointer();
                     }
@@ -84,9 +84,9 @@ public class WALConsumer {
 
 
     /** Manejo del QueryContextDTO leído del WAL */
-    private void handleQuery(QueryContextDTO dto) {
-        log.info("Consumed query from WAL: {}", dto);
-        engine.resolveStatements(dto);
+    private void handleQuery(QueryContextDTO dto, Long lastReadOffset) {
+        log.info("Consumed query from WAL offset:: {} dto::{}", lastReadOffset,dto);
+        engine.resolveStatements(dto,lastReadOffset);
     }
 
     private int bytesToInt(byte[] bytes) {

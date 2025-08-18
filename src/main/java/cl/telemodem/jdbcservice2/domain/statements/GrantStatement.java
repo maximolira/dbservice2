@@ -34,7 +34,7 @@ public class GrantStatement extends SqlStatementHandler{
 
 	@Override
 	protected void run(StatementDTO query, ProviderStatementDTO statementDTO) throws SQLException {
-		pservice.addPrivilege(statementDTO.getPrivilege().toUpperCase()  ,statementDTO.getObject().toUpperCase(), statementDTO.getGrantee().toUpperCase());
+		pservice.addPrivilege(statementDTO.getPrivilege().toUpperCase()  ,statementDTO.getObject().toUpperCase(), statementDTO.getGrantee().toUpperCase(),query.getOffset());
 	}
 
 	@Override

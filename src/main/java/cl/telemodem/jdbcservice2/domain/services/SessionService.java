@@ -74,24 +74,24 @@ public class SessionService implements SessionPort{
         return hexString.toString();
 	}
 	
-	public void createUser(String username, String pwd, String owner) {
+	public void createUser(String username, String pwd, String owner, Long offset) {
 	   JdbcSchema defaultSchema = new JdbcSchema() {};
 	   defaultSchema.setName(username.toUpperCase());
 	   defaultSchema.setPwd(pwd);
+	   defaultSchema.setLastReadOffset(offset);
 	   engine.getAllSchemas().put(username.toUpperCase(), defaultSchema);
 	   var schemaPlus = engine.getCalciteConnection().getRootSchema();
 	   schemaPlus.add(username.toUpperCase(), defaultSchema);
-	   this.pservice.addPrivilege("GRANT", username.toUpperCase().trim(), owner);
+	   this.pservice.addPrivilege("GRANT", username.toUpperCase().trim(), owner,offset);
 	}
 
-	public void dropUser(String username) {
-	   if (engine.getAllSchemas().containsKey(username)) {
+	public void dropUser(String username,Long offset) {
+		this.pservice.removePrivilege(null,username,null ,offset);
+		if (engine.getAllSchemas().containsKey(username)) {
 		   engine.getAllSchemas().remove(username);
 	   } else {
 		   throw new IllegalArgumentException("USER NOT EXISTS");
 	   }
-	   this.pservice.removePrivilege(null,username,null );
-	   this.pservice.removePrivilege(null,null,username );
 	}
 
 

@@ -1,6 +1,8 @@
 package cl.telemodem.jdbcservice2.domain.schemas;
 
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import org.apache.calcite.schema.Function;
 import org.apache.calcite.schema.Table;
@@ -32,6 +34,15 @@ public class JdbcSchema  extends AbstractSchema {
 	@Getter
 	@Setter
 	private Map<String, String> columnComments = new HashMap<>();
+	
+	@Getter
+	@Setter
+	private Long lastReadOffset = 0L;
+
+	@Getter
+	@Setter
+	private List<Map<String,String>> permisos = new ArrayList<>(); //snapshot
+	
 	
 	@Override
     protected Multimap<String, Function> getFunctionMultimap() {   

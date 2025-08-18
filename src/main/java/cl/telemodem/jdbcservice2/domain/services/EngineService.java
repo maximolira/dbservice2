@@ -1,4 +1,3 @@
-
 package cl.telemodem.jdbcservice2.domain.services;
 
 import java.io.File;
@@ -75,6 +74,8 @@ public class EngineService implements EnginePort {
 	@Getter
 	private CalciteConnection calciteConnection;
 	private SchemaPlus rootSchema;//snapshot
+	
+	private Integer offsetForTest = 1;
 	
 	@PostConstruct
     public void init() {
@@ -153,7 +154,7 @@ public class EngineService implements EnginePort {
     }
 
     @Override
-    public void resolveStatements(QueryContextDTO queryDTO) {
+    public void resolveStatements(QueryContextDTO queryDTO,Long lastReadOffset) {
         try {
             QueryContextConfiguration.setQuery(queryDTO);
             KieSession kieSession = kieContainer.newKieSession();
@@ -164,6 +165,7 @@ public class EngineService implements EnginePort {
                 kieSession.setGlobal(entry.getKey(), entry.getValue());
             }
             kieSession.insert(queryDTO);
+            kieSession.insert(lastReadOffset);
             kieSession.getAgenda().getAgendaGroup("query-evaluator").setFocus();
             kieSession.fireAllRules();
             kieSession.dispose();
@@ -307,7 +309,8 @@ public class EngineService implements EnginePort {
 		if(walFlag.equals(1)) {
 			WAL.commit(query);	
 		} else {
-			resolveStatements(query);	
+			resolveStatements(query,offsetForTest.longValue());
+			offsetForTest++;
 		}
 	}
 

@@ -10,5 +10,5 @@ public interface EnginePort {
 	public QueryContextDTO executeStatements(String originalSql,String owner);
 	public Map<String, JdbcSchema> getAllSchemas();
 	public File walFile();
-	public void resolveStatements(QueryContextDTO queryDTO);
+	public void resolveStatements(QueryContextDTO queryDTO, Long lastReadOffset);
 }

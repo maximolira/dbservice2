@@ -31,7 +31,7 @@ public class CreateUserStatement extends SqlStatementHandler  {
 
 	@Override
 	protected void run(StatementDTO query, ProviderStatementDTO statementDTO) throws Exception {
-		session.createUser(statementDTO.getUsername(), statementDTO.getPwd(), statementDTO.getSchema());
+		session.createUser(statementDTO.getUsername(), statementDTO.getPwd(), statementDTO.getSchema(),query.getOffset());
 	}
 
 	@Override

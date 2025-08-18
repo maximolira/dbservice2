@@ -52,19 +52,22 @@ public class CreateTableStatement extends SqlStatementHandler {
 		String tablename = create.getTable().getFullyQualifiedName().split("\\.")[1];
         String owner1 = create.getTable().getFullyQualifiedName().split("\\.")[0];
         var schema = engine.getAllSchemas().get(owner1.toUpperCase());
-        if(!schema.getTableMap().containsKey(tablename.toUpperCase().trim())) {
-        	var list = create.getTableOptionsStrings();	
-        	if(list == null) {
-        		schema.getTableMap().put(tablename, new CollectionMutableTable(owner1,tablename.trim().toUpperCase(),statementDTO.getColumnSchema()));
-            } else {
-            	Map<String, String> optionsMap = parseOptionsList(list);
-             	String typet = optionsMap.get("TYPE").toUpperCase();
-             	schema.getTableMap().put(tablename.trim().toUpperCase(), this.createTable(typet, statementDTO,owner1));
-            }
-        	engine.getAllSchemas().put(owner1.toUpperCase(), schema);
-        } else {
-        	throw new IllegalArgumentException("table already exists!");
-        }	
+        if(schema.getLastReadOffset()	< query.getOffset()) {        
+	        if(!schema.getTableMap().containsKey(tablename.toUpperCase().trim())) {
+	        	var list = create.getTableOptionsStrings();	
+	        	if(list == null) {
+	        		schema.getTableMap().put(tablename, new CollectionMutableTable(owner1,tablename.trim().toUpperCase(),statementDTO.getColumnSchema()));
+	            } else {
+	            	Map<String, String> optionsMap = parseOptionsList(list);
+	             	String typet = optionsMap.get("TYPE").toUpperCase();
+	             	schema.getTableMap().put(tablename.trim().toUpperCase(), this.createTable(typet, statementDTO,owner1));
+	            }
+	        	schema.setLastReadOffset(query.getOffset());
+	        	engine.getAllSchemas().put(owner1.toUpperCase(), schema);
+	        } else {
+	        	throw new IllegalArgumentException("table already exists!");
+	        }
+        }
     }
 
 	private MutableTable createTable(String type,ProviderStatementDTO statementDTO,String owner1) {
