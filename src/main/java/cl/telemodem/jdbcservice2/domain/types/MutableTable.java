@@ -80,14 +80,6 @@ public abstract class MutableTable implements ModifiableTable, CustomTable, Seri
 	public abstract void alterRemove(AlterExpression expr);
 	
 	
-	/*public MutableTable(String owner, String tablename, Map<String, SqlTypeName> columnSchema) {
-	    this.columnSchema = columnSchema;
-	    this.tablename = tablename;
-	    this.owner1 = owner;
-	    this.protoRowType = new SerializableProtoRowType(columnSchema);
-	}*/
-	
-	
 	@SuppressWarnings({ "unchecked", "rawtypes" })
 	protected transient BiPredicate<Condition, Map<String, Object>> comparator = (cond, row1) -> {
 	    Object rowValue = row1.get(cond.getColumn());
@@ -140,8 +132,7 @@ public abstract class MutableTable implements ModifiableTable, CustomTable, Seri
 	        int colIndex = 0;
 	        for (Map.Entry<String, SqlTypeName> entry : columnSchema.entrySet()) {
 	            String columnName = entry.getKey().toUpperCase(); // Convertir la clave a mayúsculas
-	            SqlTypeName columnType = entry.getValue();
-	            row[colIndex] = this.extractValue(map.get(columnName),columnType);
+	            row[colIndex] = map.get(columnName);
 	            colIndex++;
 	        }
 	        rows.add(row);
@@ -149,13 +140,6 @@ public abstract class MutableTable implements ModifiableTable, CustomTable, Seri
 	    }
 	    return rows;
 	}
-	protected Object extractValue(Object object,SqlTypeName columnType) {
-		if(object instanceof Long) {
-			object = ((Long) object).intValue();
-		}
-		return object;
-	}
-	
 	
 	
 	@Override
