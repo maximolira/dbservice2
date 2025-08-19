@@ -32,10 +32,10 @@ public class CollectionMutableTable extends MutableTable {
 	
 
 	@Override
-	protected List<Object[]> select(List<String> columns) {
+	protected List<Map<String, Object>> select(List<String> columns) {
 		readLock.lock();
 		try {
-			return this.selectRowsFrom(data);
+			return data;
 		} finally {
 			readLock.unlock();
 		}

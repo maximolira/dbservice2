@@ -8,7 +8,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.function.BiPredicate;
-
+import cl.telemodem.jdbcservice2.domain.core.StreamingEnumerator;
 import org.apache.calcite.config.CalciteConnectionConfig;
 import org.apache.calcite.jdbc.JavaTypeFactoryImpl;
 import org.apache.calcite.linq4j.Enumerator;
@@ -70,7 +70,7 @@ public abstract class MutableTable implements ModifiableTable, CustomTable, Seri
 	@Setter
 	protected String owner1;
 	protected String comments;
-	protected abstract List<Object[]> select(List<String> columns);
+	protected abstract List<Map<String, Object>> select(List<String> columns);
 	public abstract Map<String, SqlTypeName> getTypes();
 	public abstract void deleteAll();
 	public abstract void delete(Multimap<Condition.Operator,Condition> conditions);
@@ -111,7 +111,7 @@ public abstract class MutableTable implements ModifiableTable, CustomTable, Seri
 		this.comments = comments;
 	}
 	
-	protected List<Object[]> getRows(List<String> columns) {
+	protected Enumerator<Object[]> getStreamingEnumerator(List<String> columns, int chunkSize) {
 		ApplicationContext appCtx = ApplicationContextUtils.getApplicationContext();
 		var cservice =  appCtx.getBean("engineService", EngineService.class);
 		var service =  appCtx.getBean("profileService", ProfileService.class);
@@ -119,29 +119,13 @@ public abstract class MutableTable implements ModifiableTable, CustomTable, Seri
 				service.isAbleTo("SELECT", owner1.trim().toUpperCase()+"."+tablename.trim().toUpperCase(), cservice.getOwner().get() ) ||
 				service.isAbleTo("SELECT", owner1.trim().toUpperCase(),cservice.getOwner().get())
 		){
-			return this.select(columns);	
+			return new StreamingEnumerator(this.select(columns), columns, chunkSize);	
 		} else {
 			throw new RuntimeException("unauthorized");
 		}
+		
 	}
-	protected List<Object[]> selectRowsFrom(List<Map<String, Object>> data) {
-	    List<Object[]> rows = new ArrayList<>();
-	    Integer counter = 0;
-	    for (Map<String, Object> map : data) {
-	        Object[] row = new Object[columnSchema.size()+1];
-	        int colIndex = 0;
-	        for (Map.Entry<String, SqlTypeName> entry : columnSchema.entrySet()) {
-	            String columnName = entry.getKey().toUpperCase(); // Convertir la clave a mayúsculas
-	            row[colIndex] = map.get(columnName);
-	            colIndex++;
-	        }
-	        rows.add(row);
-	        counter ++;
-	    }
-	    return rows;
-	}
-	
-	
+
 	@Override
 	public Type getElementType() {
 		return Object[].class;
@@ -182,7 +166,7 @@ public abstract class MutableTable implements ModifiableTable, CustomTable, Seri
 	@Override
 	public @Nullable Collection getModifiableCollection() {
 		var keys = new ArrayList<String>(columnSchema.keySet());
-		return this.getRows(keys);
+		return this.select(keys);
 	}
     @Override
 	public <T> Queryable<T> asQueryable(QueryProvider queryProvider, SchemaPlus schema, String tableName) {
@@ -194,12 +178,14 @@ public abstract class MutableTable implements ModifiableTable, CustomTable, Seri
                 columns.add(field.getName())
             );
         }
-    	var rows = this.getRows(columns);
+    	//var rows = this.getRows(columns);
+    	Enumerator<Object[]> streamingEnumerator = getStreamingEnumerator(columns,5);
     	return new AbstractTableQueryable<T>(queryProvider, schema, this,
 		        tableName) {
 		      @SuppressWarnings("unchecked")
 			@Override public Enumerator<T> enumerator() {  
-		    	return (Enumerator<T>) Linq4j.enumerator(rows);
+		    	//return (Enumerator<T>) Linq4j.enumerator(rows);
+		    	return (Enumerator<T>) streamingEnumerator;
 		      }
 		 };
 	}
