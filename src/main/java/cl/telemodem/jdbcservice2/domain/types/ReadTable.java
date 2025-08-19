@@ -21,25 +21,29 @@ import cl.telemodem.jdbcservice2.domain.services.EngineService;
 import cl.telemodem.jdbcservice2.domain.services.ProfileService;
 import cl.telemodem.jdbcservice2.infraestructure.confs.ApplicationContextUtils;
 import lombok.Getter;
+import lombok.Setter;
 
 public abstract class ReadTable extends AbstractTable implements FilterableTable, CustomTable {
 
 	public abstract String getComments();
 	public abstract Map<String,SqlTypeName> getTypes();
 	public abstract List<Object[]> select(DataContext root, List<RexNode> filters);
+	
 	@Getter
+	@Setter
 	protected String tablename;
+	
+	@Getter
+	@Setter
+	protected String owner;
 	
 	@Override
 	public void setComments(String comments) {
 		//not implemented (read only)
 	}
 	
-	protected String owner;
-	public ReadTable(String owner,String tablename) {
-		this.tablename = tablename;
-		this.owner = owner;
-	}
+	
+	
 	
 	@Override
 	public Enumerable<@Nullable Object[]> scan(DataContext root, List<RexNode> filters) {

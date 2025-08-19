@@ -1,6 +1,5 @@
 package cl.telemodem.jdbcservice2.domain.services;
 
-import java.util.HashMap;
 import java.util.Map;
 import org.apache.calcite.schema.Function;
 import org.apache.calcite.schema.impl.ScalarFunctionImpl;
@@ -16,9 +15,7 @@ public class ProceduresService {
 
 	@Autowired
 	private EngineService engine;
-	
-	private Map<String,CustomProcedure> procedures = new HashMap<>();
-	
+
 	public void createProcedure(String creator, String procName ,String procedureBody, Long offset ) throws Exception {
 		this.createReplaceProcedure(engine.getAllSchemas(),creator, procName, procedureBody,offset);
 	}
@@ -27,8 +24,12 @@ public class ProceduresService {
 		var schema = schemas.get(owner.trim().toUpperCase());
 		if(schema.getLastReadOffset()	< offset) {
 			var functionMap = schema.getFunctionMap();
-			CustomProcedure procedureInstance = new CustomProcedure(owner, name, body);
-			this.procedures.put(owner.trim().toUpperCase()+"."+name.trim().toUpperCase(), procedureInstance);
+			CustomProcedure procedureInstance = new CustomProcedure();
+			procedureInstance.setOwner(owner);
+			procedureInstance.setName(name);
+			procedureInstance.setBody(body);
+			
+			schema.getProcedures().put(owner.trim().toUpperCase()+"."+name.trim().toUpperCase(), procedureInstance);
 			CustomProcedureWrapper.setInstance(owner.trim().toUpperCase()+"."+name.trim().toUpperCase(),procedureInstance);
 	        functionMap.put(name.trim().toUpperCase(), ScalarFunctionImpl.create(CustomProcedureWrapper.class, "run"));
 			schema.setFunctionMap(functionMap);
@@ -41,8 +42,8 @@ public class ProceduresService {
 	    if (schema == null) {
 	    	throw new IllegalArgumentException("Schema not found: " + owner);
 	    }
-	    if (procedures.containsKey(owner.toUpperCase().trim()+"."+procedureName.toUpperCase().trim())) {
-	    	CustomProcedure sp = procedures.get(owner.toUpperCase().trim()+"."+procedureName.toUpperCase().trim());
+	    if (schema.getProcedures().containsKey(owner.toUpperCase().trim()+"."+procedureName.toUpperCase().trim())) {
+	    	CustomProcedure sp = schema.getProcedures().get(owner.toUpperCase().trim()+"."+procedureName.toUpperCase().trim());
 	    	var sqlStatements = engine.parseSQLStatements(sp.getBody());
 	    	StringBuilder body = new StringBuilder();
 	    	for (int i = 0; i < sqlStatements.length; i++) {
@@ -68,7 +69,7 @@ public class ProceduresService {
 		        functionMap.removeAll(procedureName);
 		        return 1; // Indicar éxito en la eliminación
 		}
-		this.procedures.remove(schemaName.trim().toUpperCase()+"."+procedureName.trim().toUpperCase());
+		schema.getProcedures().remove(schemaName.trim().toUpperCase()+"."+procedureName.trim().toUpperCase());
 		CustomProcedureWrapper.removeInstance(schemaName.trim().toUpperCase()+"."+procedureName.trim().toUpperCase());
 		return 0; 
 	    

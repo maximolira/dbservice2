@@ -15,7 +15,7 @@ import org.springframework.web.bind.annotation.RestController;
 import cl.telemodem.jdbcservice2.application.input.EnginePort;
 import cl.telemodem.jdbcservice2.application.input.SessionPort;
 import cl.telemodem.jdbcservice2.domain.model.QueryContextDTO;
-import cl.telemodem.jdbcservice2.infraestructure.output.ResponseSerializer;
+import cl.telemodem.jdbcservice2.infraestructure.confs.ResponseSerializer;
 import lombok.extern.log4j.Log4j2;
 
 @Log4j2

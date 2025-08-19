@@ -17,8 +17,9 @@ public class ColumnsTable extends ReadTable {
 	
 	private static final String TABLE_NAME = "TABLE_NAME";
 	
-	public ColumnsTable(String owner,String tablename) {
-		super(owner,tablename);
+	public ColumnsTable() {
+		this.owner = "BASE";
+		this.tablename = "COLUMNS";
 	}
 	
 	

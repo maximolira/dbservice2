@@ -1,4 +1,4 @@
-package cl.telemodem.jdbcservice2.infraestructure.input.consumer;
+package cl.telemodem.jdbcservice2.infraestructure.input.consumers;
 
 
 import org.springframework.beans.factory.annotation.Autowired;
@@ -7,6 +7,7 @@ import org.springframework.stereotype.Service;
 
 import cl.telemodem.jdbcservice2.application.input.EnginePort;
 import cl.telemodem.jdbcservice2.domain.model.QueryContextDTO;
+import cl.telemodem.jdbcservice2.infraestructure.confs.KryoSerializer;
 import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
 import lombok.extern.log4j.Log4j2;

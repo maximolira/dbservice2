@@ -13,8 +13,9 @@ import cl.telemodem.jdbcservice2.infraestructure.confs.ApplicationContextUtils;
 
 public class DatatypesTable extends ReadTable {
 
-	public DatatypesTable(String owner,String tablename) {
-		super(owner,tablename);
+	public DatatypesTable() {
+		this.owner = "BASE";
+		this.tablename = "DATATYPES";
 	}
 	
 	@Override

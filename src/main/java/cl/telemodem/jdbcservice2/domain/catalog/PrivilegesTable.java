@@ -17,8 +17,9 @@ import cl.telemodem.jdbcservice2.infraestructure.confs.ApplicationContextUtils;
 
 public class PrivilegesTable extends ReadTable {
 
-	public PrivilegesTable(String owner,String tablename) {
-		super(owner,tablename);
+	public PrivilegesTable() {
+		this.owner = "BASE";
+		this.tablename = "PRIVILEGES";
 	}
 
 	@Override

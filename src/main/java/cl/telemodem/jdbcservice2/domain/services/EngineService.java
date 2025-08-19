@@ -11,7 +11,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Properties;
 import java.util.concurrent.atomic.AtomicReference;
-import java.util.function.Function;
 import org.apache.calcite.config.CalciteConnectionProperty;
 import org.apache.calcite.jdbc.CalciteConnection;
 import org.apache.calcite.schema.SchemaPlus;
@@ -27,6 +26,7 @@ import org.springframework.stereotype.Service;
 import cl.telemodem.jdbcservice2.application.input.EnginePort;
 import cl.telemodem.jdbcservice2.application.output.WALOutputPort;
 import cl.telemodem.jdbcservice2.domain.core.DroolsGlobal;
+import cl.telemodem.jdbcservice2.domain.core.GenericConverter;
 import cl.telemodem.jdbcservice2.domain.core.QueryContextConfiguration;
 import cl.telemodem.jdbcservice2.domain.model.QueryContextDTO;
 import cl.telemodem.jdbcservice2.domain.schemas.BaseSchema;
@@ -73,21 +73,25 @@ public class EngineService implements EnginePort {
 	
 	@Getter
 	private CalciteConnection calciteConnection;
-	private SchemaPlus rootSchema;//snapshot
+	private SchemaPlus rootSchema;
 	
 	private Integer offsetForTest = 1;
 	
 	@PostConstruct
     public void init() {
         schemas = new HashMap<>();
-        JdbcSchema defaultSchema = new JdbcSchema() {};
+        defaultStart();
+        this.connect(schemas);
+    }
+
+	private void defaultStart() {
+		JdbcSchema defaultSchema = new JdbcSchema();
         defaultSchema.setName(defaultUsername.toUpperCase());
         defaultSchema.setPwd(defaultPwd);
         schemas.put(defaultUsername.toUpperCase(), defaultSchema);
         schemas.put("BASE", new BaseSchema());
         profileService.initialSetup();
-        this.connect(schemas);
-    }
+	}
 	
 	public void connect() {
     	this.connect(schemas);
@@ -186,7 +190,7 @@ public class EngineService implements EnginePort {
             "calciteType", SqlTypeName.VARCHAR.toString(),
             "expressionClass", net.sf.jsqlparser.expression.StringValue.class,
             "javaClass", String.class,
-            "converter", (Function<String, Object>) (s -> s.replaceAll("^'|'$", ""))
+            "converter", new GenericConverter(String.class)
         ));
 
         list.add(Map.of(
@@ -196,7 +200,7 @@ public class EngineService implements EnginePort {
             "calciteType", SqlTypeName.INTEGER.toString(),
             "expressionClass", net.sf.jsqlparser.expression.LongValue.class,
             "javaClass", Integer.class,
-            "converter", (Function<String, Object>) Integer::valueOf
+            "converter", new GenericConverter(Integer.class)
         ));
 
         list.add(Map.of(
@@ -206,7 +210,7 @@ public class EngineService implements EnginePort {
             "calciteType", SqlTypeName.DECIMAL.toString(),
             "expressionClass", net.sf.jsqlparser.expression.DoubleValue.class,
             "javaClass", Double.class,
-            "converter", (Function<String, Object>) Double::valueOf
+            "converter", new GenericConverter(Double.class)
         ));
 
         list.add(Map.of(
@@ -216,7 +220,7 @@ public class EngineService implements EnginePort {
             "calciteType", SqlTypeName.BOOLEAN.toString(),
             "expressionClass", net.sf.jsqlparser.expression.BooleanValue.class,
             "javaClass", Boolean.class,
-            "converter", (Function<String, Object>) Boolean::valueOf
+            "converter", new GenericConverter(Boolean.class)
         ));
 
         list.add(Map.of(
@@ -226,7 +230,7 @@ public class EngineService implements EnginePort {
             "calciteType", SqlTypeName.DATE.toString(),
             "expressionClass", net.sf.jsqlparser.expression.DateValue.class,
             "javaClass", java.sql.Date.class,
-            "converter", (Function<String, Object>) (s -> java.sql.Date.valueOf(s.replaceAll("^'|'$", "")))
+            "converter", new GenericConverter(java.sql.Date.class)
         ));
 
         list.add(Map.of(
@@ -236,7 +240,7 @@ public class EngineService implements EnginePort {
             "calciteType", SqlTypeName.TIMESTAMP.toString(),
             "expressionClass", net.sf.jsqlparser.expression.TimestampValue.class,
             "javaClass", java.sql.Timestamp.class,
-            "converter", (Function<String, Object>) (s -> java.sql.Timestamp.valueOf(s.replaceAll("^'|'$", "")))
+            "converter", new GenericConverter(java.sql.Timestamp.class)
         ));
 
         return list;

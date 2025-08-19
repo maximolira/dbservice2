@@ -12,8 +12,9 @@ import cl.telemodem.jdbcservice2.domain.types.ReadTable;
 
 public class CatalogTable extends ReadTable {
 
-	public CatalogTable(String owner,String tablename) {
-		super(owner,tablename);
+	public CatalogTable() {
+		this.owner = "BASE";
+		this.tablename = "CATALOG";
 	}
 	
 	@Override

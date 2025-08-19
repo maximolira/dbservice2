@@ -5,7 +5,6 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.locks.ReentrantReadWriteLock;
-import java.util.function.Function;
 import java.util.concurrent.locks.Lock;
 import org.apache.calcite.sql.type.SqlTypeName;
 import org.springframework.context.ApplicationContext;
@@ -20,17 +19,17 @@ import java.util.Set;
 import net.sf.jsqlparser.statement.alter.AlterExpression;
 import net.sf.jsqlparser.statement.alter.AlterExpression.ColumnDataType;
 import cl.telemodem.jdbcservice2.domain.core.Condition;
+import cl.telemodem.jdbcservice2.domain.core.GenericConverter;
 
 public class CollectionMutableTable extends MutableTable {
 
-	private final List<Map<String,Object>> data = new ArrayList<>();
-	private final ReentrantReadWriteLock lock = new ReentrantReadWriteLock();
-	private final Lock readLock = lock.readLock();
-	private final Lock writeLock = lock.writeLock();
+	private static final long serialVersionUID = 1L;
+	private transient final List<Map<String,Object>> data = new ArrayList<>();
+	private transient final ReentrantReadWriteLock lock = new ReentrantReadWriteLock();
+	private transient final Lock readLock = lock.readLock();
+	private transient final Lock writeLock = lock.writeLock();
 	
-	public CollectionMutableTable(String owner, String tablename, Map<String, SqlTypeName> columnSchema) {
-		super(owner, tablename, columnSchema);
-	}
+	
 
 	@Override
 	protected List<Object[]> select(List<String> columns) {
@@ -69,7 +68,7 @@ public class CollectionMutableTable extends MutableTable {
 		}
 	}
 
-	@Override
+	
 	public void insert(List<Map<String, Object>> newRows) {
 	    writeLock.lock();
 	    try {
@@ -79,10 +78,14 @@ public class CollectionMutableTable extends MutableTable {
 	            for (Map.Entry<String, Object> entry : row.entrySet()) {
 	                String columnName = entry.getKey().toUpperCase();
 	                Object value = entry.getValue();
+
+	                // Obtengo la definición de tipo
 	                Map<String, Object> typeDef = getDataType(columnName);
-	                // Aplico el converter definido
-	                @SuppressWarnings("unchecked")
-	                Function<String, Object> converter = (Function<String, Object>) typeDef.get("converter");
+
+	                // Creo un GenericConverter según el tipo objetivo
+	                Class<?> targetType = (Class<?>) typeDef.get("javaClass"); // asumimos que guardas "type"
+	                GenericConverter converter = new GenericConverter(targetType);
+
 	                Object convertedValue = value == null ? null : converter.apply(String.valueOf(value));
 	                transformedRow.put(columnName, convertedValue);
 	            }
@@ -97,6 +100,8 @@ public class CollectionMutableTable extends MutableTable {
 	    }
 	}
 
+	
+	
 	
 	@Override
 	public void update(Multimap<Condition.Operator,Condition> conditions, List<Map<String, Object>> updatedDatas) {

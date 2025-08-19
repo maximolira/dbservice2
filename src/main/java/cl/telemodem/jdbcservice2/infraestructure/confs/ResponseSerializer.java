@@ -1,4 +1,4 @@
-package cl.telemodem.jdbcservice2.infraestructure.output;
+package cl.telemodem.jdbcservice2.infraestructure.confs;
 
 import java.sql.ResultSetMetaData;
 import java.sql.SQLException;

@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Map;
 import org.apache.calcite.sql.type.SqlTypeName;
 import cl.telemodem.jdbcservice2.domain.core.DroolsGlobal;
+import cl.telemodem.jdbcservice2.domain.core.SerializableProtoRowType;
 import cl.telemodem.jdbcservice2.domain.core.SqlStatementHandler;
 import cl.telemodem.jdbcservice2.domain.model.ProviderStatementDTO;
 import cl.telemodem.jdbcservice2.domain.model.QueryContextDTO;
@@ -56,7 +57,12 @@ public class CreateTableStatement extends SqlStatementHandler {
 	        if(!schema.getTableMap().containsKey(tablename.toUpperCase().trim())) {
 	        	var list = create.getTableOptionsStrings();	
 	        	if(list == null) {
-	        		schema.getTableMap().put(tablename, new CollectionMutableTable(owner1,tablename.trim().toUpperCase(),statementDTO.getColumnSchema()));
+	        		var table = new CollectionMutableTable();
+	    			table.setOwner1(owner1);
+	    			table.setTablename(tablename.trim().toUpperCase());
+	    			table.setColumnSchema(statementDTO.getColumnSchema());
+	    			table.setProtoRowType(new SerializableProtoRowType(statementDTO.getColumnSchema()));
+	        		schema.getTableMap().put(tablename, table);
 	            } else {
 	            	Map<String, String> optionsMap = parseOptionsList(list);
 	             	String typet = optionsMap.get("TYPE").toUpperCase();
@@ -74,7 +80,12 @@ public class CreateTableStatement extends SqlStatementHandler {
 		CreateTable create = (CreateTable) statementDTO.getParsedStatement();
 		String tablename = create.getTable().getFullyQualifiedName().split("\\.")[1];
 		if(type.equals("HASHMAP")) {
-			return new CollectionMutableTable(owner1,tablename,statementDTO.getColumnSchema());	
+			var table = new CollectionMutableTable();
+			table.setOwner1(owner1);
+			table.setTablename(tablename);
+			table.setColumnSchema(statementDTO.getColumnSchema());
+			table.setProtoRowType(new SerializableProtoRowType(statementDTO.getColumnSchema()));
+			return table;	
 		}
 		return null;
 	}

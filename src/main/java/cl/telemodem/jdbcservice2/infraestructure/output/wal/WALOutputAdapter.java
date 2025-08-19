@@ -4,7 +4,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import cl.telemodem.jdbcservice2.application.output.WALOutputPort;
 import cl.telemodem.jdbcservice2.domain.model.QueryContextDTO;
-import cl.telemodem.jdbcservice2.infraestructure.input.consumer.KryoSerializer;
+import cl.telemodem.jdbcservice2.infraestructure.confs.KryoSerializer;
 import lombok.extern.log4j.Log4j2;
 
 import java.io.*;
@@ -56,6 +56,7 @@ public class WALOutputAdapter implements WALOutputPort {
         }
     }
 
+    
     /** Recupera todos los queries de WAL rotados + actual */
     public List<QueryContextDTO> recover() {
         List<QueryContextDTO> queries = new ArrayList<>();
@@ -87,6 +88,7 @@ public class WALOutputAdapter implements WALOutputPort {
         return queries;
     }
 
+    
     /** Guardar checkpoint */
     public void checkpoint(int lastIndex) {
         synchronized (lock) {

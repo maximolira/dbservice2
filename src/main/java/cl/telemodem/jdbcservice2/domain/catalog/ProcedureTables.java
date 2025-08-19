@@ -14,8 +14,9 @@ import cl.telemodem.jdbcservice2.infraestructure.confs.ApplicationContextUtils;
 
 public class ProcedureTables extends ReadTable {
 
-	public ProcedureTables(String owner,String tablename) {
-		super(owner,tablename);
+	public ProcedureTables() {
+		this.owner = "BASE";
+		this.tablename = "PROCEDURES";
 	}
 
 	@Override

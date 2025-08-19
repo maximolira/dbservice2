@@ -1,5 +1,6 @@
 package cl.telemodem.jdbcservice2.domain.types;
 
+import java.io.Serializable;
 import java.lang.reflect.Type;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -42,23 +43,31 @@ import org.checkerframework.checker.nullness.qual.Nullable;
 import org.springframework.context.ApplicationContext;
 
 import com.google.common.collect.Multimap;
-
 import cl.telemodem.jdbcservice2.domain.core.CustomTable;
 import cl.telemodem.jdbcservice2.domain.services.EngineService;
 import cl.telemodem.jdbcservice2.domain.services.ProfileService;
 import cl.telemodem.jdbcservice2.infraestructure.confs.ApplicationContextUtils;
 import cl.telemodem.jdbcservice2.domain.core.Condition;
 import lombok.Getter;
+import lombok.Setter;
 import net.sf.jsqlparser.statement.alter.AlterExpression;
 
-public abstract class MutableTable implements ModifiableTable, CustomTable {
+public abstract class MutableTable implements ModifiableTable, CustomTable, Serializable {
 
-	private final RelProtoDataType protoRowType;
+	private static final long serialVersionUID = 1L;
+
+	@Getter
+	@Setter
+	private RelProtoDataType protoRowType;
 	
 	@Getter
-	protected final Map<String, SqlTypeName> columnSchema;
+	@Setter
+	protected Map<String, SqlTypeName> columnSchema;
 	@Getter
+	@Setter
 	protected String tablename;
+	@Getter
+	@Setter
 	protected String owner1;
 	protected String comments;
 	protected abstract List<Object[]> select(List<String> columns);
@@ -70,8 +79,17 @@ public abstract class MutableTable implements ModifiableTable, CustomTable {
 	public abstract void alterAdd(AlterExpression expr);
 	public abstract void alterRemove(AlterExpression expr);
 	
+	
+	/*public MutableTable(String owner, String tablename, Map<String, SqlTypeName> columnSchema) {
+	    this.columnSchema = columnSchema;
+	    this.tablename = tablename;
+	    this.owner1 = owner;
+	    this.protoRowType = new SerializableProtoRowType(columnSchema);
+	}*/
+	
+	
 	@SuppressWarnings({ "unchecked", "rawtypes" })
-	protected BiPredicate<Condition, Map<String, Object>> comparator = (cond, row1) -> {
+	protected transient BiPredicate<Condition, Map<String, Object>> comparator = (cond, row1) -> {
 	    Object rowValue = row1.get(cond.getColumn());
 	    Object condValue = cond.getValue();
 	    switch (cond.getOperator()) {
@@ -138,20 +156,7 @@ public abstract class MutableTable implements ModifiableTable, CustomTable {
 		return object;
 	}
 	
-	@SuppressWarnings("deprecation")
-	public MutableTable(String owner,String tablename,Map<String, SqlTypeName> columnSchema) {
-		this.columnSchema = columnSchema;
-		this.tablename = tablename;
-		this.owner1 = owner;
-		this.protoRowType = typeFactory -> {
-			var builder = typeFactory.builder();
-		    for (Map.Entry<String, SqlTypeName> entry : columnSchema.entrySet()) {
-		    	builder.add(entry.getKey(), entry.getValue()).nullable(true);
-		    }
-		    
-		    return builder.build();
-		};
-	}
+	
 	
 	@Override
 	public Type getElementType() {
@@ -221,16 +226,24 @@ public abstract class MutableTable implements ModifiableTable, CustomTable {
         return LogicalTableModify.create(table, catalogReader, child, operation, updateColumnList, sourceExpressionList, flattened);
     }
 	
-    
     public Map<String, Object> getDataType(String columnName) {
-    	SqlTypeName expectedType = columnSchema.get(columnName);
-    	ApplicationContext appCtx = ApplicationContextUtils.getApplicationContext();
-	    EngineService engineService = appCtx.getBean(EngineService.class);
-        return engineService.supportedDataTypes().stream()
-                .filter(t -> t.get("calciteType").equals(expectedType.toString()))
-                .findFirst()
-                .orElseThrow(() -> new IllegalArgumentException(
-                        "Tipo de dato no soportado para columna: " + columnName));
+        SqlTypeName expectedType = columnSchema.get(columnName);
+        if (expectedType == null) {
+            throw new IllegalArgumentException("Columna no encontrada: " + columnName);
+        }
+
+        ApplicationContext appCtx = ApplicationContextUtils.getApplicationContext();
+        EngineService engineService = appCtx.getBean(EngineService.class);
+
+        for (Map<String, Object> type : engineService.supportedDataTypes()) {
+            Object calciteType = type.get("calciteType");
+            if (calciteType != null && calciteType.toString().equals(expectedType.toString())) {
+                return type;
+            }
+        }
+
+        throw new IllegalArgumentException("Tipo de dato no soportado para columna: " + columnName);
     }
+    
     
 }

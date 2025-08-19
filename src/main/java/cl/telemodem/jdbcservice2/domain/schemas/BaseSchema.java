@@ -19,13 +19,13 @@ import cl.telemodem.jdbcservice2.domain.procedures.sp.ShowProcedure;
 public class BaseSchema extends JdbcSchema {
 
 	public BaseSchema() {
-		tableMap.put("CATALOG", new CatalogTable("BASE","CATALOG"));
-		tableMap.put("SCHEMAS", new SchemasTable("BASE","SCHEMAS"));
-		tableMap.put("TABLES", new TablesTable("BASE","TABLES"));
-		tableMap.put("PROCEDURES", new ProcedureTables("BASE","PROCEDURES"));
-		tableMap.put("COLUMNS", new ColumnsTable("BASE","COLUMNS"));
-		tableMap.put("DATATYPES", new DatatypesTable("BASE","DATATYPES"));
-		tableMap.put("PRIVILEGES", new PrivilegesTable("BASE", "PRIVILEGES"));
+		tableMap.put("CATALOG", new CatalogTable());
+		tableMap.put("SCHEMAS", new SchemasTable());
+		tableMap.put("TABLES", new TablesTable());
+		tableMap.put("PROCEDURES", new ProcedureTables());
+		tableMap.put("COLUMNS", new ColumnsTable());
+		tableMap.put("DATATYPES", new DatatypesTable());
+		tableMap.put("PRIVILEGES", new PrivilegesTable());
 		functionMap.put("GET_ENV", ScalarFunctionImpl.create(GetEnvProcedure.class, "run"));
 		functionMap.put("GET_PROP", ScalarFunctionImpl.create(GetPropProcedure.class, "run"));
 		functionMap.put("JSONPATH", ScalarFunctionImpl.create(JSONPathFunction.class, "run"));

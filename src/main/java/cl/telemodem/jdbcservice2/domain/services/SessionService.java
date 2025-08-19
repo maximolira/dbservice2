@@ -75,7 +75,7 @@ public class SessionService implements SessionPort{
 	}
 	
 	public void createUser(String username, String pwd, String owner, Long offset) {
-	   JdbcSchema defaultSchema = new JdbcSchema() {};
+	   JdbcSchema defaultSchema = new JdbcSchema();
 	   defaultSchema.setName(username.toUpperCase());
 	   defaultSchema.setPwd(pwd);
 	   defaultSchema.setLastReadOffset(offset);

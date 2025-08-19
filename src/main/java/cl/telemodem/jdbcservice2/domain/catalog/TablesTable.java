@@ -15,8 +15,9 @@ import cl.telemodem.jdbcservice2.infraestructure.confs.ApplicationContextUtils;
 
 public class TablesTable extends ReadTable {
 	
-	public TablesTable(String owner,String tablename) {
-		super(owner,tablename);
+	public TablesTable() {
+		this.owner = "BASE";
+		this.tablename = "TABLES";
 	}
 
 	@Override

@@ -11,21 +11,25 @@ import cl.telemodem.jdbcservice2.domain.model.QueryContextDTO;
 import cl.telemodem.jdbcservice2.domain.services.EngineService;
 import cl.telemodem.jdbcservice2.domain.types.ProcedureExecutor;
 import cl.telemodem.jdbcservice2.infraestructure.confs.ApplicationContextUtils;
+import lombok.Getter;
+import lombok.Setter;
 import lombok.extern.log4j.Log4j2;
 
 @Log4j2
 public class CustomProcedure extends ProcedureExecutor {
 
+	@Getter
+	@Setter
     private String owner;
+	@Getter
+	@Setter
     private String name;
+	
+	@Getter
+	@Setter
     private String body;
-    private String comment;
-
-    public CustomProcedure(String owner, String name, String body) {
-        this.owner = owner;
-        this.name = name;
-        this.body = body;
-    }
+    
+	private String comment;
 
     public Object run() {
         log.info("Executing stored procedure {}.{}",owner, name);
@@ -46,15 +50,6 @@ public class CustomProcedure extends ProcedureExecutor {
         } else {
         	throw new IllegalArgumentException("not authorized");
         }
-    }
-
-    
-    public String getBody() {
-        return body;
-    }
-
-    public void setBody(String body) {
-        this.body = body;
     }
 
 	@Override
