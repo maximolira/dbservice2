@@ -42,6 +42,7 @@ public class InsertSelectStatement extends SqlStatementHandler {
 		var dtocontext = engine.executeStatements(statementDTO.getRelatedSQL(), query.getOwner().toUpperCase().trim());
 		JdbcSchema schema = engine.getAllSchemas().get(statementDTO.getSchema());
 		var table = (MutableTable) schema.getTableMap().get(statementDTO.getTable());
+		table.getCache().clear();
 		table.insert(serializer.getResultArray(dtocontext.getResultIterator(),dtocontext.getHasResultSet()));
 		schema.getTableMap().put(statementDTO.getTable(), table);
 		engine.getAllSchemas().put(statementDTO.getSchema(), schema);

@@ -41,8 +41,9 @@ import org.apache.calcite.sql.SqlNode;
 import org.apache.calcite.sql.type.SqlTypeName;
 import org.checkerframework.checker.nullness.qual.Nullable;
 import org.springframework.context.ApplicationContext;
-
+import cl.telemodem.jdbcservice2.domain.core.LRUCache;
 import com.google.common.collect.Multimap;
+
 import cl.telemodem.jdbcservice2.domain.core.CustomTable;
 import cl.telemodem.jdbcservice2.domain.core.GenericConverter;
 import cl.telemodem.jdbcservice2.domain.services.EngineService;
@@ -72,7 +73,6 @@ public abstract class MutableTable implements ModifiableTable, CustomTable, Seri
 	protected String owner1;
 	protected String comments;
 	public abstract List<Map<String, Object>> select(List<String> columns, int offset, int chunkSize);
-	//protected abstract List<Map<String, Object>> select(List<String> columns);
 	public abstract Map<String, SqlTypeName> getTypes();
 	public abstract void deleteAll();
 	public abstract void delete(Multimap<Condition.Operator,Condition> conditions);
@@ -80,6 +80,18 @@ public abstract class MutableTable implements ModifiableTable, CustomTable, Seri
 	public abstract void update(Multimap<Condition.Operator,Condition> conditions, List<Map<String, Object>> updatedData);
 	public abstract void alterAdd(AlterExpression expr);
 	public abstract void alterRemove(AlterExpression expr);
+	@Getter
+	protected LRUCache<String, List<Map<String, Object>>> cache = new LRUCache<>(100);
+	
+	public List<Map<String, Object>> handleSelect(List<String> columns, int offset, int chunkSize){
+		String cacheKey = offset + ":" + chunkSize;
+	    if (cache.containsKey(cacheKey)) {
+	        return cache.get(cacheKey);
+	    }
+	    var result = this.select(columns,  offset, chunkSize);
+	    cache.put(cacheKey, result);
+        return result;
+	}
 	
 	
 	@SuppressWarnings({ "unchecked", "rawtypes" })

@@ -36,10 +36,12 @@ public class AlterTableStatement extends SqlStatementHandler{
 	    var table = schema.getTable(statementDTO.getTable());
 	    if(table instanceof MutableTable) {
 	    	for (AlterExpression expr : alter.getAlterExpressions()) {
-		        if (expr.getOperation() == AlterOperation.ADD) {
-		        	((MutableTable) table).alterAdd(expr);
+	    		var mtable = (MutableTable) table;
+	    		mtable.getCache().clear();
+	    		if (expr.getOperation() == AlterOperation.ADD) {
+	    			mtable.alterAdd(expr);
 		        } else if (expr.getOperation() == AlterOperation.DROP) {
-		        	((MutableTable) table).alterRemove(expr);
+		        	mtable.alterRemove(expr);
 		        }
 		    }
 	    }

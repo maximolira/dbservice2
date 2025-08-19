@@ -70,6 +70,7 @@ public class UpdateStatement extends SqlStatementHandler {
     protected void run(StatementDTO query, ProviderStatementDTO statementDTO) {
         JdbcSchema schema = engine.getAllSchemas().get(statementDTO.getSchema());
         var table = (MutableTable) schema.getTableMap().get(statementDTO.getTable());
+        table.getCache().clear();
         table.update(statementDTO.getConditions(),statementDTO.getRowsToUpdate());
         schema.getTableMap().put(statementDTO.getTable(), table);
         engine.getAllSchemas().put(statementDTO.getSchema(), schema);

@@ -84,6 +84,7 @@ public class InsertIntoStatement extends SqlStatementHandler {
 	protected void run(StatementDTO query, ProviderStatementDTO statementDTO) {
 		JdbcSchema schema = engine.getAllSchemas().get(statementDTO.getSchema());
 		var table = (MutableTable) schema.getTableMap().get(statementDTO.getTable());
+		table.getCache().clear();
 		var row = statementDTO.getValues();
 		table.insert(List.of(row));
 		schema.getTableMap().put(statementDTO.getTable(), table);

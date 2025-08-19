@@ -27,7 +27,7 @@ public class StreamingEnumerator implements Enumerator<Object[]> {
 
     private void loadNextChunk() {
     	
-    	buffer = mutableTable.select(columns, globalIndex, chunkSize);
+    	buffer = mutableTable.handleSelect(columns, globalIndex, chunkSize);
         bufferIndex = -1;
         globalIndex += buffer.size();
     }

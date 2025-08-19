@@ -47,6 +47,7 @@ public class DeleteStatement extends SqlStatementHandler {
 		JdbcSchema schema = engine.getAllSchemas().get(statementDTO.getSchema());
 		var table1 = (MutableTable) schema.getTableMap().get(statementDTO.getTable());
 		var data = statementDTO.getConditions();
+		table1.getCache().clear();
 		table1.delete(data);
 		schema.getTableMap().put(statementDTO.getTable(), table1);
 		engine.getAllSchemas().put(statementDTO.getSchema(), schema);

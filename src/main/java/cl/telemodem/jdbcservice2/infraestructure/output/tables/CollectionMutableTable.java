@@ -21,13 +21,11 @@ public class CollectionMutableTable extends MutableTable {
 	private transient final ReentrantReadWriteLock lock = new ReentrantReadWriteLock();
 	private transient final Lock readLock = lock.readLock();
 	private transient final Lock writeLock = lock.writeLock();
-	
-	
-
 	@Override
 	public List<Map<String, Object>> select(List<String> columns, int offset, int chunkSize) {
 	    readLock.lock();
 	    try {
+	        // calculo indices
 	        int fromIndex = Math.min(offset, data.size());
 	        int toIndex = Math.min(offset + chunkSize, data.size());
 	        return new ArrayList<>(data.subList(fromIndex, toIndex));
@@ -35,6 +33,7 @@ public class CollectionMutableTable extends MutableTable {
 	        readLock.unlock();
 	    }
 	}
+
 	
 	
 
