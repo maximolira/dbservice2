@@ -1,13 +1,16 @@
 package cl.telemodem.jdbcservice2.domain.core;
 
 import org.apache.calcite.linq4j.Enumerator;
+
+import cl.telemodem.jdbcservice2.domain.types.MutableTable;
+
 import java.util.List;
 import java.util.Map;
 import java.util.ArrayList;
 
 public class StreamingEnumerator implements Enumerator<Object[]> {
 
-    private final List<Map<String, Object>> data;
+    private final MutableTable mutableTable;;
     private final List<String> columns;
     private final int chunkSize;
 
@@ -16,20 +19,17 @@ public class StreamingEnumerator implements Enumerator<Object[]> {
     private int bufferIndex = -1;
     private Object[] currentRow;
 
-    public StreamingEnumerator(List<Map<String, Object>> data, List<String> columns, int chunkSize) {
-        this.data = data;
+    public StreamingEnumerator(MutableTable mutableTable, List<String> columns, int chunkSize) {
+        this.mutableTable = mutableTable;
         this.columns = columns;
         this.chunkSize = chunkSize;
     }
 
     private void loadNextChunk() {
-        buffer.clear();
-        if (globalIndex >= data.size()) return;
-
-        int endIndex = Math.min(globalIndex + chunkSize, data.size());
-        buffer.addAll(data.subList(globalIndex, endIndex));
-        globalIndex = endIndex;
+    	
+    	buffer = mutableTable.select(columns, globalIndex, chunkSize);
         bufferIndex = -1;
+        globalIndex += buffer.size();
     }
 
     @Override

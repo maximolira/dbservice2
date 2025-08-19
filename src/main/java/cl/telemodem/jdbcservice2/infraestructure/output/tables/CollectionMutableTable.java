@@ -32,15 +32,16 @@ public class CollectionMutableTable extends MutableTable {
 	
 
 	@Override
-	protected List<Map<String, Object>> select(List<String> columns) {
-		readLock.lock();
-		try {
-			return data;
-		} finally {
-			readLock.unlock();
-		}
+	public List<Map<String, Object>> select(List<String> columns, int offset, int chunkSize) {
+	    readLock.lock();
+	    try {
+	        int fromIndex = Math.min(offset, data.size());
+	        int toIndex = Math.min(offset + chunkSize, data.size());
+	        return new ArrayList<>(data.subList(fromIndex, toIndex));
+	    } finally {
+	        readLock.unlock();
+	    }
 	}
-
 	@Override
 	public void delete(Multimap<Condition.Operator,Condition> conditions) {
 		writeLock.lock();

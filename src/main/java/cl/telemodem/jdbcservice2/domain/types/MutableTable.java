@@ -12,7 +12,6 @@ import cl.telemodem.jdbcservice2.domain.core.StreamingEnumerator;
 import org.apache.calcite.config.CalciteConnectionConfig;
 import org.apache.calcite.jdbc.JavaTypeFactoryImpl;
 import org.apache.calcite.linq4j.Enumerator;
-import org.apache.calcite.linq4j.Linq4j;
 import org.apache.calcite.linq4j.QueryProvider;
 import org.apache.calcite.linq4j.Queryable;
 import org.apache.calcite.linq4j.tree.Expression;
@@ -70,7 +69,8 @@ public abstract class MutableTable implements ModifiableTable, CustomTable, Seri
 	@Setter
 	protected String owner1;
 	protected String comments;
-	protected abstract List<Map<String, Object>> select(List<String> columns);
+	public abstract List<Map<String, Object>> select(List<String> columns, int offset, int chunkSize);
+	//protected abstract List<Map<String, Object>> select(List<String> columns);
 	public abstract Map<String, SqlTypeName> getTypes();
 	public abstract void deleteAll();
 	public abstract void delete(Multimap<Condition.Operator,Condition> conditions);
@@ -119,7 +119,7 @@ public abstract class MutableTable implements ModifiableTable, CustomTable, Seri
 				service.isAbleTo("SELECT", owner1.trim().toUpperCase()+"."+tablename.trim().toUpperCase(), cservice.getOwner().get() ) ||
 				service.isAbleTo("SELECT", owner1.trim().toUpperCase(),cservice.getOwner().get())
 		){
-			return new StreamingEnumerator(this.select(columns), columns, chunkSize);	
+			return new StreamingEnumerator(this, columns, chunkSize);
 		} else {
 			throw new RuntimeException("unauthorized");
 		}
@@ -165,8 +165,19 @@ public abstract class MutableTable implements ModifiableTable, CustomTable, Seri
 	@SuppressWarnings("rawtypes")
 	@Override
 	public @Nullable Collection getModifiableCollection() {
-		var keys = new ArrayList<String>(columnSchema.keySet());
-		return this.select(keys);
+		var keys = new ArrayList<>(columnSchema.keySet());
+	    List<Map<String, Object>> allRows = new ArrayList<>();
+	    int offset = 0;
+	    int chunkSize = 1000; // o cualquier tamaño razonable de chunk
+
+	    List<Map<String, Object>> chunk;
+	    do {
+	        chunk = this.select(keys, offset, chunkSize);
+	        allRows.addAll(chunk);
+	        offset += chunk.size();
+	    } while (!chunk.isEmpty());
+
+	    return allRows;
 	}
     @Override
 	public <T> Queryable<T> asQueryable(QueryProvider queryProvider, SchemaPlus schema, String tableName) {
