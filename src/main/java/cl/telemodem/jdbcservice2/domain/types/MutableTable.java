@@ -4,6 +4,7 @@ import java.io.Serializable;
 import java.lang.reflect.Type;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -43,6 +44,7 @@ import org.springframework.context.ApplicationContext;
 
 import com.google.common.collect.Multimap;
 import cl.telemodem.jdbcservice2.domain.core.CustomTable;
+import cl.telemodem.jdbcservice2.domain.core.GenericConverter;
 import cl.telemodem.jdbcservice2.domain.services.EngineService;
 import cl.telemodem.jdbcservice2.domain.services.ProfileService;
 import cl.telemodem.jdbcservice2.infraestructure.confs.ApplicationContextUtils;
@@ -226,5 +228,50 @@ public abstract class MutableTable implements ModifiableTable, CustomTable, Seri
         throw new IllegalArgumentException("Tipo de dato no soportado para columna: " + columnName);
     }
     
+    protected Map<String, Object> convertRow(Map<String, Object> row) {
+        Map<String, Object> transformed = new HashMap<>();
+        for (Map.Entry<String,Object> entry : row.entrySet()) {
+            String col = entry.getKey().toUpperCase();
+            Object value = entry.getValue();
+            Map<String,Object> typeDef = getDataType(col);
+            Class<?> targetType = (Class<?>) typeDef.get("javaClass");
+            GenericConverter converter = new GenericConverter(targetType);
+            transformed.put(col, value == null ? null : converter.apply(String.valueOf(value)));
+        }
+        return transformed;
+    }
+    protected boolean matches(Map<String, Object> row, Multimap<Condition.Operator, Condition> conditions) {
+        for (Condition.Operator op : conditions.keySet()) {
+            if (op == Condition.Operator.OR) {
+                if (conditions.get(op).stream().anyMatch(c -> comparator.test(c, row))) return true;
+            } else if (op == Condition.Operator.AND) {
+                if (conditions.get(op).stream().allMatch(c -> comparator.test(c, row))) return true;
+            }
+        }
+        return false;
+    }
+    protected void updateRow(Map<String, Object> row, Map<String, Object> newValues, List<String> updatedColumns) {
+		for (String column : updatedColumns) {
+			Object value = newValues.get(column);
+			getDataType(column);
+			row.put(column, value);
+		}
+	}
     
+    protected EngineService getEngineService() {
+        ApplicationContext appCtx = ApplicationContextUtils.getApplicationContext();
+        return appCtx.getBean("engineService", EngineService.class);
+    }
+    
+    protected Map<String, Object> validateSupportedType(String dataType) {
+        EngineService cservice = getEngineService();
+        return cservice.supportedDataTypes().stream()
+            .filter(i -> dataType.trim().equalsIgnoreCase((String) i.get("name")))
+            .findFirst()
+            .orElseThrow(() -> new IllegalArgumentException("Tipo de dato no soportado: " + dataType));
+    }
+    
+
+
+
 }
