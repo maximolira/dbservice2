@@ -6,6 +6,7 @@ import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.SQLException;
 import java.util.ArrayList;
+import java.util.Date;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -41,6 +42,9 @@ public class EngineService implements EnginePort {
 
 	@Value("${wal.active}")
 	private Integer walFlag;
+	
+	@Value("${chunksize.iterator.cache}")
+	private Integer chunkSize;
 	
 	@Autowired
 	private KieContainer kieContainer;
@@ -128,11 +132,28 @@ public class EngineService implements EnginePort {
 	
     
     @Override
-    public QueryContextDTO executeStatements(String originalSql, String owner) {
+    public List<QueryContextDTO> executeStatements(String originalSql, String owner) {
+    	List<QueryContextDTO> list = new ArrayList<>();
+    	if(originalSql.startsWith("CREATE PROCEDURE") || originalSql.startsWith("REPLACE PROCEDURE")) {
+    		QueryContextDTO queryDTO = resolveToWal(originalSql,owner,0L);
+    		list.add(queryDTO);
+    	} else {
+    		String[] sqlStatements = originalSql.split(";");
+            for (String sql : sqlStatements) {
+            	var item = this.resolveToWal(sql, owner,new Date().getTime());
+            	list.add(item);
+            }	
+    	}
+        return list;
+    }
+    
+    
+    private QueryContextDTO resolveToWal(String originalSql, String owner, Long snapshotId) {
         try {
             this.owner.set(owner.toUpperCase());
             String queryId = this.generateRandomString(10);
             var queryDTO = new QueryContextDTO();
+            queryDTO.setSnapshotId(snapshotId);
             queryDTO.setQueryId(queryId);
             queryDTO.setQuery(originalSql);
             queryDTO.setOwner(owner.toUpperCase().trim());
@@ -321,5 +342,9 @@ public class EngineService implements EnginePort {
 	@Override
 	public File walFile() {
 		return WAL.walFile();
+	}
+
+	public int getChunkSize() {
+		return chunkSize;
 	}
 }

@@ -13,21 +13,22 @@ public class StreamingEnumerator implements Enumerator<Object[]> {
     private final MutableTable mutableTable;;
     private final List<String> columns;
     private final int chunkSize;
-
+    private final Long snapshotId;
     private int globalIndex = 0; // índice absoluto en data
     private List<Map<String, Object>> buffer = new ArrayList<>();
     private int bufferIndex = -1;
     private Object[] currentRow;
 
-    public StreamingEnumerator(MutableTable mutableTable, List<String> columns, int chunkSize) {
+    public StreamingEnumerator(MutableTable mutableTable, List<String> columns, int chunkSize, Long snapshotId) {
         this.mutableTable = mutableTable;
         this.columns = columns;
         this.chunkSize = chunkSize;
+        this.snapshotId = snapshotId;
     }
 
     private void loadNextChunk() {
     	
-    	buffer = mutableTable.handleSelect(columns, globalIndex, chunkSize);
+    	buffer = mutableTable.handleSelect(columns, globalIndex, chunkSize,snapshotId);
         bufferIndex = -1;
         globalIndex += buffer.size();
     }

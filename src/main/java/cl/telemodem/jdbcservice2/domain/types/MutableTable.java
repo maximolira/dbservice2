@@ -42,6 +42,8 @@ import org.apache.calcite.sql.type.SqlTypeName;
 import org.checkerframework.checker.nullness.qual.Nullable;
 import org.springframework.context.ApplicationContext;
 import cl.telemodem.jdbcservice2.domain.core.LRUCache;
+import cl.telemodem.jdbcservice2.domain.core.QueryContextConfiguration;
+
 import com.google.common.collect.Multimap;
 
 import cl.telemodem.jdbcservice2.domain.core.CustomTable;
@@ -72,7 +74,7 @@ public abstract class MutableTable implements ModifiableTable, CustomTable, Seri
 	@Setter
 	protected String owner1;
 	protected String comments;
-	public abstract List<Map<String, Object>> select(List<String> columns, int offset, int chunkSize);
+	public abstract List<Map<String, Object>> select(List<String> columns, int offset, int chunkSize, Long snapshotId);
 	public abstract Map<String, SqlTypeName> getTypes();
 	public abstract void deleteAll();
 	public abstract void delete(Multimap<Condition.Operator,Condition> conditions);
@@ -81,14 +83,14 @@ public abstract class MutableTable implements ModifiableTable, CustomTable, Seri
 	public abstract void alterAdd(AlterExpression expr);
 	public abstract void alterRemove(AlterExpression expr);
 	@Getter
-	protected LRUCache<String, List<Map<String, Object>>> cache = new LRUCache<>(100);
+	protected transient LRUCache<String, List<Map<String, Object>>> cache = new LRUCache<>(100);
 	
-	public List<Map<String, Object>> handleSelect(List<String> columns, int offset, int chunkSize){
+	public List<Map<String, Object>> handleSelect(List<String> columns, int offset, int chunkSize,Long snapshotId){
 		String cacheKey = offset + ":" + chunkSize;
 	    if (cache.containsKey(cacheKey)) {
 	        return cache.get(cacheKey);
 	    }
-	    var result = this.select(columns,  offset, chunkSize);
+	    var result = this.select(columns,  offset, chunkSize,snapshotId);
 	    cache.put(cacheKey, result);
         return result;
 	}
@@ -125,7 +127,7 @@ public abstract class MutableTable implements ModifiableTable, CustomTable, Seri
 		this.comments = comments;
 	}
 	
-	protected Enumerator<Object[]> getStreamingEnumerator(List<String> columns, int chunkSize) {
+	protected Enumerator<Object[]> getStreamingEnumerator(List<String> columns, int chunkSize, Long snapshotId) {
 		ApplicationContext appCtx = ApplicationContextUtils.getApplicationContext();
 		var cservice =  appCtx.getBean("engineService", EngineService.class);
 		var service =  appCtx.getBean("profileService", ProfileService.class);
@@ -133,7 +135,7 @@ public abstract class MutableTable implements ModifiableTable, CustomTable, Seri
 				service.isAbleTo("SELECT", owner1.trim().toUpperCase()+"."+tablename.trim().toUpperCase(), cservice.getOwner().get() ) ||
 				service.isAbleTo("SELECT", owner1.trim().toUpperCase(),cservice.getOwner().get())
 		){
-			return new StreamingEnumerator(this, columns, chunkSize);
+			return new StreamingEnumerator(this, columns, chunkSize,snapshotId);
 		} else {
 			throw new RuntimeException("unauthorized");
 		}
@@ -179,14 +181,15 @@ public abstract class MutableTable implements ModifiableTable, CustomTable, Seri
 	@SuppressWarnings("rawtypes")
 	@Override
 	public @Nullable Collection getModifiableCollection() {
+		long snapshotId = QueryContextConfiguration.getQuery().getSnapshotId();
 		var keys = new ArrayList<>(columnSchema.keySet());
 	    List<Map<String, Object>> allRows = new ArrayList<>();
 	    int offset = 0;
 	    int chunkSize = 1000; // o cualquier tamaño razonable de chunk
-
+	    
 	    List<Map<String, Object>> chunk;
 	    do {
-	        chunk = this.select(keys, offset, chunkSize);
+	        chunk = this.select(keys, offset, chunkSize,snapshotId);
 	        allRows.addAll(chunk);
 	        offset += chunk.size();
 	    } while (!chunk.isEmpty());
@@ -195,7 +198,10 @@ public abstract class MutableTable implements ModifiableTable, CustomTable, Seri
 	}
     @Override
 	public <T> Queryable<T> asQueryable(QueryProvider queryProvider, SchemaPlus schema, String tableName) {
-        Table table = schema.getTable(tableName);
+    	ApplicationContext appCtx = ApplicationContextUtils.getApplicationContext();
+    	var engine =  appCtx.getBean("engineService", EngineService.class);
+    	long snapshotId = QueryContextConfiguration.getQuery().getSnapshotId();
+    	Table table = schema.getTable(tableName);
         List<String> columns = new ArrayList<>();
         if (table instanceof ModifiableTable) {
             RelDataType rowType = table.getRowType(new JavaTypeFactoryImpl());
@@ -203,13 +209,11 @@ public abstract class MutableTable implements ModifiableTable, CustomTable, Seri
                 columns.add(field.getName())
             );
         }
-    	//var rows = this.getRows(columns);
-    	Enumerator<Object[]> streamingEnumerator = getStreamingEnumerator(columns,5);
+    	Enumerator<Object[]> streamingEnumerator = getStreamingEnumerator(columns,engine.getChunkSize(),snapshotId);
     	return new AbstractTableQueryable<T>(queryProvider, schema, this,
 		        tableName) {
 		      @SuppressWarnings("unchecked")
 			@Override public Enumerator<T> enumerator() {  
-		    	//return (Enumerator<T>) Linq4j.enumerator(rows);
 		    	return (Enumerator<T>) streamingEnumerator;
 		      }
 		 };
@@ -226,17 +230,14 @@ public abstract class MutableTable implements ModifiableTable, CustomTable, Seri
         if (expectedType == null) {
             throw new IllegalArgumentException("Columna no encontrada: " + columnName);
         }
-
         ApplicationContext appCtx = ApplicationContextUtils.getApplicationContext();
         EngineService engineService = appCtx.getBean(EngineService.class);
-
         for (Map<String, Object> type : engineService.supportedDataTypes()) {
             Object calciteType = type.get("calciteType");
             if (calciteType != null && calciteType.toString().equals(expectedType.toString())) {
                 return type;
             }
         }
-
         throw new IllegalArgumentException("Tipo de dato no soportado para columna: " + columnName);
     }
     

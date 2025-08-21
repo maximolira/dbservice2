@@ -20,7 +20,6 @@ public class CustomProcedureWrapper {
     }
     
     public static Object run() {
-    	
     	String queryRaw = QueryContextConfiguration.getQuery().getQuery().toUpperCase().replace("SELECT ", "");
     	String key = queryRaw.substring(0,queryRaw.indexOf("("));
     	var instance = instances.get(key);

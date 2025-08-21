@@ -12,6 +12,7 @@ public class QueryContextDTO {
 	private String queryId;
 	private String query;
 	private String owner;
+	private Long snapshotId;
 	private QueryResultIterator resultIterator; 
 	private Boolean hasResultSet;
 		

@@ -3,7 +3,8 @@ import java.util.*;
 
 @SuppressWarnings("serial")
 public class LRUCache<K, V> extends LinkedHashMap<K, V> {
-    private final int maxEntries;
+    
+	private final int maxEntries;
 
     public LRUCache(int maxEntries) {
         super(maxEntries + 1, 1.0f, true);

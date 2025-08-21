@@ -1,5 +1,7 @@
 package cl.telemodem.jdbcservice2.infraestructure.input.controllers;
 
+import java.util.Iterator;
+
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
@@ -45,17 +47,12 @@ public class JdbcEndpointController {
         	JSONObject session = this.session.getSession(authCode);
         	if (this.session.validate(authCode, engine.getAllSchemas())) {
         		JSONArray result = new JSONArray();
-        		if(queryStatement.startsWith("CREATE PROCEDURE") || queryStatement.startsWith("REPLACE PROCEDURE")) {
-        			QueryContextDTO queryDTO = engine.executeStatements(queryStatement,session.getString("username"));
-                    result.put(serializer.build(queryDTO));
-        		} else {
-        			String[] sqlStatements = queryStatement.split(";");
-                    for (String originalSql : sqlStatements) {
-                        QueryContextDTO queryDTO = engine.executeStatements(originalSql,session.getString("username"));
-                        result.put(serializer.build(queryDTO));
-                    }	
-        		}
-                return ResponseEntity.ok(result.toString());            
+        		var list = this.engine.executeStatements(queryStatement, session.getString("username"));
+        		for (Iterator<QueryContextDTO> iterator = list.iterator(); iterator.hasNext();) {
+					QueryContextDTO queryContextDTO = iterator.next();
+					result.put(serializer.build(queryContextDTO));
+				}
+        		return ResponseEntity.ok(result.toString());            
             } else {
                 throw new IllegalArgumentException("user not authorized");
             }

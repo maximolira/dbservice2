@@ -22,7 +22,6 @@ public class CreateTableStatement extends SqlStatementHandler {
 
 	@Override
 	protected ProviderStatementDTO parse(StatementDTO query) throws JSQLParserException {
-		
 			ProviderStatementDTO returnable = new ProviderStatementDTO();
 			net.sf.jsqlparser.statement.Statement statement = CCJSqlParserUtil.parse(query.getQuery());
 	        returnable.setParsedStatement(statement);

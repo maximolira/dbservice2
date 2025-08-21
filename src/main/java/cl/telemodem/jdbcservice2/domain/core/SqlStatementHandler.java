@@ -116,14 +116,17 @@ public abstract class SqlStatementHandler {
 	        else if (rightExpr instanceof Select select) {
 	            String subquery = select.toString();
 	            subquery = subquery.substring(1, subquery.length() - 1).trim();
-	            var resucontext = engine.executeStatements(subquery, engine.getOwner().get());
-	            var list = responser.getResultArray(resucontext.getResultIterator(),resucontext.getHasResultSet());
-	            for (Iterator<Map<String, Object>> iterator = list.iterator(); iterator.hasNext();) {
-					Map<String, Object> map = iterator.next();
-					String subCol = map.keySet().iterator().next();
-				    Object value = map.get(subCol);
-				    conditions.put(Condition.Operator.OR,new Condition(columnName, Condition.Operator.EQ, value));
-				}
+	            var list1 = engine.executeStatements(subquery, engine.getOwner().get());
+	            if(!list1.isEmpty()) {
+	            	var resucontext = list1.get(0);
+		            var list = responser.getResultArray(resucontext.getResultIterator(),resucontext.getHasResultSet());
+		            for (Iterator<Map<String, Object>> iterator = list.iterator(); iterator.hasNext();) {
+						Map<String, Object> map = iterator.next();
+						String subCol = map.keySet().iterator().next();
+					    Object value = map.get(subCol);
+					    conditions.put(Condition.Operator.OR,new Condition(columnName, Condition.Operator.EQ, value));
+					}	
+	            }
 	        }
 	    }
 

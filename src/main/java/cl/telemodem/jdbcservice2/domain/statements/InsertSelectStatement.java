@@ -39,7 +39,11 @@ public class InsertSelectStatement extends SqlStatementHandler {
 
 	@Override
 	protected void run(StatementDTO query, ProviderStatementDTO statementDTO) throws SQLException {
-		var dtocontext = engine.executeStatements(statementDTO.getRelatedSQL(), query.getOwner().toUpperCase().trim());
+		var list = engine.executeStatements(statementDTO.getRelatedSQL(), query.getOwner().toUpperCase().trim());
+		if(list.isEmpty()) {
+			throw new IllegalArgumentException("select is empty!");
+		}
+		var dtocontext = list.get(0);
 		JdbcSchema schema = engine.getAllSchemas().get(statementDTO.getSchema());
 		var table = (MutableTable) schema.getTableMap().get(statementDTO.getTable());
 		table.getCache().clear();

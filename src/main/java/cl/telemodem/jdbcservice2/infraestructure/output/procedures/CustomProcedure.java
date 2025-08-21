@@ -2,6 +2,8 @@ package cl.telemodem.jdbcservice2.infraestructure.output.procedures;
 
 import java.util.Map;
 import java.util.HashMap;
+import java.util.List;
+
 import org.apache.calcite.sql.type.SqlTypeName;
 import org.springframework.context.ApplicationContext;
 
@@ -41,8 +43,8 @@ public class CustomProcedure extends ProcedureExecutor {
 	        Multimap<Integer,QueryContextDTO> context = ArrayListMultimap.create();
 	        for (int i = 0; i < sqlStatements.length; i++) {
 	        	String originalSql = sqlStatements[i];
-	        	var returnv = service.executeStatements(originalSql, service.getOwner().get());
-	        	context.put(i, returnv);
+	        	List<QueryContextDTO> returnv = service.executeStatements(originalSql, service.getOwner().get());
+	        	context.putAll(i, returnv);
 			}
 	        Map<String, Object> returnObj = new HashMap<>();
 	        returnObj.put("updateInfo", 0);
