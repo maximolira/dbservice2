@@ -26,6 +26,6 @@ public class CustomProcedureWrapper {
         if (instance == null) {
             throw new IllegalStateException("CustomProcedure instance not found");
         }
-        return instance.run();  // Llama al método de instancia
+        return instance.run(QueryContextConfiguration.getQuery());  // Llama al método de instancia
     }
 }

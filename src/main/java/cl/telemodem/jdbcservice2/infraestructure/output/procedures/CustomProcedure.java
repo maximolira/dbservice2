@@ -1,6 +1,7 @@
 package cl.telemodem.jdbcservice2.infraestructure.output.procedures;
 
 import java.util.Map;
+import java.util.Date;
 import java.util.HashMap;
 import java.util.List;
 
@@ -33,17 +34,17 @@ public class CustomProcedure extends ProcedureExecutor {
     
 	private String comment;
 
-    public Object run() {
+    public Object run(QueryContextDTO contextq) {
         log.info("Executing stored procedure {}.{}",owner, name);
         ApplicationContext appCtx = ApplicationContextUtils.getApplicationContext();
         var service = appCtx.getBean("engineService", EngineService.class);
-        
         if (this.hasPrivileges("EXECUTE", this.owner.trim().toUpperCase())) {
 	        var sqlStatements = service.parseSQLStatements(body);
 	        Multimap<Integer,QueryContextDTO> context = ArrayListMultimap.create();
+	        Long snapshot = new Date().getTime();
 	        for (int i = 0; i < sqlStatements.length; i++) {
-	        	String originalSql = sqlStatements[i];
-	        	List<QueryContextDTO> returnv = service.executeStatements(originalSql, service.getOwner().get());
+	        	String originalSql = sqlStatements[i]; 	
+	        	List<QueryContextDTO> returnv = service.executeStatements(originalSql, service.getOwner().get(), snapshot);
 	        	context.putAll(i, returnv);
 			}
 	        Map<String, Object> returnObj = new HashMap<>();

@@ -133,14 +133,18 @@ public class EngineService implements EnginePort {
     
     @Override
     public List<QueryContextDTO> executeStatements(String originalSql, String owner) {
+    	return this.executeStatements(originalSql, owner, new Date().getTime());
+    }
+    
+    public List<QueryContextDTO> executeStatements(String originalSql, String owner, Long snapshot) {
     	List<QueryContextDTO> list = new ArrayList<>();
     	if(originalSql.startsWith("CREATE PROCEDURE") || originalSql.startsWith("REPLACE PROCEDURE")) {
-    		QueryContextDTO queryDTO = resolveToWal(originalSql,owner,0L);
+    		QueryContextDTO queryDTO = resolveToWal(originalSql,owner,snapshot);
     		list.add(queryDTO);
     	} else {
     		String[] sqlStatements = originalSql.split(";");
             for (String sql : sqlStatements) {
-            	var item = this.resolveToWal(sql, owner,new Date().getTime());
+            	var item = this.resolveToWal(sql, owner,snapshot);
             	list.add(item);
             }	
     	}

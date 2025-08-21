@@ -28,14 +28,12 @@ public class CollectionMutableTable extends MutableTable {
 	    readLock.lock();
 	    try {
 	        long snapshot = (snapshotId != null) ? snapshotId : System.currentTimeMillis();
-	        // Filtramos sólo las filas visibles en el snapshot
 	        List<Map<String, Object>> visibleRows = new ArrayList<>();
 	        for (Map<String, Object> row : data) {
 	            if (row == null) continue;
 	            long validFrom = (long) row.getOrDefault("mvcc_valid_from", 0L);
 	            long validTo   = (long) row.getOrDefault("mvcc_valid_to", Long.MAX_VALUE);
 	            if (validFrom <= snapshot && snapshot < validTo) {
-	                // si pidieron columnas específicas, filtramos el mapa
 	                if (columns != null && !columns.isEmpty()) {
 	                    Map<String, Object> projected = new HashMap<>();
 	                    for (String col : columns) {
@@ -65,7 +63,7 @@ public class CollectionMutableTable extends MutableTable {
 	    writeLock.lock();
 	    try {
 	        if (conditions == null) {
-	            data.clear();
+	            deleteAll();
 	            return;
 	        }
 	        Long now = System.currentTimeMillis();
@@ -100,28 +98,43 @@ public class CollectionMutableTable extends MutableTable {
 	
 	@Override
 	public void update(Multimap<Condition.Operator,Condition> conditions, List<Map<String, Object>> updatedDatas) {
-		writeLock.lock();
-		try {
-			Set<String> updatedColumns = updatedDatas.get(0).keySet();
-			if (conditions.isEmpty()) {
-				for (Map<String, Object> row : data) {
-					row.put("mvcc_valid_to",new Date().getTime());
-					var newRow = new HashMap<>(row);
-					newRow.put("mvcc_valid_from", new Date().getTime() );
-					newRow.put("mvcc_valid_to", Long.MAX_VALUE );
-					updateRow(newRow, updatedDatas.get(0), new ArrayList<>(updatedColumns));
-					data.add(newRow);
-				}
-				return;
-			}
-			for (Map<String, Object> row : data) {
-				if (matches(row,conditions)) {
-					updateRow(row, updatedDatas.get(0), new ArrayList<>(updatedColumns));
-				}
-			}
-		} finally {
-			writeLock.unlock();
-		}
+	    writeLock.lock();
+	    try {
+	        Set<String> updatedColumns = updatedDatas.get(0).keySet();
+	        if (conditions.isEmpty()) {
+	            List<Map<String, Object>> newRows = new ArrayList<>();
+	            long now = System.currentTimeMillis();
+	            for (Map<String, Object> row : data) {
+	                row.put("mvcc_valid_to", now);
+	                var newRow = new HashMap<>(row);
+	                newRow.put("mvcc_valid_from", now);
+	                newRow.put("mvcc_valid_to", Long.MAX_VALUE);
+	                updateRow(newRow, updatedDatas.get(0), new ArrayList<>(updatedColumns));
+	                newRows.add(newRow);
+	            }
+	            data.addAll(newRows);
+	            return;
+	        }
+
+	        long now = System.currentTimeMillis();
+	        List<Map<String, Object>> newRows = new ArrayList<>();
+
+	        for (Map<String, Object> row : data) {
+	            if (matches(row, conditions)) {
+	                row.put("mvcc_valid_to", now);
+	                var newRow = new HashMap<>(row);
+	                newRow.put("mvcc_valid_from", now);
+	                newRow.put("mvcc_valid_to", Long.MAX_VALUE);
+	                updateRow(newRow, updatedDatas.get(0), new ArrayList<>(updatedColumns));
+	                newRows.add(newRow);
+	            }
+	        }
+
+	        data.addAll(newRows);
+
+	    } finally {
+	        writeLock.unlock();
+	    }
 	}
 
 	
