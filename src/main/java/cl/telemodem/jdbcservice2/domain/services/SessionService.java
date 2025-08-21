@@ -83,6 +83,8 @@ public class SessionService implements SessionPort{
 	   var schemaPlus = engine.getCalciteConnection().getRootSchema();
 	   schemaPlus.add(username.toUpperCase(), defaultSchema);
 	   this.pservice.addPrivilege("GRANT", username.toUpperCase().trim(), owner,offset);
+	   this.pservice.addPrivilege("SELECT","BASE", username.toUpperCase().trim(),offset);
+	   this.pservice.addPrivilege("SELECT",username.toUpperCase().trim(), username.toUpperCase().trim(),offset);
 	}
 
 	public void dropUser(String username,Long offset) {
