@@ -1,15 +1,24 @@
 package cl.telemodem.jdbcservice2.infraestructure.input.consumers;
 
-import java.io.File;
+import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipInputStream;
+import java.util.zip.ZipOutputStream;
+
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
+
 import cl.telemodem.jdbcservice2.application.input.EnginePort;
 import cl.telemodem.jdbcservice2.domain.schemas.JdbcSchema;
 import cl.telemodem.jdbcservice2.infraestructure.confs.KryoSerializer;
@@ -19,73 +28,123 @@ import lombok.extern.log4j.Log4j2;
 @Log4j2
 @Component
 public class CatalogSnapshotTask {
-	
-	private KryoSerializer kryoSerializer = new KryoSerializer();
-	
-	@Autowired
+
+    private final KryoSerializer kryoSerializer = new KryoSerializer();
+
+    @Autowired
     private EnginePort engine;
-	
-	@Value("${catalog.persistence.filepath}")
-	private String filepath;
-	
-	private final ExecutorService executor = Executors.newSingleThreadExecutor();
-	
-	@PostConstruct
+
+    @Value("${catalog.persistence.filepath}")
+    private String filepath;
+
+    private final ExecutorService executor = Executors.newSingleThreadExecutor();
+    private final AtomicBoolean running = new AtomicBoolean(false);
+
+    @PostConstruct
     public void start() {
-    	executor.submit(this::execute);
+        executor.submit(this::execute);
     }
-	
+
     @Scheduled(fixedRate = 60000)
     public void runEveryMinute() {
-    	execute();
+        execute();
     }
 
-	private void execute() {
-		var schemas = engine.getAllSchemas();
-        schemas.forEach((schemaName, schema) -> {
-            try {
-                Path snapshotPath = Paths.get(filepath, schemaName + ".snapshot");
-                Files.createDirectories(snapshotPath.getParent());
-                // Si no existe snapshot, crearlo directamente
-                if (!Files.exists(snapshotPath)) {
-                    saveSnapshot(schema, snapshotPath);
-                    log.info("Snapshot creado para schema {}", schemaName);
-                    return;
-                }
-
-                // Leer snapshot existente para comparar offsets
-                JdbcSchema snapshotSchema = loadSnapshot(snapshotPath);
-                if (snapshotSchema == null || snapshotSchema.getLastReadOffset() < schema.getLastReadOffset()) {
-                    saveSnapshot(schema, snapshotPath);
-                    log.info("Snapshot actualizado para schema {}", schemaName);
-                } else {
-                    log.info("Snapshot para {} ya está actualizado (offset={})", schemaName, schema.getLastReadOffset());
-                }
-
-            } catch (Exception e) {
-                log.error("Error procesando snapshot para schema {}", schemaName, e);
-            }
-        });
-	}
-    private void saveSnapshot(JdbcSchema schema, Path snapshotPath) throws Exception {
-        log.info("save snapshot {}",snapshotPath);
-    	byte[] data = kryoSerializer.serialize(schema);
-        // escribir directamente los bytes al disco
-        Files.write(snapshotPath, data);
-    }
-
-    private JdbcSchema loadSnapshot(Path snapshotPath) {
-    	log.info("load snapshot {}",snapshotPath);
-        File file = snapshotPath.toFile();
-        if (!file.exists()) return null;
+    private void execute() {
+        if (!running.compareAndSet(false, true)) {
+            log.warn("Snapshot anterior aún en ejecución; se omite este ciclo.");
+            return;
+        }
         try {
-            // leer todos los bytes del archivo
-            byte[] data = Files.readAllBytes(snapshotPath);
+            final var schemasNow = engine.getAllSchemas(); // Map<String, JdbcSchema>
+            final Path zipPath = Paths.get(filepath, "catalog-snapshots.zip");
+            Files.createDirectories(zipPath.getParent());
+            Map<String, byte[]> prevBytes = new HashMap<>();
+            Map<String, Long> prevOffsets = new HashMap<>();
+            if (Files.exists(zipPath)) {
+                try (ZipInputStream zis = new ZipInputStream(Files.newInputStream(zipPath))) {
+                    ZipEntry e;
+                    while ((e = zis.getNextEntry()) != null) {
+                        if (e.isDirectory()) {
+                            zis.closeEntry();
+                            continue;
+                        }
+                        String name = e.getName();
+                        byte[] data = readAll(zis);
+                        prevBytes.put(name, data);
+                        JdbcSchema prevSchema = safeDeserialize(data);
+                        if (prevSchema != null) {
+                            prevOffsets.put(name, prevSchema.getLastReadOffset());
+                        }
+                        zis.closeEntry();
+                    }
+                } catch (Exception ex) {
+                    log.error("Error leyendo ZIP previo {}; se regenerará completo.", zipPath, ex);
+                    prevBytes.clear();
+                    prevOffsets.clear();
+                }
+            }
+            int kept = 0, updated = 0, created = 0;
+            try (ByteArrayOutputStream baos = new ByteArrayOutputStream();
+                 ZipOutputStream zos = new ZipOutputStream(baos)) {
+
+                for (var entry : schemasNow.entrySet()) {
+                    String schemaName = entry.getKey();
+                    JdbcSchema schema = entry.getValue();
+                    String fileName = schemaName + ".snapshot";
+
+                    long nowOffset = schema.getLastReadOffset();
+                    Long prevOffset = prevOffsets.get(fileName);
+
+                    byte[] toWrite;
+                    if (prevOffset != null && prevOffset >= nowOffset) {
+                        // Reusar bytes previos (no hubo avance)
+                        toWrite = prevBytes.get(fileName);
+                        kept++;
+                        log.debug("Schema {} sin cambios (offset prev={}, now={})", schemaName, prevOffset, nowOffset);
+                    } else {
+                        // Serializar nuevamente (nuevo o con avance de offset)
+                        toWrite = kryoSerializer.serialize(schema);
+                        if (prevOffset == null) created++; else updated++;
+                        log.debug("Schema {} {} (prevOffset={}, now={})",
+                                schemaName, (prevOffset == null ? "creado" : "actualizado"), prevOffset, nowOffset);
+                    }
+
+                    ZipEntry zipEntry = new ZipEntry(fileName);
+                    zos.putNextEntry(zipEntry);
+                    zos.write(toWrite);
+                    zos.closeEntry();
+                }
+                zos.finish();
+                Files.write(zipPath, baos.toByteArray());
+            }
+
+            log.info("ZIP {} generado: total={}, creados={}, actualizados={}, conservados={}",
+                    zipPath, schemasNow.size(), created, updated, kept);
+
+        } catch (Exception e) {
+            log.error("Error creando snapshots zip en memoria", e);
+        } finally {
+            running.set(false);
+        }
+    }
+
+    private JdbcSchema safeDeserialize(byte[] data) {
+        try {
             return kryoSerializer.deserialize(data, JdbcSchema.class);
         } catch (Exception e) {
-        	e.printStackTrace();
-            log.error("Error cargando snapshot desde {}", snapshotPath, e);
+            log.warn("No se pudo deserializar una entrada previa del ZIP.", e);
             return null;
         }
+    }
+
+    private byte[] readAll(InputStream in) throws Exception {
+        ByteArrayOutputStream buf = new ByteArrayOutputStream();
+        byte[] tmp = new byte[8192];
+        int n;
+        while ((n = in.read(tmp)) != -1) {
+            buf.write(tmp, 0, n);
+        }
+        return buf.toByteArray();
     }
 }
