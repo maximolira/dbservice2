@@ -181,12 +181,13 @@ public abstract class MutableTable implements ModifiableTable, CustomTable, Seri
 	@SuppressWarnings("rawtypes")
 	@Override
 	public @Nullable Collection getModifiableCollection() {
+		ApplicationContext appCtx = ApplicationContextUtils.getApplicationContext();
+    	var engine =  appCtx.getBean("engineService", EngineService.class);
 		long snapshotId = QueryContextConfiguration.getQuery().getSnapshotId();
 		var keys = new ArrayList<>(columnSchema.keySet());
 	    List<Map<String, Object>> allRows = new ArrayList<>();
 	    int offset = 0;
-	    int chunkSize = 1000; // o cualquier tamaño razonable de chunk
-	    
+	    int chunkSize = engine.getChunkSize(); 	    
 	    List<Map<String, Object>> chunk;
 	    do {
 	        chunk = this.select(keys, offset, chunkSize,snapshotId);

@@ -11,7 +11,7 @@ import cl.telemodem.jdbcservice2.domain.model.ProviderStatementDTO;
 import cl.telemodem.jdbcservice2.domain.model.QueryContextDTO;
 import cl.telemodem.jdbcservice2.domain.model.StatementDTO;
 import cl.telemodem.jdbcservice2.domain.types.MutableTable;
-import cl.telemodem.jdbcservice2.infraestructure.output.tables.CollectionMutableTable;
+import cl.telemodem.jdbcservice2.domain.types.SaveableMutableTable;
 import net.sf.jsqlparser.JSQLParserException;
 import net.sf.jsqlparser.parser.CCJSqlParserUtil;
 import net.sf.jsqlparser.statement.create.table.ColumnDefinition;
@@ -56,7 +56,7 @@ public class CreateTableStatement extends SqlStatementHandler {
 	        if(!schema.getTableMap().containsKey(tablename.toUpperCase().trim())) {
 	        	var list = create.getTableOptionsStrings();	
 	        	if(list == null) {
-	        		var table = new CollectionMutableTable();
+	        		var table = new SaveableMutableTable();
 	    			table.setOwner1(owner1);
 	    			table.setTablename(tablename.trim().toUpperCase());
 	    			table.setColumnSchema(statementDTO.getColumnSchema());
@@ -79,7 +79,7 @@ public class CreateTableStatement extends SqlStatementHandler {
 		CreateTable create = (CreateTable) statementDTO.getParsedStatement();
 		String tablename = create.getTable().getFullyQualifiedName().split("\\.")[1];
 		if(type.equals("HASHMAP")) {
-			var table = new CollectionMutableTable();
+			var table = new SaveableMutableTable();
 			table.setOwner1(owner1);
 			table.setTablename(tablename);
 			table.setColumnSchema(statementDTO.getColumnSchema());
