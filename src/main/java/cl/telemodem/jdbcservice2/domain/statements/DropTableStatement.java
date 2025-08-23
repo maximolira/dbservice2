@@ -6,6 +6,7 @@ import cl.telemodem.jdbcservice2.domain.model.ProviderStatementDTO;
 import cl.telemodem.jdbcservice2.domain.model.QueryContextDTO;
 import cl.telemodem.jdbcservice2.domain.model.StatementDTO;
 import cl.telemodem.jdbcservice2.domain.schemas.JdbcSchema;
+import cl.telemodem.jdbcservice2.domain.types.MutableTable;
 import net.sf.jsqlparser.JSQLParserException;
 import net.sf.jsqlparser.parser.CCJSqlParserUtil;
 import net.sf.jsqlparser.statement.drop.Drop;
@@ -29,7 +30,9 @@ public class DropTableStatement extends SqlStatementHandler  {
 		JdbcSchema schema = engine.getAllSchemas().get(statementDTO.getSchema());
 		if(schema.getLastReadOffset()	< query.getOffset()) {
 			schema.setLastReadOffset(query.getOffset());
-			schema.getTableMap().remove(statementDTO.getTable());
+			String tablename = statementDTO.getTable();
+			((MutableTable) schema.getTableMap().get(tablename)).unattach();
+			schema.getTableMap().remove(tablename);
 			engine.getAllSchemas().put(statementDTO.getSchema(), schema);
 		}
 	}

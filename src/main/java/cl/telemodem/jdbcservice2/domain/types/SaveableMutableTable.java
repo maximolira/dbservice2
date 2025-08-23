@@ -12,18 +12,22 @@ import java.util.Set;
 import org.apache.calcite.sql.type.SqlTypeName;
 import org.springframework.context.ApplicationContext;
 import com.google.common.collect.Multimap;
-
 import cl.telemodem.jdbcservice2.infraestructure.confs.ApplicationContextUtils;
-import cl.telemodem.jdbcservice2.infraestructure.output.providers.DataProvider;
 import net.sf.jsqlparser.statement.alter.AlterExpression;
 import net.sf.jsqlparser.statement.alter.AlterExpression.ColumnDataType;
 import cl.telemodem.jdbcservice2.domain.core.Condition;
 import cl.telemodem.jdbcservice2.domain.services.EngineService;
+import cl.telemodem.jdbcservice2.application.output.DataProviderOutputPort;
 
 public class SaveableMutableTable extends MutableTable {
 
 	private static final long serialVersionUID = 1L;
-	private transient DataProvider provider = new DataProvider();
+	private transient DataProviderOutputPort provider;;
+	
+	@Override
+	public void attach(DataProviderOutputPort provider) {
+		this.provider = provider;
+	}
 	
 	@Override
 	public List<Map<String, Object>> select(List<String> columns, int offset, int chunkSize, Long snapshotId) {
@@ -76,8 +80,6 @@ public class SaveableMutableTable extends MutableTable {
             String input = tableName + "|" + timestamp;
             MessageDigest md = MessageDigest.getInstance("MD5");
             byte[] digest = md.digest(input.getBytes());
-
-            // Lo convertimos a Base64 (más compacto y legible que hex)
             return Base64.getUrlEncoder().withoutPadding().encodeToString(digest);
         } catch (NoSuchAlgorithmException e) {
             throw new RuntimeException("Error generating MD5 rowId", e);
@@ -217,6 +219,11 @@ public class SaveableMutableTable extends MutableTable {
 	@Override
 	public void setComments(String comments) {
 		// TODO Auto-generated method stub
+	}
+
+	@Override
+	public void unattach() {
+		provider.close();
 	}
 
 }

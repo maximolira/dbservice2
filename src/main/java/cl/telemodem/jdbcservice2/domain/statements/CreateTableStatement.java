@@ -12,6 +12,8 @@ import cl.telemodem.jdbcservice2.domain.model.QueryContextDTO;
 import cl.telemodem.jdbcservice2.domain.model.StatementDTO;
 import cl.telemodem.jdbcservice2.domain.types.MutableTable;
 import cl.telemodem.jdbcservice2.domain.types.SaveableMutableTable;
+import cl.telemodem.jdbcservice2.infraestructure.output.providers.BinDataProvider;
+import cl.telemodem.jdbcservice2.infraestructure.output.providers.HashMapDataProvider;
 import net.sf.jsqlparser.JSQLParserException;
 import net.sf.jsqlparser.parser.CCJSqlParserUtil;
 import net.sf.jsqlparser.statement.create.table.ColumnDefinition;
@@ -28,9 +30,8 @@ public class CreateTableStatement extends SqlStatementHandler {
 			CreateTable insert = (CreateTable) statement;
 	        Map<String, SqlTypeName> columnSchema = new HashMap<>();
 	        var defs = insert.getColumnDefinitions();
-	        Integer propagate = 0;
+	        
 	        if(defs != null) {
-	        	propagate = 1;
 	        	for (ColumnDefinition columnDefinition : defs) {
 	                String datatype = columnDefinition.getColDataType().getDataType();
 	                if (datatype.contains("(")) {
@@ -42,7 +43,7 @@ public class CreateTableStatement extends SqlStatementHandler {
 	            }	
 	        } 
 	        returnable.setColumnSchema(columnSchema);
-	        returnable.getOptions().put("propagate", propagate);
+	        returnable.getOptions();
 	        return returnable;
 	}
 
@@ -56,11 +57,7 @@ public class CreateTableStatement extends SqlStatementHandler {
 	        if(!schema.getTableMap().containsKey(tablename.toUpperCase().trim())) {
 	        	var list = create.getTableOptionsStrings();	
 	        	if(list == null) {
-	        		var table = new SaveableMutableTable();
-	    			table.setOwner1(owner1);
-	    			table.setTablename(tablename.trim().toUpperCase());
-	    			table.setColumnSchema(statementDTO.getColumnSchema());
-	    			table.setProtoRowType(new SerializableProtoRowType(statementDTO.getColumnSchema()));
+	        		var table = createDefaultTable(statementDTO, tablename, owner1);
 	        		schema.getTableMap().put(tablename, table);
 	            } else {
 	            	Map<String, String> optionsMap = parseOptionsList(list);
@@ -75,18 +72,31 @@ public class CreateTableStatement extends SqlStatementHandler {
         }
     }
 
+	private SaveableMutableTable createDefaultTable(ProviderStatementDTO statementDTO, String tablename,
+			String owner1) {
+		var table = new SaveableMutableTable();
+		table.setOwner1(owner1);
+		table.setTablename(tablename.trim().toUpperCase());
+		table.setColumnSchema(statementDTO.getColumnSchema());
+		table.setProtoRowType(new SerializableProtoRowType(statementDTO.getColumnSchema()));
+		table.attach(new BinDataProvider(tablename));
+		return table;
+	}
+
 	private MutableTable createTable(String type,ProviderStatementDTO statementDTO,String owner1) {
 		CreateTable create = (CreateTable) statementDTO.getParsedStatement();
 		String tablename = create.getTable().getFullyQualifiedName().split("\\.")[1];
+		var table = new SaveableMutableTable();
+		table.setOwner1(owner1);
+		table.setTablename(tablename);
+		table.setColumnSchema(statementDTO.getColumnSchema());
+		table.setProtoRowType(new SerializableProtoRowType(statementDTO.getColumnSchema()));
 		if(type.equals("HASHMAP")) {
-			var table = new SaveableMutableTable();
-			table.setOwner1(owner1);
-			table.setTablename(tablename);
-			table.setColumnSchema(statementDTO.getColumnSchema());
-			table.setProtoRowType(new SerializableProtoRowType(statementDTO.getColumnSchema()));
-			return table;	
+			table.attach(new HashMapDataProvider());
+		} else if(type.equals("BIN")) {
+			table.attach(new BinDataProvider(tablename));
 		}
-		return null;
+		return table;
 	}
 	
 	@Override

@@ -43,8 +43,17 @@ public class EngineService implements EnginePort {
 	@Value("${wal.active}")
 	private Integer walFlag;
 	
+	@Getter
 	@Value("${chunksize.iterator.cache}")
 	private Integer chunkSize;
+	
+	@Getter
+	@Value("${tables.bin.filepath}")
+	private String tablesFilepath;
+	
+	@Getter
+	@Value("${get.prop.source}")
+	private String propsource;
 	
 	@Autowired
 	private KieContainer kieContainer;
@@ -348,7 +357,5 @@ public class EngineService implements EnginePort {
 		return WAL.walFile();
 	}
 
-	public int getChunkSize() {
-		return chunkSize;
-	}
+	
 }

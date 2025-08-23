@@ -51,6 +51,7 @@ import cl.telemodem.jdbcservice2.domain.core.GenericConverter;
 import cl.telemodem.jdbcservice2.domain.services.EngineService;
 import cl.telemodem.jdbcservice2.domain.services.ProfileService;
 import cl.telemodem.jdbcservice2.infraestructure.confs.ApplicationContextUtils;
+import cl.telemodem.jdbcservice2.application.output.DataProviderOutputPort;
 import cl.telemodem.jdbcservice2.domain.core.Condition;
 import lombok.Getter;
 import lombok.Setter;
@@ -77,6 +78,8 @@ public abstract class MutableTable implements ModifiableTable, CustomTable, Seri
 	public abstract List<Map<String, Object>> select(List<String> columns, int offset, int chunkSize, Long snapshotId);
 	public abstract Map<String, SqlTypeName> getTypes();
 	public abstract void deleteAll();
+	public abstract void attach(DataProviderOutputPort mode);
+	public abstract void unattach();
 	public abstract void delete(Multimap<Condition.Operator,Condition> conditions);
 	public abstract void insert(List<Map<String, Object>> newRow);
 	public abstract void update(Multimap<Condition.Operator,Condition> conditions, List<Map<String, Object>> updatedData);

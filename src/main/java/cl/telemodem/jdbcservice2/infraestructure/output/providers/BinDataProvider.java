@@ -1,0 +1,111 @@
+package cl.telemodem.jdbcservice2.infraestructure.output.providers;
+
+import java.io.File;
+import java.io.IOException;
+import java.io.RandomAccessFile;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+
+import org.springframework.context.ApplicationContext;
+
+import cl.telemodem.jdbcservice2.application.output.DataProviderOutputPort;
+import cl.telemodem.jdbcservice2.domain.services.EngineService;
+import cl.telemodem.jdbcservice2.infraestructure.confs.ApplicationContextUtils;
+import cl.telemodem.jdbcservice2.infraestructure.confs.KryoSerializer;
+
+public class BinDataProvider implements DataProviderOutputPort {
+
+	private KryoSerializer serializador = new KryoSerializer();
+	private File file;
+	public BinDataProvider(String tablename){
+		ApplicationContext appCtx = ApplicationContextUtils.getApplicationContext();
+		var engine =  appCtx.getBean("engineService", EngineService.class);
+		String tablesFilepath = engine.getTablesFilepath();
+		this.file = new File(tablesFilepath+"bin-"+tablename+".data");
+		try {
+            if (!file.exists()) {
+                file.createNewFile();
+            }
+        } catch (IOException e) {
+            throw new RuntimeException("Error creating file", e);
+        }
+	}
+	
+	@Override
+	@SuppressWarnings("unchecked")
+	public List<Map<String, Object>> getData(int offset, int chunkSize) {
+	    List<Map<String, Object>> result = new ArrayList<>();
+	    if (!file.exists() || chunkSize <= 0) return result;
+	    try (RandomAccessFile raf = new RandomAccessFile(file, "r")) {
+	        int validIndex = 0;
+	        while (raf.getFilePointer() < raf.length() && result.size() < chunkSize) {
+	            byte flag = raf.readByte();
+	            int size = raf.readInt();
+	            byte[] data = new byte[size];
+	            raf.readFully(data);
+	            if (flag == 1) { // solo registros válidos
+	                if (validIndex >= offset) {
+	                    Map<String, Object> obj = (Map<String, Object>) serializador.deserialize(data, Map.class);
+	                    result.add(obj);
+	                }
+	                validIndex++;
+	            }
+	        }
+	    } catch (IOException e) {
+	        throw new RuntimeException("Error reading objects", e);
+	    }
+	    return result;
+	}
+
+	@Override
+	public void addAll(List<Map<String, Object>> newRows) {
+	    try (RandomAccessFile raf = new RandomAccessFile(file, "rw")) {
+	        raf.seek(raf.length()); // append
+	        for (Map<String, Object> row : newRows) {
+	            byte[] data = serializador.serialize(row);
+	            raf.writeByte(1);         // flag válido
+	            raf.writeInt(data.length);
+	            raf.write(data);
+	        }
+	    } catch (IOException e) {
+	        throw new RuntimeException("Error writing objects", e);
+	    }
+	}
+	
+	@Override
+	public void update(Map<String, Object> row, int offset) {
+	    try (RandomAccessFile raf = new RandomAccessFile(file, "rw")) {
+	        int validIndex = 0;
+
+	        while (raf.getFilePointer() < raf.length()) {
+	            long recordStart = raf.getFilePointer();
+
+	            byte flag = raf.readByte();
+	            int size = raf.readInt();
+	            raf.seek(raf.getFilePointer() + size);
+
+	            if (flag == 1) { // solo contamos válidos
+	                if (validIndex == offset) {
+	                    // marcar como inválido
+	                    raf.seek(recordStart);
+	                    raf.writeByte(0);
+	                    break;
+	                }
+	                validIndex++;
+	            }
+	        }
+
+	        // append del nuevo registro
+	        addAll(List.of(row));
+
+	    } catch (IOException e) {
+	        throw new RuntimeException("Error updating record", e);
+	    }
+	}
+
+	@Override
+	public void close() {
+		this.file.delete();
+	}
+}

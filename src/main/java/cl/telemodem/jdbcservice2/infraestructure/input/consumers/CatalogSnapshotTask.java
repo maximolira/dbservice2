@@ -45,7 +45,7 @@ public class CatalogSnapshotTask {
         executor.submit(this::execute);
     }
 
-    @Scheduled(fixedRate = 60000)
+    @Scheduled(fixedRate = 300000)
     public void runEveryMinute() {
         execute();
     }

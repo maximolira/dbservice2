@@ -1,5 +1,8 @@
 package cl.telemodem.jdbcservice2.integration;
 
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.ResultSet;
@@ -14,6 +17,13 @@ public class BaseSQLTest {
 	@BeforeAll
 	public static void globalSetup() {
 	    System.setProperty("WAL_ACTIVE", "0");
+	    Path tempDir;
+		try {
+			tempDir = Files.createTempDirectory("bin_table_test_");
+			System.setProperty("TABLES_FILEPATH",tempDir.toString());
+		} catch (IOException e) {
+			e.printStackTrace();
+		}
 	}
 	
 	protected ResultSet executeStatement(String[] sql,String username,String password) throws SQLException, ClassNotFoundException {
