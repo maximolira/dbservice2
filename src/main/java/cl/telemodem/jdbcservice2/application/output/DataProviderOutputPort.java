@@ -8,4 +8,5 @@ public interface DataProviderOutputPort {
 	public void addAll(List<Map<String, Object>> newRows);
 	public void update(Map<String, Object> row, int offset);
 	public void close();
+	public void compact();
 }

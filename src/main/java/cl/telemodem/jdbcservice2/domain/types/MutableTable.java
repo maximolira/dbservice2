@@ -80,6 +80,7 @@ public abstract class MutableTable implements ModifiableTable, CustomTable, Seri
 	public abstract void deleteAll();
 	public abstract void attach(DataProviderOutputPort mode);
 	public abstract void unattach();
+	public abstract void compact();
 	public abstract void delete(Multimap<Condition.Operator,Condition> conditions);
 	public abstract void insert(List<Map<String, Object>> newRow);
 	public abstract void update(Multimap<Condition.Operator,Condition> conditions, List<Map<String, Object>> updatedData);

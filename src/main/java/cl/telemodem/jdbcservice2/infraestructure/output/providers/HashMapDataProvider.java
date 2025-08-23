@@ -37,4 +37,10 @@ public class HashMapDataProvider implements DataProviderOutputPort {
 	public void close() {
 		// No se necesita implementacion
 	}
+
+	@Override
+	public void compact() {
+		//No se necesita una implementacion aqui
+		
+	}
 }

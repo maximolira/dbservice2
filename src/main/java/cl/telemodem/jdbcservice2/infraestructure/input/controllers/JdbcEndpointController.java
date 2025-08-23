@@ -58,9 +58,7 @@ public class JdbcEndpointController {
             }
 		} catch (JSONException e) {
 			throw new IllegalArgumentException("user not authorized");
-		}
-        
-        
+		}    
     }
 
     private String sanitizeBody(String bodyStr) {

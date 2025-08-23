@@ -100,4 +100,50 @@ public class SQLBinTableTest extends BaseSQLTest {
         this.executeStatement(new String[]{"DROP TABLE admin.testtable"}, "admin", "admin");
     }
 
+	@Test
+    @Tag("binary-table-tests")
+    @DisplayName("Se prueba sobre tabla con almacenamiento binario, luego se realiza COMPACT ")
+    void validateSQL003() throws Exception {
+		String sql0 = "CREATE USER testuser IDENTIFIED BY 'testing'";
+    	this.executeStatement(new String[] {sql0},"admin","admin");
+    	String sql1 = "CREATE TABLE testuser.testtable(ID INTEGER,NAME VARCHAR(255),AGE INTEGER) type='BIN'";
+    	try {
+    		this.executeStatement(new String[] {sql1},"admin","admin");	
+		} catch (Exception e) {
+			String sql02 = "GRANT CREATE ON TESTUSER TO ADMIN";
+			String sql03 = "GRANT SELECT ON TESTUSER TO ADMIN";
+			String sql04 = "GRANT INSERT ON TESTUSER TO ADMIN";
+			String sql05 = "GRANT DROP ON TESTUSER TO ADMIN";
+			this.executeStatement(new String[] {sql02},"admin","admin");
+			this.executeStatement(new String[] {sql03},"admin","admin");
+			this.executeStatement(new String[] {sql04},"admin","admin");
+			this.executeStatement(new String[] {sql05},"admin","admin");
+			this.executeStatement(new String[] {sql1},"admin","admin");	
+		}
+    	String sql2 = "select * from testuser.testtable";
+        ResultSet result = this.executeStatement(new String[] {sql2},"admin","admin");
+        Assertions.assertFalse(result.next(), "La tabla debería estar vacía.");
+        
+        String sql4 = "INSERT INTO testuser.testtable(ID,NAME,AGE) values (1,'test',30);";
+        this.executeStatement(new String[] {sql4},"admin","admin");
+        
+        String sql5 = "INSERT INTO testuser.testtable(ID,NAME,AGE) values (2,'test',30);";
+        this.executeStatement(new String[] {sql5},"admin","admin");
+        
+        String sql6 = "INSERT INTO testuser.testtable(ID,NAME,AGE) values (3,'test',30);";
+        this.executeStatement(new String[] {sql6},"admin","admin");
+        
+        ResultSet result2 = this.executeStatement(new String[] {sql2},"admin","admin");
+        Assertions.assertTrue(result2.next(), "La tabla no debería estar vacía.");
+        
+        String sql7 = "SELECT BASE.COMPACT('TESTUSER','TESTTABLE');";
+        this.executeStatement(new String[] {sql7},"admin","admin");
+        
+        String sql3 = "drop table testuser.testtable";
+        this.executeStatement(new String[] {sql3},"admin","admin");
+        
+        String sqlf = "drop user testuser";
+        this.executeStatement(new String[] {sqlf},"admin","admin");
+	}
+
 }

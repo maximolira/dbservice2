@@ -108,4 +108,28 @@ public class BinDataProvider implements DataProviderOutputPort {
 	public void close() {
 		this.file.delete();
 	}
+	public void compact() {
+	    File tempFile = new File(file.getAbsolutePath() + ".tmp");
+	    try (RandomAccessFile raf = new RandomAccessFile(file, "r");
+	         RandomAccessFile tempRaf = new RandomAccessFile(tempFile, "rw")) {
+	        while (raf.getFilePointer() < raf.length()) {
+	            byte flag = raf.readByte();
+	            int size = raf.readInt();
+	            byte[] data = new byte[size];
+	            raf.readFully(data);
+	            if (flag == 1) { // solo copiamos registros válidos
+	                tempRaf.writeByte(1);
+	                tempRaf.writeInt(size);
+	                tempRaf.write(data);
+	            }
+	        }
+
+	    } catch (IOException e) {
+	        throw new RuntimeException("Error compacting file", e);
+	    }
+	    if (!file.delete() || !tempFile.renameTo(file)) {
+	        throw new RuntimeException("Error replacing original file during compaction");
+	    }
+	}
+
 }

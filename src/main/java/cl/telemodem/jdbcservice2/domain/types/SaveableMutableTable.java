@@ -226,4 +226,9 @@ public class SaveableMutableTable extends MutableTable {
 		provider.close();
 	}
 
+	@Override
+	public void compact() {
+		provider.compact();
+	}
+
 }

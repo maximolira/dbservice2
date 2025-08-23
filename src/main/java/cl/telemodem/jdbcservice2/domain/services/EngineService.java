@@ -67,6 +67,7 @@ public class EngineService implements EnginePort {
 	@Autowired
 	private WALOutputPort WAL;
 	
+	@Getter
 	@Value("${default.credentials.username}")
 	private String defaultUsername;
 	

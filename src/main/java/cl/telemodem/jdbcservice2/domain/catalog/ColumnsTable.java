@@ -46,6 +46,7 @@ public class ColumnsTable extends ReadTable {
 		try {
 			return metadata.getAllColumns(service.getAllSchemas());	
 		} catch (Exception e) {
+			e.printStackTrace();
 			return new ArrayList<>();
 		}
 	}
