@@ -3,17 +3,14 @@ package cl.telemodem.jdbcservice2.unit.driver;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.MockedStatic;
-
 import cl.telemodem.jdbcservice2.infraestructure.jdbc.JDBCAuth;
 import cl.telemodem.jdbcservice2.infraestructure.jdbc.JDBCCallableStatement;
 import cl.telemodem.jdbcservice2.infraestructure.jdbc.JDBCConnection;
 import cl.telemodem.jdbcservice2.infraestructure.jdbc.JDBCPreparedStatement;
 import cl.telemodem.jdbcservice2.infraestructure.jdbc.JDBCStatement;
-
 import java.io.IOException;
 import java.io.OutputStream;
 import java.net.HttpURLConnection;
-import java.net.MalformedURLException;
 import java.net.URI;
 import java.net.URL;
 import java.sql.Connection;
