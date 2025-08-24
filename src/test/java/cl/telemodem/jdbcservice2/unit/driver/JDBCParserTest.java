@@ -17,6 +17,7 @@ class JDBCParserTest {
 
     @Test
     void testParseResultSet() throws Exception {
+    	new JDBCParser();
         String json = "[{\"resultArray\":[{\"name\":\"Alice\"}],\"metadataArray\":[{\"name\":\"name\"}]}]";
         InputStream input = new ByteArrayInputStream(json.getBytes());
         JDBCResultSet resultSet = JDBCParser.parseResultSet(input, "OWNER1");
