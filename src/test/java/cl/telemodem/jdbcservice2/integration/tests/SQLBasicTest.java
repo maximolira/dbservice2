@@ -908,6 +908,13 @@ public class SQLBasicTest extends BaseSQLTest {
 	        Assertions.assertTrue(result.next());
 	        String value = result.getString("EXPR$0");
 	        Assertions.assertNotNull(value);   
+	        	        
+	        
+	        String sql2 = "select * from BASE.SCHEDULED where NAME = 'test'";
+	        ResultSet result1 = this.executeStatement(new String[] {sql2},"admin","admin");
+	        Assertions.assertTrue(result1.next());
+	        String procedureName = result1.getString("NAME");
+	        Assertions.assertNotNull(procedureName);   
 	 }
 	 
 	 @Test
@@ -920,12 +927,19 @@ public class SQLBasicTest extends BaseSQLTest {
 	        String value = result.getString("EXPR$0");
 	        Assertions.assertNotNull(value);
 	        
+	        String sql1 = "select * from BASE.SCHEDULED where NAME = 'test'";
+	        ResultSet result1 = this.executeStatement(new String[] {sql1},"admin","admin");
+	        Assertions.assertTrue(result1.next());
+	        String procedureName = result1.getString("NAME");
+	        Assertions.assertNotNull(procedureName);  
 	        
 	        String sql2 = "SELECT BASE.UNSCHEDULE('test') FROM BASE.TABLES";
 	        ResultSet result2 = this.executeStatement(new String[] {sql2},"admin","admin");
 	        Assertions.assertTrue(result2.next());
 	        
-	        
+	        String sql3 = "select * from BASE.SCHEDULED where NAME = 'test'";
+	        ResultSet result3 = this.executeStatement(new String[] {sql3},"admin","admin");
+	        Assertions.assertFalse(result3.next());
 	    }
 	    
 	    

@@ -7,6 +7,7 @@ import cl.telemodem.jdbcservice2.domain.catalog.ColumnsTable;
 import cl.telemodem.jdbcservice2.domain.catalog.DatatypesTable;
 import cl.telemodem.jdbcservice2.domain.catalog.PrivilegesTable;
 import cl.telemodem.jdbcservice2.domain.catalog.ProcedureTables;
+import cl.telemodem.jdbcservice2.domain.catalog.ScheduledTable;
 import cl.telemodem.jdbcservice2.domain.catalog.SchemasTable;
 import cl.telemodem.jdbcservice2.domain.catalog.TablesTable;
 import cl.telemodem.jdbcservice2.domain.procedures.functions.JSONPathFunction;
@@ -29,6 +30,7 @@ public class BaseSchema extends JdbcSchema {
 		tableMap.put("COLUMNS", new ColumnsTable());
 		tableMap.put("DATATYPES", new DatatypesTable());
 		tableMap.put("PRIVILEGES", new PrivilegesTable());
+		tableMap.put("SCHEDULED", new ScheduledTable());
 		functionMap.put("GET_ENV", ScalarFunctionImpl.create(GetEnvProcedure.class, "run"));
 		functionMap.put("GET_PROP", ScalarFunctionImpl.create(GetPropProcedure.class, "run"));
 		functionMap.put("JSONPATH", ScalarFunctionImpl.create(JSONPathFunction.class, "run"));
