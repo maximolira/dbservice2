@@ -87,7 +87,7 @@ public abstract class MutableTable implements ModifiableTable, CustomTable, Seri
 	public abstract void alterAdd(AlterExpression expr);
 	public abstract void alterRemove(AlterExpression expr);
 	@Getter
-	protected transient LRUCache<String, List<Map<String, Object>>> cache = new LRUCache<>(100);
+	protected transient LRUCache<String, List<Map<String, Object>>> cache = new LRUCache<>(1500);
 	
 	public List<Map<String, Object>> handleSelect(List<String> columns, int offset, int chunkSize,Long snapshotId){
 		String cacheKey = offset + ":" + chunkSize;
