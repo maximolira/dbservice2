@@ -6,6 +6,7 @@ import cl.telemodem.jdbcservice2.infraestructure.jdbc.JDBCResultSet;
 import org.junit.jupiter.api.Test;
 
 import java.io.ByteArrayInputStream;
+import java.io.IOException;
 import java.io.InputStream;
 import java.net.HttpURLConnection;
 
@@ -23,6 +24,20 @@ class JDBCParserTest {
         assertTrue(resultSet.next());
         assertEquals("Alice",resultSet.getString(1));
     }
+    
+    @Test
+    void testParseErrorResultSet() throws Exception {
+        String json = "esto no es json";
+        InputStream input = new ByteArrayInputStream(json.getBytes());
+        try {
+        	JDBCResultSet resultSet = JDBCParser.parseResultSet(input, "OWNER1");
+        	assertTrue(resultSet.next());
+            assertEquals("Alice",resultSet.getString(1));	
+		} catch (Exception e) {
+			assertTrue(true);
+		}
+        
+    }
 
     @Test
     void testReadErrorMessage() throws Exception {
@@ -35,6 +50,16 @@ class JDBCParserTest {
         String result = JDBCParser.readErrorMessage(conn);
 
         assertEquals(errorJson, result);
+    }
+    @Test
+    void testReadErrorMessageCatch() throws IOException {
+    	 HttpURLConnection conn = mock(HttpURLConnection.class);
+         InputStream errorStream = mock(InputStream.class);
+         when(errorStream.read(any(byte[].class), anyInt(), anyInt()))
+                 .thenThrow(new IOException("forced"));
+         when(conn.getErrorStream()).thenReturn(errorStream);
+         String result = JDBCParser.readErrorMessage(conn);
+         assertEquals("Unknown error", result);
     }
 
     @Test
