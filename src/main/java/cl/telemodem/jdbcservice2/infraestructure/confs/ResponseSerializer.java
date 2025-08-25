@@ -69,16 +69,20 @@ public class ResponseSerializer implements ResponseOutputPort {
     	List<Map<String, Object>> metadataArray = new ArrayList<Map<String, Object>>();
         int columnCount = metaData.getColumnCount();
         List<SelectItem<?>> selecteds = new ArrayList<>();
-        try {
-    		net.sf.jsqlparser.statement.Statement stmt1 = CCJSqlParserUtil.parse(sql);
-        	Select sel = (Select) stmt1;
-        	PlainSelect plainSelect = (PlainSelect) sel;
-        	selecteds = plainSelect.getSelectItems();	
-		} catch (Exception e) {
-			e.printStackTrace();
-		}
+        if(sql.trim().toUpperCase().startsWith("SELECT ")) {
+            try {
+        		net.sf.jsqlparser.statement.Statement stmt1 = CCJSqlParserUtil.parse(sql);
+            	Select sel = (Select) stmt1;
+            	PlainSelect plainSelect = (PlainSelect) sel;
+            	selecteds = plainSelect.getSelectItems();	
+    		} catch (Exception e) {
+    			e.printStackTrace();
+    		}	
+        }
+        
     	for (int i = 1; i <= columnCount; i++) {
         	Map<String, Object> columnInfo = new HashMap<String, Object>();
+        	
         	try {
         			SelectItem<?> item = selecteds.get(i - 1);
             		var alias = item.getAlias().getName();

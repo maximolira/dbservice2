@@ -1,8 +1,10 @@
 package cl.telemodem.jdbcservice2.infraestructure.output.procedures;
 
 import java.util.Map;
+import java.util.ArrayList;
 import java.util.Date;
 import java.util.HashMap;
+import java.util.Iterator;
 import java.util.List;
 
 import org.apache.calcite.sql.type.SqlTypeName;
@@ -10,6 +12,8 @@ import org.springframework.context.ApplicationContext;
 
 import com.google.common.collect.ArrayListMultimap;
 import com.google.common.collect.Multimap;
+
+import cl.telemodem.jdbcservice2.domain.core.QueryResultIterator;
 import cl.telemodem.jdbcservice2.domain.model.QueryContextDTO;
 import cl.telemodem.jdbcservice2.domain.services.EngineService;
 import cl.telemodem.jdbcservice2.domain.types.ProcedureExecutor;
@@ -31,30 +35,52 @@ public class CustomProcedure extends ProcedureExecutor {
 	@Getter
 	@Setter
     private String body;
-    
+
+	private Map<String, SqlTypeName> params = new HashMap<>();
+	
 	private String comment;
 
-    public Object run(QueryContextDTO contextq) {
-        log.info("Executing stored procedure {}.{}",owner, name);
-        ApplicationContext appCtx = ApplicationContextUtils.getApplicationContext();
-        var service = appCtx.getBean("engineService", EngineService.class);
-        if (this.hasPrivileges("EXECUTE", this.owner.trim().toUpperCase())) {
-	        var sqlStatements = service.parseSQLStatements(body);
-	        Multimap<Integer,QueryContextDTO> context = ArrayListMultimap.create();
-	        Long snapshot = new Date().getTime();
-	        for (int i = 0; i < sqlStatements.length; i++) {
-	        	String originalSql = sqlStatements[i]; 	
-	        	List<QueryContextDTO> returnv = service.executeStatements(originalSql, service.getOwner().get(), snapshot);
-	        	context.putAll(i, returnv);
-			}
-	        Map<String, Object> returnObj = new HashMap<>();
-	        returnObj.put("updateInfo", 0);
-	        return returnObj; 
-        } else {
-        	throw new IllegalArgumentException("not authorized");
-        }
-    }
+	public QueryResultIterator run(QueryContextDTO contextq, Map<String,Object> params) {
+	    log.info("Executing stored procedure {}.{}", owner, name);
+	    ApplicationContext appCtx = ApplicationContextUtils.getApplicationContext();
+	    var service = appCtx.getBean("engineService", EngineService.class);
+	    if (!this.hasPrivileges("EXECUTE", this.owner.trim().toUpperCase())) {
+	        throw new IllegalArgumentException("Not authorized");
+	    }
+	    var sqlStatements = service.parseSQLStatements(body);
+	    Multimap<Integer, QueryContextDTO> context = ArrayListMultimap.create();
+	    Long snapshot = new Date().getTime();
+	    var supportedTypes = service.supportedDataTypes();
+	    for (int i = 0; i < sqlStatements.length; i++) {
+	        String originalSql = sqlStatements[i];
+	        for (Map.Entry<String,Object> entry : params.entrySet()) {
+	            String paramName = entry.getKey().toUpperCase(); // case-insensitive
+	            Object rawValue = entry.getValue();
+	            String formattedValue = rawValue.toString();
+	            var tipoOpt = supportedTypes.stream()
+	                    .filter(t -> t.get("name").toString().equalsIgnoreCase("VARCHAR"))
+	                    .findFirst();
+	            if (tipoOpt.isPresent() && rawValue instanceof String) {
+	                formattedValue = "'" + formattedValue + "'";
+	            }
+	            String placeholder = "@" + paramName;
+	            originalSql = originalSql.replaceAll("(?i)" + java.util.regex.Pattern.quote(placeholder), formattedValue);
+	        }
+	        List<QueryContextDTO> returnv = service.executeStatements(originalSql, service.getOwner().get(), snapshot);
+	        context.putAll(i, returnv);
+	    }
+	    List<QueryContextDTO> listlast = new ArrayList<>(context.get(sqlStatements.length - 1));
+	    var last = listlast.getLast();
+	    if(last.getHasResultSet()) {
+	    	return last.getResultIterator();
+	    } else {
+	    	return null;	
+	    }
+	}
 
+
+	
+	
 	@Override
 	public String getComments() {
 		return this.comment;
@@ -62,6 +88,14 @@ public class CustomProcedure extends ProcedureExecutor {
 
 	@Override
 	public Map<String, SqlTypeName> getTypes() {
-		return new HashMap<>();
+		return params;
+	}
+	
+	public void setTypes(Map<String, String> types) {
+		var entries = types.keySet();
+		for (Iterator<String> iterator = entries.iterator(); iterator.hasNext();) {
+			String string =  iterator.next();
+			params.put(string, SqlTypeName.valueOf(types.get(string)));	
+		}
 	}
 }

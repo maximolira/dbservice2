@@ -1,5 +1,6 @@
 package cl.telemodem.jdbcservice2.domain.types;
 
+import java.util.HashMap;
 import java.util.Map;
 
 import org.apache.calcite.sql.type.SqlTypeName;
@@ -8,9 +9,13 @@ import org.springframework.context.ApplicationContext;
 import cl.telemodem.jdbcservice2.domain.services.EngineService;
 import cl.telemodem.jdbcservice2.domain.services.ProfileService;
 import cl.telemodem.jdbcservice2.infraestructure.confs.ApplicationContextUtils;
+import lombok.Getter;
+import lombok.Setter;
 
 public abstract class ProcedureExecutor {
 
+	
+	
 	public abstract String getComments();
 	public abstract Map<String,SqlTypeName> getTypes();
 	

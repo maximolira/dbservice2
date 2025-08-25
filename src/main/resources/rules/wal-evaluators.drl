@@ -16,6 +16,7 @@ import cl.telemodem.jdbcservice2.domain.statements.CommentOnStatement;
 import cl.telemodem.jdbcservice2.domain.statements.CreateUserStatement;
 import cl.telemodem.jdbcservice2.domain.statements.DropUserStatement;
 import cl.telemodem.jdbcservice2.domain.statements.CreateProcedureStatement;
+import cl.telemodem.jdbcservice2.domain.statements.CallStatement;
 import cl.telemodem.jdbcservice2.domain.model.QueryContextDTO;
 
 global EngineService engineService;
@@ -34,6 +35,7 @@ global GrantStatement grantStatement;
 global RevokeStatement revokeStatement;
 global CommentOnStatement commentOnStatement;
 global CreateProcedureStatement createProcedureStatement;
+global CallStatement callStatement;
 global java.util.Map output;
 
 /* Sentencias SELECT */
@@ -233,4 +235,24 @@ rule "WALisCreateProcedure"
        	} else {
        		throw new IllegalAccessError("Unauthorized: insufficient privileges for CREATE/REPLACE PROCEDURE statement");
        	}
+end
+
+
+/* Sentencias CALL */
+rule "WALisCall"
+   agenda-group "wal-evaluator"
+   when
+       $queryDTO : QueryContextDTO(
+           query != null,
+           eval(
+               query.trim().toUpperCase().startsWith("CALL ") ||
+               query.trim().toUpperCase().startsWith("EXECUTE ")
+           )
+       )
+   then
+        if (callStatement.isAbleTo($queryDTO)) {
+        	callStatement.call($queryDTO);
+        } else {
+       		throw new IllegalAccessError("Unauthorized: insufficient privileges for CALL statement");
+        }
 end
