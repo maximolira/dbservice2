@@ -14,8 +14,10 @@ import cl.telemodem.jdbcservice2.domain.procedures.functions.JSONPathFunction;
 import cl.telemodem.jdbcservice2.domain.procedures.functions.XPathFunction;
 import cl.telemodem.jdbcservice2.domain.procedures.sp.CompactProcedure;
 import cl.telemodem.jdbcservice2.domain.procedures.sp.DeleteProcedure;
+import cl.telemodem.jdbcservice2.domain.procedures.sp.DiskUsageProcedure;
 import cl.telemodem.jdbcservice2.domain.procedures.sp.GetEnvProcedure;
 import cl.telemodem.jdbcservice2.domain.procedures.sp.GetPropProcedure;
+import cl.telemodem.jdbcservice2.domain.procedures.sp.MemoryUsageProcedure;
 import cl.telemodem.jdbcservice2.domain.procedures.sp.ScheduleProcedure;
 import cl.telemodem.jdbcservice2.domain.procedures.sp.ShowProcedure;
 import cl.telemodem.jdbcservice2.domain.procedures.sp.UnscheduleProcedure;
@@ -38,6 +40,8 @@ public class BaseSchema extends JdbcSchema {
 		procedures.put("BASE.UNSCHEDULE", new UnscheduleProcedure());
 		procedures.put("BASE.SHOW_PROCEDURE", new ShowProcedure());
 		procedures.put("BASE.DELETE_PROCEDURE", new DeleteProcedure());
+		procedures.put("BASE.MEMORY_USAGE", new MemoryUsageProcedure());
+		procedures.put("BASE.DISK_USAGE", new DiskUsageProcedure());
 		functionMap.put("JSONPATH", ScalarFunctionImpl.create(JSONPathFunction.class, "run"));
 		functionMap.put("XPATH", ScalarFunctionImpl.create(XPathFunction.class, "run"));		
 	} 

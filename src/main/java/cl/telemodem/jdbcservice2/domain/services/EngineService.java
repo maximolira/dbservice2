@@ -55,6 +55,12 @@ public class EngineService implements EnginePort {
 	@Value("${get.prop.source}")
 	private String propsource;
 	
+	@Getter
+	@Value("${user.dir}")
+	private String userDir;
+	
+	
+	
 	@Autowired
 	private KieContainer kieContainer;
 	

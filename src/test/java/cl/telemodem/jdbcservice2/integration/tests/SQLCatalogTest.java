@@ -592,4 +592,26 @@ public class SQLCatalogTest extends BaseSQLTest {
         this.executeStatement(new String[] {sqlu6},"admin","admin");
     }
     
+    @Test
+    @Tag("basic-tests")
+    @DisplayName("Validación de SP MEMORY_USAGE")
+    void validateSQL031() throws Exception {
+        String sql = "EXECUTE BASE.MEMORY_USAGE()";
+        ResultSet result = this.executeStatement(new String[] {sql},"admin","admin");
+        Assertions.assertTrue(result.next());
+        String value = result.getString("FREE_MEMORY_MB");
+        Assertions.assertNotNull(value);
+        Assertions.assertNotEquals("", value);
+    }
+    @Test
+    @Tag("basic-tests")
+    @DisplayName("Validación de SP DISK_USAGE")
+    void validateSQL032() throws Exception {
+        String sql = "EXECUTE BASE.DISK_USAGE()";
+        ResultSet result = this.executeStatement(new String[] {sql},"admin","admin");
+        Assertions.assertTrue(result.next());
+        String value = result.getString("FREE_DISK_GB");
+        Assertions.assertNotNull(value);
+        Assertions.assertNotEquals("", value);
+    }
 }

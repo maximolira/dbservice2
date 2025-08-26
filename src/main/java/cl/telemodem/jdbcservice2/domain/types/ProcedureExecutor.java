@@ -26,8 +26,8 @@ public abstract class ProcedureExecutor {
 	
 	public Boolean hasPrivileges(String privilege,String schema) {
 		ApplicationContext appCtx = ApplicationContextUtils.getApplicationContext();
-		var service =  appCtx.getBean("profileService", ProfileService.class);
 		var cservice =  appCtx.getBean("engineService", EngineService.class);
+		var service =  appCtx.getBean("profileService", ProfileService.class);
 		return service.isAbleTo(privilege, schema,cservice.getOwner().get());
 	}
 	
