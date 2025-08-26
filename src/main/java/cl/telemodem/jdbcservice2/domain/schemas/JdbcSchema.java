@@ -9,8 +9,7 @@ import org.apache.calcite.schema.Table;
 import org.apache.calcite.schema.impl.AbstractSchema;
 import com.google.common.collect.ArrayListMultimap;
 import com.google.common.collect.Multimap;
-
-import cl.telemodem.jdbcservice2.infraestructure.output.procedures.CustomProcedure;
+import cl.telemodem.jdbcservice2.domain.types.ProcedureExecutor;
 import lombok.Getter;
 import lombok.Setter;
 
@@ -46,7 +45,7 @@ public class JdbcSchema  extends AbstractSchema {
 	
 	@Getter
 	@Setter
-	protected Map<String,CustomProcedure> procedures = new HashMap<>();
+	protected Map<String,ProcedureExecutor> procedures = new HashMap<>();
 	
 	@Override
     protected Multimap<String, Function> getFunctionMultimap() {   

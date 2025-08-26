@@ -2,7 +2,6 @@ package cl.telemodem.jdbcservice2.domain.services;
 
 import java.util.Map;
 import org.apache.calcite.schema.Function;
-import org.apache.calcite.schema.impl.ScalarFunctionImpl;
 import org.apache.calcite.sql.type.SqlTypeName;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -21,31 +20,34 @@ public class ProceduresService {
 	@Autowired
 	private EngineService engine;
 
-	public void createProcedure(String creator, String procName ,String procedureBody, Long offset ) throws Exception {
-		this.createReplaceProcedure(engine.getAllSchemas(),creator, procName, procedureBody,offset);
+	public void createProcedure(String creator, String procName ,String procedureBody, Map<String,String> params ,Long offset ) throws Exception {
+		this.createReplaceProcedure(engine.getAllSchemas(),creator, procName, procedureBody,params,offset);
 	}
 
-	private void createReplaceProcedure(Map<String, JdbcSchema> schemas,String owner,String name,String body, Long offset) throws NoSuchMethodException, SecurityException {
+	private void createReplaceProcedure(Map<String, JdbcSchema> schemas,String owner,String name,String body, Map<String,String> params , Long offset) throws NoSuchMethodException, SecurityException {
 		var schema = schemas.get(owner.trim().toUpperCase());
-		if(schema.getLastReadOffset()	< offset) {			
+		if(schema.getLastReadOffset()	< offset) {
+			//var functionMap = schema.getFunctionMap();
+			
 			CustomProcedure procedureInstance = new CustomProcedure();
 			procedureInstance.setOwner(owner);
 			procedureInstance.setName(name);
 			procedureInstance.setBody(body);
-			
-			schema.getProcedures().put(owner.trim().toUpperCase()+"."+name.trim().toUpperCase(), procedureInstance);
+			procedureInstance.setTypes(params);
 			CustomProcedureWrapper.setInstance(owner.trim().toUpperCase()+"."+name.trim().toUpperCase(),procedureInstance);
+			schema.getProcedures().put(owner.trim().toUpperCase()+"."+name.trim().toUpperCase(), procedureInstance);
+	        //functionMap.put(name.trim().toUpperCase(), ScalarFunctionImpl.create(CustomProcedureWrapper.class, "run"));
+			//schema.setFunctionMap(functionMap);
 			schema.setLastReadOffset(offset);
 			schemas.put(owner.trim().toUpperCase(), schema);
 		}
-	}
-	public String getProcedure(Map<String, JdbcSchema> map, String owner, String procedureName) {
+	}	public String getProcedure(Map<String, JdbcSchema> map, String owner, String procedureName) {
 		JdbcSchema schema = map.get(owner.toUpperCase().trim());
 	    if (schema == null) {
 	    	throw new IllegalArgumentException("Schema not found: " + owner);
 	    }
 	    if (schema.getProcedures().containsKey(owner.toUpperCase().trim()+"."+procedureName.toUpperCase().trim())) {
-	    	CustomProcedure sp = schema.getProcedures().get(owner.toUpperCase().trim()+"."+procedureName.toUpperCase().trim());
+	    	CustomProcedure sp = (CustomProcedure) schema.getProcedures().get(owner.toUpperCase().trim()+"."+procedureName.toUpperCase().trim());
 	    	var sqlStatements = engine.parseSQLStatements(sp.getBody());
 	    	StringBuilder body = new StringBuilder();
 	    	for (int i = 0; i < sqlStatements.length; i++) {

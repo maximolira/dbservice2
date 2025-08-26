@@ -38,4 +38,5 @@ public class ProviderStatementDTO {
 	private String creator;
 	private String procName;
 	private String procBody;
+	private Map<String, String> parameters;
 }
