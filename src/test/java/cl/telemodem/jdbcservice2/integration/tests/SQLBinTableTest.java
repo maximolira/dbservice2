@@ -136,7 +136,7 @@ public class SQLBinTableTest extends BaseSQLTest {
         ResultSet result2 = this.executeStatement(new String[] {sql2},"admin","admin");
         Assertions.assertTrue(result2.next(), "La tabla no debería estar vacía.");
         
-        String sql7 = "SELECT BASE.COMPACT('TESTUSER','TESTTABLE');";
+        String sql7 = "CALL BASE.COMPACT('TESTUSER','TESTTABLE');";
         this.executeStatement(new String[] {sql7},"admin","admin");
         
         String sql3 = "drop table testuser.testtable";

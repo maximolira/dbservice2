@@ -2,42 +2,43 @@ package cl.telemodem.jdbcservice2.domain.procedures.sp;
 
 import java.io.IOException;
 import java.io.InputStream;
-import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Properties;
 import org.apache.calcite.sql.type.SqlTypeName;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import cl.telemodem.jdbcservice2.domain.core.QueryResultIterator;
+import cl.telemodem.jdbcservice2.domain.model.QueryContextDTO;
 import cl.telemodem.jdbcservice2.domain.types.ProcedureExecutor;
+
+
 public class GetPropProcedure extends ProcedureExecutor {
     
-    private static final Logger log = LoggerFactory.getLogger(GetPropProcedure.class);
-
-    public Object run(String propname) {
-    	Properties properties = new Properties();
-        try (InputStream internalStream = getClass().getClassLoader().getResourceAsStream("application.properties")) {
-            if (internalStream == null) {
-                throw new IOException("application.properties not found inside JAR");
-            }
-            properties.load(internalStream);
-            log.info("Loaded properties from internal JAR.");
-            return properties.getProperty(propname, ""); // Retornar el valor o vacío si no existe
-        } catch (IOException e) {
-            log.error("Error loading internal properties: {}", e.getMessage());
-            return ""; // Manejo de error, puedes lanzar excepción si prefieres
-        }
-    }
-
 	@Override
 	public String getComments() {
 		return "obtiene una propiedad desde archivo de properties";
 	}
 
 	@Override
-	public Map<String, SqlTypeName> getTypes() {
+	public LinkedHashMap<String, SqlTypeName> getTypes() {
 		//obtener los typos de los parametros de entrada en formato compatible con calcite
-		Map<String, SqlTypeName> map = new HashMap<>();
+		LinkedHashMap<String, SqlTypeName> map = new LinkedHashMap<>();
 		map.put("PROPNAME", SqlTypeName.VARCHAR);
 		return map;
+	}
+
+	@Override
+	public QueryResultIterator run(QueryContextDTO contextq, Map<String, Object> params) {
+		Properties properties = new Properties();
+        try (InputStream internalStream = getClass().getClassLoader().getResourceAsStream("application.properties")) {
+            if (internalStream == null) {
+                throw new IOException("application.properties not found inside JAR");
+            }
+            properties.load(internalStream);
+            String propvalue = properties.getProperty(params.get("PROPNAME").toString(), ""); // Retornar el valor o vacío si no existe
+            return new QueryResultIterator(this.generateResultSet(List.of(Map.of("PROPNAME",propvalue))));
+        } catch (Exception e) {
+        	throw new RuntimeException(e);
+        }
 	}
 }

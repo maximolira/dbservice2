@@ -3,10 +3,15 @@ package cl.telemodem.jdbcservice2.domain.services;
 import java.util.Map;
 import org.apache.calcite.schema.Function;
 import org.apache.calcite.schema.impl.ScalarFunctionImpl;
+import org.apache.calcite.sql.type.SqlTypeName;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import com.google.common.collect.Multimap;
+
+import cl.telemodem.jdbcservice2.domain.core.GenericConverter;
+import cl.telemodem.jdbcservice2.domain.core.QueryResultIterator;
 import cl.telemodem.jdbcservice2.domain.schemas.JdbcSchema;
+import cl.telemodem.jdbcservice2.domain.types.ProcedureExecutor;
 import cl.telemodem.jdbcservice2.infraestructure.output.procedures.CustomProcedure;
 import cl.telemodem.jdbcservice2.infraestructure.output.procedures.CustomProcedureWrapper;
 
@@ -22,8 +27,7 @@ public class ProceduresService {
 
 	private void createReplaceProcedure(Map<String, JdbcSchema> schemas,String owner,String name,String body, Long offset) throws NoSuchMethodException, SecurityException {
 		var schema = schemas.get(owner.trim().toUpperCase());
-		if(schema.getLastReadOffset()	< offset) {
-			var functionMap = schema.getFunctionMap();
+		if(schema.getLastReadOffset()	< offset) {			
 			CustomProcedure procedureInstance = new CustomProcedure();
 			procedureInstance.setOwner(owner);
 			procedureInstance.setName(name);
@@ -31,8 +35,6 @@ public class ProceduresService {
 			
 			schema.getProcedures().put(owner.trim().toUpperCase()+"."+name.trim().toUpperCase(), procedureInstance);
 			CustomProcedureWrapper.setInstance(owner.trim().toUpperCase()+"."+name.trim().toUpperCase(),procedureInstance);
-	        functionMap.put(name.trim().toUpperCase(), ScalarFunctionImpl.create(CustomProcedureWrapper.class, "run"));
-			schema.setFunctionMap(functionMap);
 			schema.setLastReadOffset(offset);
 			schemas.put(owner.trim().toUpperCase(), schema);
 		}
@@ -59,19 +61,51 @@ public class ProceduresService {
 	}
 	
 	
-	public Integer dropProcedure(String schemaName, String procedureName) {
+	public void dropProcedure(String schemaName, String procedureName) {
 		JdbcSchema schema = engine.getAllSchemas().get(schemaName);
 		if (schema == null) {
 		    	throw new IllegalArgumentException("Schema not found: " + schemaName);
 		}
 		Multimap<String, Function> functionMap = schema.getFunctionMap();
-		if (functionMap.containsKey(procedureName)) {
-		        functionMap.removeAll(procedureName);
-		        return 1; // Indicar éxito en la eliminación
-		}
+		functionMap.removeAll(procedureName);
 		schema.getProcedures().remove(schemaName.trim().toUpperCase()+"."+procedureName.trim().toUpperCase());
 		CustomProcedureWrapper.removeInstance(schemaName.trim().toUpperCase()+"."+procedureName.trim().toUpperCase());
-		return 0; 
+	}
+	
+	public QueryResultIterator execute(String schemaName, String procname, Map<String,String> params) {
+	    JdbcSchema schema = engine.getAllSchemas().get(schemaName.toUpperCase().trim());
+	    var prockey = schemaName.toUpperCase().trim() + "." + procname.trim().toUpperCase();
+	    ProcedureExecutor customproc = schema.getProcedures().get(prockey);
+	    var mapsOriginal = customproc.getTypes(); // {TableName=VARCHAR, Count=INTEGER}
+	    var soportados = engine.supportedDataTypes();
+	    Map<String,Object> finalParams = new java.util.HashMap<>();
+	    int i = 1;
+	    for (Map.Entry<String,SqlTypeName> entry : mapsOriginal.entrySet()) {
+	    	String paramName = entry.getKey();      // nombre formal del parámetro: TableName
+	        String expectedType = entry.getValue().toString(); // tipo esperado: VARCHAR
+
+	        // buscar valor genérico "parametroN"
+	        String keyGenerico = "parametro" + i;
+	        if (!params.containsKey(keyGenerico)) {
+	            throw new IllegalArgumentException("Missing parameter in position " + i + " (" + paramName + ")");
+	        }
+	        String rawValue = params.get(keyGenerico);
+	        var tipo = soportados.stream()
+	                .filter(t -> t.get("name").toString().equalsIgnoreCase(expectedType))
+	                .findFirst()
+	                .orElseThrow(() -> new IllegalArgumentException("Unsupported type: " + expectedType));
+	        GenericConverter converter = (GenericConverter) tipo.get("converter");
+
+	        try {
+	            Object converted = converter.apply(rawValue);
+	            finalParams.put(paramName, converted);
+	        } catch (Exception e) {
+	            throw new IllegalArgumentException("Invalid value for parameter " + paramName + " expected " + expectedType + " got: " + rawValue, e);
+	        }
+	        i++;
+	    }
+	    CustomProcedureWrapper.setInstance(prockey, customproc);
+		return CustomProcedureWrapper.run(prockey,finalParams);	
 	    
 	}
 }

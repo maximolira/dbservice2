@@ -80,10 +80,10 @@ public class SQLCatalogTest extends BaseSQLTest {
     @Tag("basic-tests")
     @DisplayName("Validación de SP GET_ENV")
     void validateSQL006() throws Exception {
-        String sql = "SELECT BASE.GET_ENV('JAVA_HOME')";
+        String sql = "EXECUTE BASE.GET_ENV('JAVA_HOME')";
         ResultSet result = this.executeStatement(new String[] {sql},"admin","admin");
         Assertions.assertTrue(result.next());
-        String value = result.getString("EXPR$0");
+        String value = result.getString("ENVNAME");
         Assertions.assertNotNull(value);
         Assertions.assertNotEquals("", value);
     }
@@ -255,10 +255,10 @@ public class SQLCatalogTest extends BaseSQLTest {
     @Tag("basic-tests")
     @DisplayName("Validación de SP GET_PROP")
     void validateSQL018() throws Exception {
-        String sql = "SELECT BASE.GET_PROP('logging.level.root')";
+        String sql = "EXECUTE BASE.GET_PROP('logging.level.root')";
         ResultSet result = this.executeStatement(new String[] {sql},"admin","admin");
         Assertions.assertTrue(result.next());
-        String value = result.getString("EXPR$0");
+        String value = result.getString("PROPNAME");
         Assertions.assertNotNull(value);
         Assertions.assertNotEquals("", value);
     }
@@ -291,10 +291,10 @@ public class SQLCatalogTest extends BaseSQLTest {
         Assertions.assertTrue(result.next());
         String procedureName = result.getString("PROCEDURE_NAME");
         Assertions.assertNotNull(procedureName);
-        String sql3 = "SELECT testuser.PRUEBA()";
+        String sql3 = "EXECUTE testuser.PRUEBA()";
         ResultSet result1 = this.executeStatement(new String[] {sql3},"admin","admin");
         Assertions.assertTrue(result1.next());
-        String value = result1.getString("EXPR$0");
+        String value = result1.getString("COLUMN_NAME");
         Assertions.assertNotNull(value);
         String sqlu6 = "drop user testuser";
         this.executeStatement(new String[] {sqlu6},"admin","admin");
@@ -320,10 +320,10 @@ public class SQLCatalogTest extends BaseSQLTest {
         String procedureName = result.getString("PROCEDURE_NAME");
         Assertions.assertNotNull(procedureName);        
         
-        String sql3 = "SELECT BASE.SHOW_PROCEDURE('testuser','PRUEBA')";
+        String sql3 = "EXECUTE BASE.SHOW_PROCEDURE('testuser','PRUEBA')";
         ResultSet result1 = this.executeStatement(new String[] {sql3},"admin","admin");
         Assertions.assertTrue(result1.next());
-        String procedurebody = result1.getString("EXPR$0");
+        String procedurebody = result1.getString("DESCRIBE");
         Assertions.assertNotNull(procedurebody);
         
         String sqlu6 = "drop user testuser";
@@ -353,13 +353,13 @@ public class SQLCatalogTest extends BaseSQLTest {
         String procedureName = result.getString("PROCEDURE_NAME");
         Assertions.assertNotNull(procedureName);        
         
-        String sql3 = "SELECT BASE.SHOW_PROCEDURE('testuser','PRUEBA')";
+        String sql3 = "EXECUTE BASE.SHOW_PROCEDURE('testuser','PRUEBA')";
         ResultSet result1 = this.executeStatement(new String[] {sql3},"admin","admin");
         Assertions.assertTrue(result1.next());
-        String procedurebody = result1.getString("EXPR$0");
+        String procedurebody = result1.getString("DESCRIBE");
         Assertions.assertNotNull(procedurebody);
         
-        String sqlu6 = "SELECT BASE.DELETE_PROCEDURE('testuser','PRUEBA')";
+        String sqlu6 = "CALL BASE.DELETE_PROCEDURE('testuser','PRUEBA')";
         this.executeStatement(new String[] {sqlu6},"admin","admin");
         
         String sqlu7 = "drop user testuser";
@@ -567,4 +567,29 @@ public class SQLCatalogTest extends BaseSQLTest {
         this.executeStatement(new String[] {"DROP USER testuser"}, "admin", "admin");
     }
 
+    
+    @Test
+    @Tag("collection-tests")
+    @DisplayName("Se prueba CREATE PROCEDURE con parametros y su ejecucion.")
+    void validateSQL030() throws Exception {
+    	String sql0 = "CREATE USER testuser IDENTIFIED BY 'testing'";
+    	String sql01 = "GRANT EXECUTE ON TESTUSER TO ADMIN";
+    	String sql02 = "GRANT CREATE_PROCEDURE ON TESTUSER TO ADMIN";
+    	this.executeStatement(new String[] {sql0,sql01,sql02},"admin","admin");
+    	String sql1 = "CREATE PROCEDURE testuser.PRUEBA(tablename VARCHAR) AS BEGIN select * from BASE.COLUMNS where TABLE_NAME = @tablename; END";
+    	this.executeStatement(new String[] {sql1},"admin","admin");
+    	String sql2 = "select * from BASE.PROCEDURES where PROCEDURE_NAME = 'PRUEBA'";
+        ResultSet result = this.executeStatement(new String[] {sql2},"admin","admin");
+        Assertions.assertTrue(result.next());
+        String procedureName = result.getString("PROCEDURE_NAME");
+        Assertions.assertNotNull(procedureName);
+        String sql3 = "EXECUTE testuser.PRUEBA('TABLES')";
+        ResultSet result1 = this.executeStatement(new String[] {sql3},"admin","admin");
+        Assertions.assertTrue(result1.next());
+        String value = result1.getString("TABLE_NAME");
+        Assertions.assertNotNull(value);
+        String sqlu6 = "drop user testuser";
+        this.executeStatement(new String[] {sqlu6},"admin","admin");
+    }
+    
 }

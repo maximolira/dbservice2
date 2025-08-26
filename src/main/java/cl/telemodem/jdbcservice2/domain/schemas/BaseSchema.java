@@ -31,16 +31,15 @@ public class BaseSchema extends JdbcSchema {
 		tableMap.put("DATATYPES", new DatatypesTable());
 		tableMap.put("PRIVILEGES", new PrivilegesTable());
 		tableMap.put("SCHEDULED", new ScheduledTable());
-		functionMap.put("GET_ENV", ScalarFunctionImpl.create(GetEnvProcedure.class, "run"));
-		functionMap.put("GET_PROP", ScalarFunctionImpl.create(GetPropProcedure.class, "run"));
+		procedures.put("BASE.GET_PROP", new GetPropProcedure());
+		procedures.put("BASE.GET_ENV", new GetEnvProcedure());
+		procedures.put("BASE.COMPACT", new CompactProcedure());
+		procedures.put("BASE.SCHEDULE", new ScheduleProcedure());
+		procedures.put("BASE.UNSCHEDULE", new UnscheduleProcedure());
+		procedures.put("BASE.SHOW_PROCEDURE", new ShowProcedure());
+		procedures.put("BASE.DELETE_PROCEDURE", new DeleteProcedure());
 		functionMap.put("JSONPATH", ScalarFunctionImpl.create(JSONPathFunction.class, "run"));
-		functionMap.put("XPATH", ScalarFunctionImpl.create(XPathFunction.class, "run"));
-		functionMap.put("COMPACT", ScalarFunctionImpl.create(CompactProcedure.class, "run"));
-		functionMap.put("SCHEDULE", ScalarFunctionImpl.create(ScheduleProcedure.class, "run"));
-		functionMap.put("UNSCHEDULE", ScalarFunctionImpl.create(UnscheduleProcedure.class, "run"));
-		functionMap.put("SHOW_PROCEDURE", ScalarFunctionImpl.create(ShowProcedure.class, "run"));
-		functionMap.put("DELETE_PROCEDURE", ScalarFunctionImpl.create(DeleteProcedure.class, "run"));
-		
+		functionMap.put("XPATH", ScalarFunctionImpl.create(XPathFunction.class, "run"));		
 	} 
 	
 	

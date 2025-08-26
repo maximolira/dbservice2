@@ -46,7 +46,7 @@ public class JdbcSchema  extends AbstractSchema {
 	
 	@Getter
 	@Setter
-	private Map<String,CustomProcedure> procedures = new HashMap<>();
+	protected Map<String,CustomProcedure> procedures = new HashMap<>();
 	
 	@Override
     protected Multimap<String, Function> getFunctionMultimap() {   
