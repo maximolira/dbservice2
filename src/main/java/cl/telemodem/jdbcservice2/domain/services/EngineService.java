@@ -59,7 +59,13 @@ public class EngineService implements EnginePort {
 	@Value("${user.dir}")
 	private String userDir;
 	
+	@Getter
+	@Value("${btree.default.order}")
+	private Integer btreeDefaultOrder;
 	
+	@Getter
+	@Value("${cache.lru.active}")
+	private Boolean cacheLruActive;
 	
 	@Autowired
 	private KieContainer kieContainer;

@@ -59,18 +59,23 @@ public class BinDataProvider implements DataProviderOutputPort {
 	}
 
 	@Override
-	public void addAll(List<Map<String, Object>> newRows) {
+	public List<Long> addAll(List<Map<String, Object>> newRows) {
+	    List<Long> offsets = new ArrayList<>(newRows.size());
 	    try (RandomAccessFile raf = new RandomAccessFile(file, "rw")) {
-	        raf.seek(raf.length()); // append
+	        raf.seek(raf.length()); // append al final
+
 	        for (Map<String, Object> row : newRows) {
+	            long offset = raf.getFilePointer(); 
+	            offsets.add(offset);
 	            byte[] data = serializador.serialize(row);
 	            raf.writeByte(1);         // flag válido
-	            raf.writeInt(data.length);
+	            raf.writeInt(data.length); 
 	            raf.write(data);
 	        }
 	    } catch (IOException e) {
 	        throw new RuntimeException("Error writing objects", e);
 	    }
+	    return offsets; // posición de cada registro en el archivo
 	}
 	
 	@Override
@@ -130,6 +135,41 @@ public class BinDataProvider implements DataProviderOutputPort {
 	    if (!file.delete() || !tempFile.renameTo(file)) {
 	        throw new RuntimeException("Error replacing original file during compaction");
 	    }
+	}
+
+	@Override
+	@SuppressWarnings("unchecked")
+	public Map<String, Object> getData(Long offset) {
+	    if (offset == null || !file.exists()) {
+	        return null;
+	    }
+	    try (RandomAccessFile raf = new RandomAccessFile(file, "r")) {
+	        raf.seek(offset); // me posiciono en el inicio del registro
+	        byte flag = raf.readByte();
+	        int size = raf.readInt();
+	        byte[] data = new byte[size];
+	        raf.readFully(data);
+
+	        if (flag == 1) { // válido
+	            return (Map<String, Object>) serializador.deserialize(data, Map.class);
+	        } else {
+	            return null; // registro marcado como inválido
+	        }
+	    } catch (IOException e) {
+	        throw new RuntimeException("Error reading record at offset " + offset, e);
+	    }
+	}
+
+	@Override
+	public Long last() {
+		 if (!file.exists() || file.length() == 0) {
+		        return -1L; // archivo vacío
+		 }
+		 try (RandomAccessFile raf = new RandomAccessFile(file, "r")) {
+		        return raf.length();
+		 } catch (IOException e) {
+		        throw new RuntimeException("Error getting last offset", e);
+		 }
 	}
 
 }

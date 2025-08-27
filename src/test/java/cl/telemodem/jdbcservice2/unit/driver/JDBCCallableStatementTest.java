@@ -51,7 +51,7 @@ class JDBCCallableStatementTest {
                         .thenReturn(mockResultSet);
 
                 var result = stmt.executeQuery("SELECT 1");
-                assertTrue(true);
+                assertNotNull(result);
             }
         }
     }

@@ -2,6 +2,7 @@ package cl.telemodem.jdbcservice2.domain.types;
 
 import java.io.Serializable;
 import java.lang.reflect.Type;
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
@@ -9,10 +10,15 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.function.BiPredicate;
+import java.util.stream.Collectors;
 import cl.telemodem.jdbcservice2.domain.core.StreamingEnumerator;
+import org.apache.calcite.DataContext;
 import org.apache.calcite.config.CalciteConnectionConfig;
 import org.apache.calcite.jdbc.JavaTypeFactoryImpl;
+import org.apache.calcite.linq4j.AbstractEnumerable;
+import org.apache.calcite.linq4j.Enumerable;
 import org.apache.calcite.linq4j.Enumerator;
+import org.apache.calcite.linq4j.Linq4j;
 import org.apache.calcite.linq4j.QueryProvider;
 import org.apache.calcite.linq4j.Queryable;
 import org.apache.calcite.linq4j.tree.Expression;
@@ -25,8 +31,13 @@ import org.apache.calcite.rel.core.TableModify.Operation;
 import org.apache.calcite.rel.logical.LogicalTableModify;
 import org.apache.calcite.rel.type.RelDataType;
 import org.apache.calcite.rel.type.RelDataTypeFactory;
+import org.apache.calcite.rel.type.RelDataTypeField;
 import org.apache.calcite.rel.type.RelProtoDataType;
+import org.apache.calcite.rex.RexCall;
+import org.apache.calcite.rex.RexInputRef;
+import org.apache.calcite.rex.RexLiteral;
 import org.apache.calcite.rex.RexNode;
+import org.apache.calcite.schema.FilterableTable;
 import org.apache.calcite.schema.ModifiableTable;
 import org.apache.calcite.schema.Schema;
 import org.apache.calcite.schema.SchemaPlus;
@@ -43,9 +54,7 @@ import org.checkerframework.checker.nullness.qual.Nullable;
 import org.springframework.context.ApplicationContext;
 import cl.telemodem.jdbcservice2.domain.core.LRUCache;
 import cl.telemodem.jdbcservice2.domain.core.QueryContextConfiguration;
-
 import com.google.common.collect.Multimap;
-
 import cl.telemodem.jdbcservice2.domain.core.CustomTable;
 import cl.telemodem.jdbcservice2.domain.core.GenericConverter;
 import cl.telemodem.jdbcservice2.domain.services.EngineService;
@@ -57,7 +66,8 @@ import lombok.Getter;
 import lombok.Setter;
 import net.sf.jsqlparser.statement.alter.AlterExpression;
 
-public abstract class MutableTable implements ModifiableTable, CustomTable, Serializable {
+public abstract class MutableTable implements ModifiableTable, CustomTable,FilterableTable, Serializable {
+
 
 	private static final long serialVersionUID = 1L;
 
@@ -76,6 +86,7 @@ public abstract class MutableTable implements ModifiableTable, CustomTable, Seri
 	protected String owner1;
 	protected String comments;
 	public abstract List<Map<String, Object>> select(List<String> columns, int offset, int chunkSize, Long snapshotId);
+	public abstract List<Object[]> select(List<String> columns, Long snapshotId, List<Condition> cond);
 	public abstract Map<String, SqlTypeName> getTypes();
 	public abstract void deleteAll();
 	public abstract void attach(DataProviderOutputPort mode);
@@ -89,13 +100,19 @@ public abstract class MutableTable implements ModifiableTable, CustomTable, Seri
 	@Getter
 	protected transient LRUCache<String, List<Map<String, Object>>> cache = new LRUCache<>(1500);
 	
-	public List<Map<String, Object>> handleSelect(List<String> columns, int offset, int chunkSize,Long snapshotId){
+	
+	public List<Map<String, Object>> handleSelect(List<String> columns, int offset, int chunkSize,Long snapshotId ){
+		ApplicationContext appCtx = ApplicationContextUtils.getApplicationContext();
+		var engine =  appCtx.getBean("engineService", EngineService.class);
 		String cacheKey = offset + ":" + chunkSize;
-	    if (cache.containsKey(cacheKey)) {
-	        return cache.get(cacheKey);
-	    }
+		if(engine.getCacheLruActive()) {
+		    if (cache.containsKey(cacheKey)) {
+		        return cache.get(cacheKey);
+		    }	
+		}
 	    var result = this.select(columns,  offset, chunkSize,snapshotId);
-	    cache.put(cacheKey, result);
+	    if(engine.getCacheLruActive())
+	    	cache.put(cacheKey, result);
         return result;
 	}
 	
@@ -131,10 +148,11 @@ public abstract class MutableTable implements ModifiableTable, CustomTable, Seri
 		this.comments = comments;
 	}
 	
-	protected Enumerator<Object[]> getStreamingEnumerator(List<String> columns, int chunkSize, Long snapshotId) {
+	protected Enumerator<Object[]> getStreamingEnumerator(List<String> columns,  Long snapshotId, List<Condition> cond) {
 		ApplicationContext appCtx = ApplicationContextUtils.getApplicationContext();
 		var cservice =  appCtx.getBean("engineService", EngineService.class);
 		var service =  appCtx.getBean("profileService", ProfileService.class);
+		Integer chunkSize = cservice.getChunkSize();
 		if(
 				service.isAbleTo("SELECT", owner1.trim().toUpperCase()+"."+tablename.trim().toUpperCase(), cservice.getOwner().get() ) ||
 				service.isAbleTo("SELECT", owner1.trim().toUpperCase(),cservice.getOwner().get())
@@ -201,10 +219,75 @@ public abstract class MutableTable implements ModifiableTable, CustomTable, Seri
 
 	    return allRows;
 	}
-    @Override
+    
+	@Override
+	public Enumerable<@Nullable Object[]> scan(DataContext root, List<RexNode> filters){
+		Long snapshotId = QueryContextConfiguration.getQuery().getSnapshotId();
+		RelDataType rowType = this.getRowType(new JavaTypeFactoryImpl());
+		List<String> columns = rowType.getFieldList()
+                .stream()
+                .map(RelDataTypeField::getName)
+                .collect(Collectors.toList());
+		List<Condition> indexesToApply = new ArrayList<>();
+		for (RexNode rex : filters) {
+		    if (rex instanceof RexCall) {
+		        RexCall call = (RexCall) rex;
+		        String nameOp = null;
+	        	String colName = null;
+	        	Object value = null;
+		        for (RexNode operand : call.getOperands()) {
+		        	if (operand instanceof RexInputRef) {
+		                int index = ((RexInputRef) operand).getIndex();
+		                nameOp = call.getOperator().getName();
+		                colName = rowType.getFieldList().get(index).getName();
+		            }
+		            if (operand instanceof RexLiteral) {
+		            	 RexLiteral literal = (RexLiteral) call.getOperands().get(1);
+		            	 RelDataTypeField field = rowType.getField(colName, false, false);
+		            	 SqlTypeName colType = field.getType().getSqlTypeName();
+		            	 value = this.convertLiteral(literal, colType);
+		            }
+		            if(colName != null && nameOp != null & value != null) {
+		            	if(this.hasValidIndex(colName))
+		            		indexesToApply.add(new Condition(colName, Condition.Operator.valueOfSymbol(nameOp), value));	
+		            }
+		        }
+		        
+		    }
+		}
+		if(!indexesToApply.isEmpty()) {
+			var list1 = this.select(columns, snapshotId, indexesToApply);
+			return Linq4j.asEnumerable(list1);	
+		} else {
+			Enumerator<Object[]> streamingEnumerator = getStreamingEnumerator(columns,snapshotId,null);
+			return new AbstractEnumerable<Object[]>() {
+		        @Override
+		        public Enumerator<Object[]> enumerator() {
+		            return streamingEnumerator;
+		        }
+		    };
+		}
+	}
+	
+	protected abstract boolean hasValidIndex(String colName);
+	private Object convertLiteral(RexLiteral literal, SqlTypeName sqlType) {
+	    Object value = literal.getValue();
+	    if (value instanceof org.apache.calcite.util.NlsString) {
+	        return ((org.apache.calcite.util.NlsString) value).getValue();
+	    } else if (value instanceof java.math.BigDecimal) {
+	        BigDecimal bd = (BigDecimal) value;
+	        switch (sqlType) {
+	            case INTEGER: return bd.intValueExact();
+	            case DECIMAL: return bd.doubleValue();
+	            default: return bd;
+	        }
+	    } else {
+	        return value; // Boolean, null, etc.
+	    }
+	}
+	
+	@Override
 	public <T> Queryable<T> asQueryable(QueryProvider queryProvider, SchemaPlus schema, String tableName) {
-    	ApplicationContext appCtx = ApplicationContextUtils.getApplicationContext();
-    	var engine =  appCtx.getBean("engineService", EngineService.class);
     	long snapshotId = QueryContextConfiguration.getQuery().getSnapshotId();
     	Table table = schema.getTable(tableName);
         List<String> columns = new ArrayList<>();
@@ -214,7 +297,7 @@ public abstract class MutableTable implements ModifiableTable, CustomTable, Seri
                 columns.add(field.getName())
             );
         }
-    	Enumerator<Object[]> streamingEnumerator = getStreamingEnumerator(columns,engine.getChunkSize(),snapshotId);
+    	Enumerator<Object[]> streamingEnumerator = getStreamingEnumerator(columns,snapshotId,null);
     	return new AbstractTableQueryable<T>(queryProvider, schema, this,
 		        tableName) {
 		      @SuppressWarnings("unchecked")

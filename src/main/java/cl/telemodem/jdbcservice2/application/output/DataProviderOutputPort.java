@@ -4,8 +4,10 @@ import java.util.List;
 import java.util.Map;
 
 public interface DataProviderOutputPort {
+	public Map<String, Object> getData(Long offset);
 	public List<Map<String, Object>> getData(int offset, int chunkSize);
-	public void addAll(List<Map<String, Object>> newRows);
+	public List<Long> addAll(List<Map<String, Object>> newRows);
+	public Long last();
 	public void update(Map<String, Object> row, int offset);
 	public void close();
 	public void compact();

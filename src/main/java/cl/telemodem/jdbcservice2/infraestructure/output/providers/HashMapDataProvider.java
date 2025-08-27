@@ -20,8 +20,14 @@ public class HashMapDataProvider implements DataProviderOutputPort {
 	}
 	
 	@Override
-	public void addAll(List<Map<String, Object>> newRows) {
-		data.addAll(newRows);
+	public List<Long> addAll(List<Map<String, Object>> newRows) {
+		List<Long> offsets = new ArrayList<>(newRows.size());
+	    int startIndex = data.size();
+	    data.addAll(newRows);
+	    for (int i = 0; i < newRows.size(); i++) {
+	        offsets.add(Long.valueOf(startIndex + i));
+	    }
+	    return offsets;
 	}
 	
 	@Override
@@ -42,5 +48,18 @@ public class HashMapDataProvider implements DataProviderOutputPort {
 	public void compact() {
 		//No se necesita una implementacion aqui
 		
+	}
+
+	@Override
+	public Map<String, Object> getData(Long offset) {
+		return data.get(offset.intValue());
+	}
+
+	@Override
+	public Long last() {
+		if (data.isEmpty()) {
+	        return -1L; 
+	    }
+	    return (long) (data.size() - 1);
 	}
 }

@@ -24,9 +24,8 @@ public class QueryService {
             QueryResultIterator iter = new QueryResultIterator(rs);
             query.setResultIterator(iter);
             query.setHasResultSet(true);
-        }
-    	
-    	
+        }	
     }
     
-   }
+   
+}

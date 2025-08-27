@@ -8,6 +8,7 @@ import java.util.Date;
 import java.util.List;
 import java.util.Map;
 import java.util.HashMap;
+import java.util.Iterator;
 import java.util.Set;
 import org.apache.calcite.sql.type.SqlTypeName;
 import org.springframework.context.ApplicationContext;
@@ -16,44 +17,91 @@ import cl.telemodem.jdbcservice2.infraestructure.confs.ApplicationContextUtils;
 import net.sf.jsqlparser.statement.alter.AlterExpression;
 import net.sf.jsqlparser.statement.alter.AlterExpression.ColumnDataType;
 import cl.telemodem.jdbcservice2.domain.core.Condition;
+import cl.telemodem.jdbcservice2.domain.index.bplustree.BPlusTree;
 import cl.telemodem.jdbcservice2.domain.services.EngineService;
 import cl.telemodem.jdbcservice2.application.output.DataProviderOutputPort;
 
 public class SaveableMutableTable extends MutableTable {
 
 	private static final long serialVersionUID = 1L;
-	private transient DataProviderOutputPort provider;;
+	private List<String> indexesList = new ArrayList<>(); 
+	private transient DataProviderOutputPort provider;
+	private transient BPlusTree<String, List<Map<String,Object>>> index;
+	
+	public SaveableMutableTable() {
+		ApplicationContext appCtx = ApplicationContextUtils.getApplicationContext();
+		var cservice =  appCtx.getBean("engineService", EngineService.class);
+		Integer order = cservice.getBtreeDefaultOrder();
+		this.index = new BPlusTree<>(order); // orden 4
+		//index de prueba
+		this.indexesList.add("AGE");
+	}
 	
 	@Override
 	public void attach(DataProviderOutputPort provider) {
 		this.provider = provider;
 	}
 	
+	public List<Object[]> select(List<String> columns, Long snapshot, List<Condition> cond) {
+	    ApplicationContext appCtx = ApplicationContextUtils.getApplicationContext();
+	    var engine = appCtx.getBean("engineService", EngineService.class);
+	    List<Map<String, Object>> visibleRows = new ArrayList<>();
+	    Condition indexCondition = null;
+	    for (Condition c : cond) {
+	        if (indexesList.contains(c.getColumn())) {
+	            indexCondition = c;
+	            break;
+	        }
+	    }
+	    List<Map<String, Object>> rowPointers = index.search(indexCondition.getValue().toString());
+	    for (Map<String, Object> map : rowPointers) {
+	        Integer chunkNumber = (int) map.get("chunk_number");
+	        Integer offsetInChunk = (int) map.get("offset_in_chunk");
+	        Integer realOffset = chunkNumber * engine.getChunkSize() + offsetInChunk;
+
+	        var row = provider.getData(realOffset.longValue());
+	        validateMVCCRow(columns, snapshot, visibleRows, row);
+	    }
+	    List<Object[]> result = new ArrayList<>();
+	    for (Map<String, Object> row : visibleRows) {
+	        Object[] values = new Object[columns.size()];
+	        for (int i = 0; i < columns.size(); i++) {
+	            values[i] = row.get(columns.get(i)); 
+	        }
+	        result.add(values);
+	    }
+
+	    return result;
+	}
+
+
 	@Override
 	public List<Map<String, Object>> select(List<String> columns, int offset, int chunkSize, Long snapshotId) {
-	        long snapshot = (snapshotId != null) ? snapshotId : System.currentTimeMillis();
-	        List<Map<String, Object>> visibleRows = new ArrayList<>();
-	        for (Map<String, Object> row : provider.getData(offset, chunkSize)) {
-	            if (row == null) continue;
-	            long validFrom = (long) row.getOrDefault("mvcc_valid_from", 0L);
-	            long validTo   = (long) row.getOrDefault("mvcc_valid_to", Long.MAX_VALUE);
-	            if (validFrom <= snapshot && snapshot < validTo) {
-	                if (columns != null && !columns.isEmpty()) {
-	                    Map<String, Object> projected = new HashMap<>();
-	                    for (String col : columns) {
-	                        if (row.containsKey(col)) {
-	                            projected.put(col, row.get(col));
-	                        }
-	                    }
-	                    visibleRows.add(projected);
-	                } else {
-	                    visibleRows.add(row);
-	                }
-	            }
-	        }
-	        int fromIndex = Math.min(offset, visibleRows.size());
-	        int toIndex   = Math.min(offset + chunkSize, visibleRows.size());
-	        return new ArrayList<>(visibleRows.subList(fromIndex, toIndex));
+        List<Map<String, Object>> visibleRows = new ArrayList<>();
+        for (Map<String, Object> row : provider.getData(offset, chunkSize)) {
+        	if (row == null) continue;
+		    	validateMVCCRow(columns, snapshotId, visibleRows, row);
+		}
+	    return visibleRows;
+	}
+
+	private void validateMVCCRow(List<String> columns, long snapshot, List<Map<String, Object>> visibleRows,
+			Map<String, Object> row) {
+		long validFrom = (long) row.getOrDefault("mvcc_valid_from", 0L);
+		long validTo   = (long) row.getOrDefault("mvcc_valid_to", Long.MAX_VALUE);
+		if (validFrom <= snapshot && snapshot < validTo) {
+		    if (columns != null && !columns.isEmpty()) {
+		        Map<String, Object> projected = new HashMap<>();
+		        for (String col : columns) {
+		            if (row.containsKey(col)) {
+		                projected.put(col, row.get(col));
+		            }
+		        }
+		        visibleRows.add(projected);
+		    } else {
+		        visibleRows.add(row);
+		    }
+		}
 	}
 
 	@Override
@@ -96,7 +144,35 @@ public class SaveableMutableTable extends MutableTable {
 	        	transformedRow.put("mvcc_row_id", rowId );
 	            transformedRows.add(transformedRow);
 	     }
-	     provider.addAll(transformedRows);
+	     List<Long> offsets = provider.addAll(transformedRows);
+	     updateIndexes(offsets, transformedRows);
+	     
+	}
+	
+	private void updateIndexes(List<Long> offsets,List<Map<String, Object>> transformedRows) {
+		ApplicationContext appCtx = ApplicationContextUtils.getApplicationContext();
+		var cservice =  appCtx.getBean("engineService", EngineService.class); 
+		Integer chunkSize = cservice.getChunkSize();
+		for (int i = 0; i < transformedRows.size(); i++) {
+	         String rowId = (String) transformedRows.get(i).get("mvcc_row_id");
+	         long globalOffset = offsets.get(i);
+	         int chunkNumber = (int) (globalOffset / chunkSize);
+	         int offsetInChunk = (int) (globalOffset % chunkSize);
+	         Map<String,Object> rowPointer = Map.of("mvcc_row_id",rowId,"chunk_number",chunkNumber,"offset_in_chunk",offsetInChunk);
+	         for (Iterator<String> iterator = indexesList.iterator(); iterator.hasNext();) {
+				String fieldIndexed = iterator.next();
+				Object indexField = transformedRows.get(i).get(fieldIndexed);
+				List<Map<String,Object>> rows = index.search(indexField.toString());
+				if(rows != null){
+					rows.add(rowPointer);
+					index.insert(indexField.toString(), rows);
+				} else {
+					List<Map<String,Object>> newList = new ArrayList<>();
+					newList.add(rowPointer);
+					index.insert(indexField.toString(),  newList);	
+				}
+	         }
+	    }
 	}
 	
 	@Override
@@ -229,6 +305,11 @@ public class SaveableMutableTable extends MutableTable {
 	@Override
 	public void compact() {
 		provider.compact();
+	}
+
+	@Override
+	public boolean hasValidIndex(String colName) {
+		return this.indexesList.contains(colName);
 	}
 
 }
