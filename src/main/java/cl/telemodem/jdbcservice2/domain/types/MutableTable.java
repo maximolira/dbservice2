@@ -99,7 +99,7 @@ public abstract class MutableTable implements ModifiableTable, CustomTable,Filte
 	public abstract void alterRemove(AlterExpression expr);
 	@Getter
 	protected transient LRUCache<String, List<Map<String, Object>>> cache = new LRUCache<>(1500);
-	
+		
 	
 	public List<Map<String, Object>> handleSelect(List<String> columns, int offset, int chunkSize,Long snapshotId ){
 		ApplicationContext appCtx = ApplicationContextUtils.getApplicationContext();

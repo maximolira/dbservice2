@@ -1,5 +1,6 @@
 package cl.telemodem.jdbcservice2.domain.statements;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -7,6 +8,8 @@ import org.apache.calcite.sql.type.SqlTypeName;
 import cl.telemodem.jdbcservice2.domain.core.DroolsGlobal;
 import cl.telemodem.jdbcservice2.domain.core.SerializableProtoRowType;
 import cl.telemodem.jdbcservice2.domain.core.SqlStatementHandler;
+import cl.telemodem.jdbcservice2.domain.index.Index;
+import cl.telemodem.jdbcservice2.domain.index.bplustree.BPlusTree;
 import cl.telemodem.jdbcservice2.domain.model.ProviderStatementDTO;
 import cl.telemodem.jdbcservice2.domain.model.QueryContextDTO;
 import cl.telemodem.jdbcservice2.domain.model.StatementDTO;
@@ -27,10 +30,10 @@ public class CreateTableStatement extends SqlStatementHandler {
 			ProviderStatementDTO returnable = new ProviderStatementDTO();
 			net.sf.jsqlparser.statement.Statement statement = CCJSqlParserUtil.parse(query.getQuery());
 	        returnable.setParsedStatement(statement);
-			CreateTable insert = (CreateTable) statement;
+			CreateTable create = (CreateTable) statement;
 	        Map<String, SqlTypeName> columnSchema = new HashMap<>();
-	        var defs = insert.getColumnDefinitions();
-	        
+	        var defs = create.getColumnDefinitions();
+	        var list = create.getTableOptionsStrings();
 	        if(defs != null) {
 	        	for (ColumnDefinition columnDefinition : defs) {
 	                String datatype = columnDefinition.getColDataType().getDataType();
@@ -42,30 +45,30 @@ public class CreateTableStatement extends SqlStatementHandler {
 	                columnSchema.put(name, datatypeObj);
 	            }	
 	        } 
+	        String tablename = create.getTable().getFullyQualifiedName().split("\\.")[1];
+	        String owner1 = create.getTable().getFullyQualifiedName().split("\\.")[0];
+	        returnable.setTable(tablename);
+	        returnable.setSchema(owner1);
 	        returnable.setColumnSchema(columnSchema);
-	        returnable.getOptions();
+	        returnable.setOptions(list);
 	        return returnable;
 	}
 
 	@Override
 	protected void run(StatementDTO query, ProviderStatementDTO statementDTO) {
-		CreateTable create = (CreateTable) statementDTO.getParsedStatement();
-		String tablename = create.getTable().getFullyQualifiedName().split("\\.")[1];
-        String owner1 = create.getTable().getFullyQualifiedName().split("\\.")[0];
-        var schema = engine.getAllSchemas().get(owner1.toUpperCase());
+        var schema = engine.getAllSchemas().get(statementDTO.getSchema().toUpperCase());
         if(schema.getLastReadOffset()	< query.getOffset()) {        
-	        if(!schema.getTableMap().containsKey(tablename.toUpperCase().trim())) {
-	        	var list = create.getTableOptionsStrings();	
-	        	if(list == null) {
-	        		var table = createDefaultTable(statementDTO, tablename, owner1);
-	        		schema.getTableMap().put(tablename, table);
+	        if(!schema.getTableMap().containsKey(statementDTO.getTable().toUpperCase().trim())) {
+	        	if(statementDTO.getOptions() == null) {
+	        		var table = createDefaultTable(statementDTO, statementDTO.getTable().toUpperCase().trim(), statementDTO.getSchema().toUpperCase());
+	        		schema.getTableMap().put(statementDTO.getTable().toUpperCase().trim(), table);
 	            } else {
-	            	Map<String, String> optionsMap = parseOptionsList(list);
+	            	Map<String, String> optionsMap = parseOptionsList(statementDTO.getOptions());
 	             	String typet = optionsMap.get("TYPE").toUpperCase();
-	             	schema.getTableMap().put(tablename.trim().toUpperCase(), this.createTable(typet, statementDTO,owner1));
+	             	schema.getTableMap().put(statementDTO.getTable().toUpperCase().trim(), this.createTable(typet, statementDTO,statementDTO.getSchema().toUpperCase(),optionsMap));
 	            }
 	        	schema.setLastReadOffset(query.getOffset());
-	        	engine.getAllSchemas().put(owner1.toUpperCase(), schema);
+	        	engine.getAllSchemas().put(statementDTO.getSchema().toUpperCase(), schema);
 	        } else {
 	        	throw new IllegalArgumentException("table already exists!");
 	        }
@@ -83,7 +86,7 @@ public class CreateTableStatement extends SqlStatementHandler {
 		return table;
 	}
 
-	private MutableTable createTable(String type,ProviderStatementDTO statementDTO,String owner1) {
+	private MutableTable createTable(String type,ProviderStatementDTO statementDTO,String owner1, Map<String, String> optionsMap) {
 		CreateTable create = (CreateTable) statementDTO.getParsedStatement();
 		String tablename = create.getTable().getFullyQualifiedName().split("\\.")[1];
 		var table = new SaveableMutableTable();
@@ -96,9 +99,21 @@ public class CreateTableStatement extends SqlStatementHandler {
 		} else if(type.equals("BIN")) {
 			table.attach(new BinDataProvider(tablename));
 		}
+		createIndexes(optionsMap,table);
 		return table;
 	}
 	
+	@SuppressWarnings({ "unchecked", "rawtypes" })
+	private void createIndexes(Map<String, String> optionsMap, SaveableMutableTable table) {
+		if(optionsMap.containsKey("PI")) {
+			String columname = optionsMap.get("PI");
+			var indexAlgo = new BPlusTree<>();
+			indexAlgo.setName("PI");
+			table.getIndexesList().add(Map.entry("PI", columname));
+			table.getBox().put(columname,(Index) indexAlgo );
+		}
+	}
+
 	@Override
 	public Boolean isAbleTo(QueryContextDTO query) throws JSQLParserException {
         net.sf.jsqlparser.statement.Statement ctst = CCJSqlParserUtil.parse(query.getQuery());

@@ -18,7 +18,8 @@ public class QueryService {
 	
     public void resolve(QueryContextDTO query) throws Exception {
     	Statement stmt = engine.getCalciteConnection().createStatement(ResultSet.TYPE_FORWARD_ONLY,ResultSet.CONCUR_READ_ONLY); 
-        stmt.execute(query.getQuery());
+        log.info("resolving::{}", query);
+    	stmt.execute(query.getQuery());
         ResultSet rs = stmt.getResultSet();
         if (rs != null) {
             QueryResultIterator iter = new QueryResultIterator(rs);

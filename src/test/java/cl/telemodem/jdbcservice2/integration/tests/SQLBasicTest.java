@@ -975,4 +975,17 @@ public class SQLBasicTest extends BaseSQLTest {
 				Assertions.assertTrue(true);
 			}
 	    }
+	    
+	    @Test
+	    @Tag("collection-tests")
+	    @DisplayName("Create y Drop Table basico con tabla con Primary Index")
+	    void validateSQL032() throws Exception {
+	        String sql1 = "CREATE TABLE admin.testtable(ID INTEGER,NAME VARCHAR(255),AGE INTEGER) PI=ID type='HASHMAP'";
+	        String sql2 = "select * from admin.testtable";
+	        this.executeStatement(new String[] {sql1},"admin","admin");
+	        ResultSet result = this.executeStatement(new String[] {sql2},"admin","admin");
+	        Assertions.assertFalse(result.next(), "La tabla debería estar vacía.");
+	        String sql3 = "drop table admin.testtable";
+	        this.executeStatement(new String[] {sql3},"admin","admin");
+	    }
 }

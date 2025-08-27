@@ -1,15 +1,25 @@
 package cl.telemodem.jdbcservice2.domain.index.bplustree;
 
-public class BPlusTree<K extends Comparable<K>, V> {
-    private BPlusNode<K, V> root;
-    private int order; // grado máximo (ej: 4 → 3 claves por nodo)
+import org.springframework.context.ApplicationContext;
 
-    public BPlusTree(int order) {
-        this.order = order;
+import cl.telemodem.jdbcservice2.domain.index.Index;
+import cl.telemodem.jdbcservice2.domain.services.EngineService;
+import cl.telemodem.jdbcservice2.infraestructure.confs.ApplicationContextUtils;
+import lombok.Getter;
+
+public class BPlusTree<K extends Comparable<K>, V> implements Index<K, V> {
+    private BPlusNode<K, V> root;
+    private int order; 
+    @Getter
+    private String name;
+    public BPlusTree() {
+    	ApplicationContext appCtx = ApplicationContextUtils.getApplicationContext();
+		var cservice =  appCtx.getBean("engineService", EngineService.class);
+		this.order = cservice.getBtreeDefaultOrder();
         this.root = new BPlusNode<>(true);
     }
 
-    // Buscar un valor por clave
+    @Override
     public V search(K key) {
         BPlusNode<K, V> node = root;
         while (!node.isLeaf) {
@@ -27,7 +37,7 @@ public class BPlusTree<K extends Comparable<K>, V> {
         return null;
     }
 
-    // Insertar clave-valor
+    @Override
     public void insert(K key, V value) {
         BPlusNode<K, V> rootNode = root;
         if (rootNode.keys.size() == order - 1) {
@@ -91,31 +101,9 @@ public class BPlusTree<K extends Comparable<K>, V> {
         }
     }
 
-    // Búsqueda por rango usando enlaces de hojas
-    public java.util.List<V> rangeSearch(K fromKey, K toKey) {
-        java.util.List<V> result = new java.util.ArrayList<>();
-        BPlusNode<K, V> node = root;
-
-        while (!node.isLeaf) {
-            int i = 0;
-            while (i < node.keys.size() && fromKey.compareTo(node.keys.get(i)) >= 0) {
-                i++;
-            }
-            node = node.children.get(i);
-        }
-
-        while (node != null) {
-            for (int i = 0; i < node.keys.size(); i++) {
-                K key = node.keys.get(i);
-                if (key.compareTo(toKey) > 0) {
-                    return result;
-                }
-                if (key.compareTo(fromKey) >= 0) {
-                    result.add(node.values.get(i));
-                }
-            }
-            node = node.next;
-        }
-        return result;
-    }
+	@Override
+	public void setName(String name) {
+		// TODO Auto-generated method stub
+		
+	}
 }
