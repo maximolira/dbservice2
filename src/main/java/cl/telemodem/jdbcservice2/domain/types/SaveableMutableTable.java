@@ -62,8 +62,25 @@ public class SaveableMutableTable extends MutableTable {
 	    	if(found)
 	    		break;
 	    }
-	    log.info("readind table {} result from index {} on column {}",tablename,name,indexCondition.getColumn());
-	    List<Map<String, Object>> rowPointers = box.get(indexCondition.getColumn()).search(indexCondition.getValue().toString());
+	    List<Map<String, Object>> rowPointers = new ArrayList<>();
+	    if(indexCondition.getOperator().equals(Condition.Operator.EQ)) {
+	    	log.info("readind table {} result from index {} as equals on column {}",tablename,name,indexCondition.getColumn());
+		    rowPointers = box.get(indexCondition.getColumn()).search(indexCondition.getValue().toString());	
+	    } else if(
+	    		(indexCondition.getOperator().equals(Condition.Operator.GT)) || 
+	    		(indexCondition.getOperator().equals(Condition.Operator.GTE)) ||
+	    		(indexCondition.getOperator().equals(Condition.Operator.LT)) ||
+	    		(indexCondition.getOperator().equals(Condition.Operator.LTE))
+	    		){
+	    	log.info("readind table {} result from index {} as gte on column {}",tablename,name,indexCondition.getColumn());
+	    	var index = box.get(indexCondition.getColumn());
+		    List<List<Map<String,Object>>> ls = index.searchRange(indexCondition.getValue().toString(), index.getMaxKey());
+		    for (Iterator<List<Map<String, Object>>> iterator = ls.iterator(); iterator.hasNext();) {
+				List<Map<String, Object>> list = iterator.next();
+				rowPointers.addAll(list);
+			}
+	    }
+	    
 	    for (Map<String, Object> map : rowPointers) {
 	        Integer chunkNumber = (int) map.get("chunk_number");
 	        Integer offsetInChunk = (int) map.get("offset_in_chunk");
@@ -71,7 +88,12 @@ public class SaveableMutableTable extends MutableTable {
 	        var row = provider.getData(realOffset.longValue());
 	        validateMVCCRow(columns, snapshot, visibleRows, row);
 	    }
-	    List<Object[]> result = new ArrayList<>();
+	    List<Object[]> result = converToRetunable(columns, visibleRows);
+	    return result;
+	}
+
+	private List<Object[]> converToRetunable(List<String> columns, List<Map<String, Object>> visibleRows) {
+		List<Object[]> result = new ArrayList<>();
 	    for (Map<String, Object> row : visibleRows) {
 	        Object[] values = new Object[columns.size()];
 	        for (int i = 0; i < columns.size(); i++) {
@@ -79,8 +101,7 @@ public class SaveableMutableTable extends MutableTable {
 	        }
 	        result.add(values);
 	    }
-
-	    return result;
+		return result;
 	}
 
 
@@ -108,7 +129,6 @@ public class SaveableMutableTable extends MutableTable {
 
 	private void validateMVCCRow(List<String> columns, long snapshot, List<Map<String, Object>> visibleRows,
 			Map<String, Object> row) {
-		columns.add("mvcc_row_id");
 		long validFrom = (long) row.getOrDefault("mvcc_valid_from", 0L);
 		long validTo   = (long) row.getOrDefault("mvcc_valid_to", Long.MAX_VALUE);
 		if (validFrom <= snapshot && snapshot < validTo) {

@@ -1,5 +1,8 @@
 package cl.telemodem.jdbcservice2.domain.index.bplustree;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import org.springframework.context.ApplicationContext;
 
 import cl.telemodem.jdbcservice2.domain.index.Index;
@@ -105,5 +108,53 @@ public class BPlusTree<K extends Comparable<K>, V> implements Index<K, V> {
 	public void setName(String name) {
 		// TODO Auto-generated method stub
 		
+	}
+	
+	public List<V> searchRange(K fromKey, K toKey) {
+	    List<V> results = new ArrayList<>();
+	    BPlusNode<K, V> node = root;
+
+	    // 1. bajar hasta la hoja donde debería estar fromKey
+	    while (!node.isLeaf) {
+	        int i = 0;
+	        while (i < node.keys.size() && fromKey.compareTo(node.keys.get(i)) >= 0) {
+	            i++;
+	        }
+	        node = node.children.get(i);
+	    }
+
+	    // 2. recorrer desde esa hoja hacia adelante
+	    boolean done = false;
+	    while (node != null && !done) {
+	        for (int i = 0; i < node.keys.size(); i++) {
+	            K key = node.keys.get(i);
+	            if (key.compareTo(fromKey) >= 0 && key.compareTo(toKey) <= 0) {
+	            	results.add(node.values.get(i));
+	            } else if (key.compareTo(toKey) > 0) {
+	                done = true;
+	                break;
+	            }
+	        }
+	        node = node.next; // avanzar a la hoja siguiente
+	    }
+
+	    return results;
+	}
+
+	@Override
+	public K getMinKey() {
+	    BPlusNode<K, V> node = root;
+	    while (!node.isLeaf) {
+	        node = node.children.get(0);
+	    }
+	    return node.keys.isEmpty() ? null : node.keys.get(0);
+	}
+	@Override
+	public K getMaxKey() {
+	    BPlusNode<K, V> node = root;
+	    while (!node.isLeaf) {
+	        node = node.children.get(node.children.size() - 1);
+	    }
+	    return node.keys.isEmpty() ? null : node.keys.get(node.keys.size() - 1);
 	}
 }
