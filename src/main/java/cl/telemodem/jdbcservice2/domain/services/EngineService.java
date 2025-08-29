@@ -370,5 +370,9 @@ public class EngineService implements EnginePort {
 		return WAL.walFile();
 	}
 
+	public void rollback(Long snapshot) {
+		WAL.rollback(snapshot);
+	}
+
 	
 }

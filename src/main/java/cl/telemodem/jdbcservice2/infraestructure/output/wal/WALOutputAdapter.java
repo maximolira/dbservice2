@@ -63,4 +63,54 @@ public class WALOutputAdapter implements WALOutputPort {
         };
     }
 
+    @Override
+    public void rollback(Long snapshot) {
+        synchronized (lock) {
+            File wal = walFile();
+            if (!wal.exists()) return;
+
+            File tempWal = new File(walfilepath, "wal-temp-" + System.currentTimeMillis() + ".log");
+
+            try (FileInputStream fis = new FileInputStream(wal);
+                 BufferedInputStream bis = new BufferedInputStream(fis);
+                 FileOutputStream fos = new FileOutputStream(tempWal);
+                 BufferedOutputStream bos = new BufferedOutputStream(fos)) {
+
+                while (bis.available() > 0) {
+                    byte[] lenBytes = bis.readNBytes(4);
+                    if (lenBytes.length < 4) break; // archivo corrupto parcial
+                    int len = bytesToInt(lenBytes);
+
+                    byte[] data = bis.readNBytes(len);
+                    if (data.length < len) break; // archivo corrupto parcial
+
+                    QueryContextDTO query = kryoSerializer.deserialize(data,QueryContextDTO.class);
+
+                    if (!snapshot.equals(query.getSnapshotId())) {
+                        byte[] serialized = kryoSerializer.serialize(query);
+                        bos.write(intToBytes(serialized.length));
+                        bos.write(serialized);
+                    } else {
+                        log.debug("Rolled back WAL entry for snapshot {}", snapshot);
+                    }
+                }
+                bos.flush();
+
+                // Reemplazar WAL original con el temporal
+                if (!wal.delete()) log.warn("Failed to delete original WAL file");
+                if (!tempWal.renameTo(wal)) log.warn("Failed to rename temp WAL file");
+
+            } catch (IOException e) {
+                log.error("Error during WAL rollback for snapshot " + snapshot, e);
+            }
+        }
+    }
+
+    private int bytesToInt(byte[] bytes) {
+        return ((bytes[0] & 0xFF) << 24)
+             | ((bytes[1] & 0xFF) << 16)
+             | ((bytes[2] & 0xFF) << 8)
+             | (bytes[3] & 0xFF);
+    }
+
 }

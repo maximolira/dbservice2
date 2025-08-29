@@ -47,39 +47,54 @@ public class CustomProcedure extends ProcedureExecutor {
 	    log.info("Executing stored procedure {}.{}", owner, name);
 	    ApplicationContext appCtx = ApplicationContextUtils.getApplicationContext();
 	    var service = appCtx.getBean("engineService", EngineService.class);
+
 	    if (!this.hasPrivileges("EXECUTE", this.owner.trim().toUpperCase())) {
 	        throw new IllegalArgumentException("Not authorized");
 	    }
+
 	    var sqlStatements = service.parseSQLStatements(body);
 	    Multimap<Integer, QueryContextDTO> context = ArrayListMultimap.create();
-	    Long snapshot = new Date().getTime();
+	    Long snapshot = new Date().getTime(); // snapshot = unidad de transacción
 	    var supportedTypes = service.supportedDataTypes();
-	    for (int i = 0; i < sqlStatements.length; i++) {
-	        String originalSql = sqlStatements[i];
-	        for (Map.Entry<String,Object> entry : params.entrySet()) {
-	            String paramName = entry.getKey().toUpperCase(); // case-insensitive
-	            Object rawValue = entry.getValue();
-	            String formattedValue = rawValue.toString();
-	            var tipoOpt = supportedTypes.stream()
-	                    .filter(t -> t.get("name").toString().equalsIgnoreCase("VARCHAR"))
-	                    .findFirst();
-	            if (tipoOpt.isPresent() && rawValue instanceof String) {
-	                formattedValue = "'" + formattedValue + "'";
+
+	    try {
+	        for (int i = 0; i < sqlStatements.length; i++) {
+	            String originalSql = sqlStatements[i];
+
+	            for (Map.Entry<String,Object> entry : params.entrySet()) {
+	                String paramName = entry.getKey().toUpperCase();
+	                Object rawValue = entry.getValue();
+	                String formattedValue = rawValue.toString();
+
+	                var tipoOpt = supportedTypes.stream()
+	                        .filter(t -> t.get("name").toString().equalsIgnoreCase("VARCHAR"))
+	                        .findFirst();
+	                if (tipoOpt.isPresent() && rawValue instanceof String) {
+	                    formattedValue = "'" + formattedValue + "'";
+	                }
+
+	                String placeholder = "@" + paramName;
+	                originalSql = originalSql.replaceAll("(?i)" + java.util.regex.Pattern.quote(placeholder), formattedValue);
 	            }
-	            String placeholder = "@" + paramName;
-	            originalSql = originalSql.replaceAll("(?i)" + java.util.regex.Pattern.quote(placeholder), formattedValue);
+
+	            List<QueryContextDTO> returnv = service.executeStatements(originalSql, service.getOwner().get(), snapshot);
+	            context.putAll(i, returnv);
 	        }
-	        List<QueryContextDTO> returnv = service.executeStatements(originalSql, service.getOwner().get(), snapshot);
-	        context.putAll(i, returnv);
+	    } catch (Exception e) {
+	        service.rollback(snapshot);  // deshacer todo lo hecho en este snapshot
+	        throw e;
 	    }
+
+	    // commit implícito: snapshot ya es visible
 	    List<QueryContextDTO> listlast = new ArrayList<>(context.get(sqlStatements.length - 1));
 	    var last = listlast.getLast();
 	    if(last.getHasResultSet()) {
-	    	return last.getResultIterator();
+	        return last.getResultIterator();
 	    } else {
-	    	return null;	
+	        return null;    
 	    }
 	}
+
 
 	@Override
 	public String getComments() {
