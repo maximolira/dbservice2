@@ -105,5 +105,61 @@ public class SQLProfiledTest extends BaseSQLTest {
         this.executeStatement(new String[] {sql5},"admin","admin");
 	}
 	
+	@Test
+	@Tag("profiled-tests")
+	@DisplayName("Validación de tipos de datos en insert")
+	void validateSQL003() throws Exception {
+	    // Crear usuario y tabla
+	    String sql0 = "CREATE USER testuser IDENTIFIED BY 'testing'";
+	    this.executeStatement(new String[]{sql0}, "admin", "admin");
+
+	    String sql02 = "GRANT CREATE ON TESTUSER TO ADMIN";
+		String sql03 = "GRANT SELECT ON TESTUSER TO ADMIN";
+		String sql04 = "GRANT INSERT ON TESTUSER TO ADMIN";
+		String sql05 = "GRANT DROP ON TESTUSER TO ADMIN";
+		String sql06 = "GRANT REVOKE ON TESTUSER TO ADMIN";
+		this.executeStatement(new String[] {sql02},"admin","admin");
+		this.executeStatement(new String[] {sql03},"admin","admin");
+		this.executeStatement(new String[] {sql04},"admin","admin");
+		this.executeStatement(new String[] {sql05},"admin","admin");
+		this.executeStatement(new String[] {sql06},"admin","admin");
+	    
+	    
+	    String sql1 = "CREATE TABLE testuser.testtable(ID INTEGER,NAME VARCHAR(255),AGE INTEGER) type='HASHMAP'";
+	    this.executeStatement(new String[]{sql1}, "admin", "admin");
+
+	    // Insert válido: debe funcionar
+	    String sql2 = "INSERT INTO testuser.testtable(ID,NAME,AGE) values (1,'test',30)";
+	    this.executeStatement(new String[]{sql2}, "admin", "admin");
+
+	    String sql3 = "SELECT * FROM testuser.testtable";
+	    var result1 = this.executeStatement(new String[]{sql3}, "admin", "admin");
+	    Assertions.assertTrue(result1.next(), "La tabla no debería estar vacía después de insertar valores correctos.");
+
+	    // Insert con tipo inválido: debería lanzar excepción
+	    String sql4 = "INSERT INTO testuser.testtable(ID,NAME,AGE) values ('uno','test',30)";
+	    try {
+	        this.executeStatement(new String[]{sql4}, "admin", "admin");
+	        Assertions.fail("Se esperaba una excepción por tipo inválido en la columna ID");
+	    } catch (Exception e) {
+	        // Esperado
+	    }
+
+	    String sql5 = "INSERT INTO testuser.testtable(ID,NAME,AGE) values (2,'test', 'treinta')";
+	    try {
+	        this.executeStatement(new String[]{sql5}, "admin", "admin");
+	        Assertions.fail("Se esperaba una excepción por tipo inválido en la columna AGE");
+	    } catch (Exception e) {
+	        // Esperado
+	    }
+
+	    // Limpieza
+	    String sql6 = "DROP TABLE testuser.testtable";
+	    this.executeStatement(new String[]{sql6}, "admin", "admin");
+
+	    String sql7 = "DROP USER testuser";
+	    this.executeStatement(new String[]{sql7}, "admin", "admin");
+	}
+
 	
 }
