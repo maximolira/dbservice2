@@ -57,7 +57,7 @@ public class CreateTableStatement extends SqlStatementHandler {
 	@Override
 	protected void run(StatementDTO query, ProviderStatementDTO statementDTO) {
         var schema = engine.getAllSchemas().get(statementDTO.getSchema().toUpperCase());
-        if(schema.getLastReadOffset()	< query.getOffset()) {        
+        if(schema.getLastReadOffset()	<= query.getOffset()) {        
 	        if(!schema.getTableMap().containsKey(statementDTO.getTable().toUpperCase().trim())) {
 	        	if(statementDTO.getOptions() == null) {
 	        		var table = createDefaultTable(statementDTO, statementDTO.getTable().toUpperCase().trim(), statementDTO.getSchema().toUpperCase());

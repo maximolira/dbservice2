@@ -87,17 +87,29 @@ public class SaveableMutableTable extends MutableTable {
 
 	@Override
 	public List<Map<String, Object>> select(List<String> columns, int offset, int chunkSize, Long snapshotId) {
-        log.info("readind page scan table {} offset {} chunkSize {}",tablename,offset,chunkSize);
-		List<Map<String, Object>> visibleRows = new ArrayList<>();
-        for (Map<String, Object> row : provider.getData(offset, chunkSize)) {
-        	if (row == null) continue;
-		    	validateMVCCRow(columns, snapshotId, visibleRows, row);
-		}
-	    return visibleRows;
+	    log.info("reading page scan table {} offset {} chunkSize {}", tablename, offset, chunkSize);
+	    List<Map<String, Object>> visibleRows = new ArrayList<>(chunkSize);
+	    int nextPhysicalOffset = offset;              // avanzamos SIEMPRE por saltos de chunk físico
+	    while (visibleRows.size() < chunkSize) {
+	        List<Map<String, Object>> physicalChunk = provider.getData(nextPhysicalOffset, chunkSize);
+	        if (physicalChunk.isEmpty()) break;       // no hay más páginas físicas
+	        for (Map<String, Object> row : physicalChunk) {
+	            if (row == null) continue;
+	            validateMVCCRow(columns, snapshotId, visibleRows, row);   // agrega si es visible al snapshot
+	            if (visibleRows.size() >= chunkSize) break;               // ya llenamos el chunk lógico
+	        }
+	        nextPhysicalOffset += chunkSize;          // pedimos el SIGUIENTE chunk físico completo
+	        if (physicalChunk.size() < chunkSize) {   // EOF físico: no habrá más páginas completas
+	            break;
+	        }
+	    }
+	    return visibleRows;   // tamaño == chunkSize salvo en la última página real
 	}
+
 
 	private void validateMVCCRow(List<String> columns, long snapshot, List<Map<String, Object>> visibleRows,
 			Map<String, Object> row) {
+		columns.add("mvcc_row_id");
 		long validFrom = (long) row.getOrDefault("mvcc_valid_from", 0L);
 		long validTo   = (long) row.getOrDefault("mvcc_valid_to", Long.MAX_VALUE);
 		if (validFrom <= snapshot && snapshot < validTo) {

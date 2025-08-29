@@ -18,6 +18,7 @@ public class StreamingEnumerator implements Enumerator<Object[]> {
     private List<Map<String, Object>> buffer = new ArrayList<>();
     private int bufferIndex = -1;
     private Object[] currentRow;
+    private String lastMvccRowId = "";;
 
     public StreamingEnumerator(MutableTable mutableTable, List<String> columns, int chunkSize, Long snapshotId) {
         this.mutableTable = mutableTable;
@@ -27,9 +28,7 @@ public class StreamingEnumerator implements Enumerator<Object[]> {
     }
 
     private void loadNextChunk() {
-    	
-    	buffer = mutableTable.handleSelect(columns, globalIndex, chunkSize,snapshotId);
-        bufferIndex = -1;
+       	buffer = mutableTable.handleSelect(columns, globalIndex, chunkSize,snapshotId);
         globalIndex += buffer.size();
     }
 
@@ -41,21 +40,35 @@ public class StreamingEnumerator implements Enumerator<Object[]> {
     @Override
     public boolean moveNext() {
         bufferIndex++;
-        if (bufferIndex >= buffer.size()) {
+        if (bufferIndex > chunkSize || bufferIndex == 0) {
             loadNextChunk();
             if (buffer.isEmpty()) return false;
-            bufferIndex++;
-        }
-
-        Map<String, Object> rowMap = buffer.get(bufferIndex);
-        currentRow = new Object[columns.size()];
-        for (int i = 0; i < columns.size(); i++) {
-            String col = columns.get(i).toUpperCase();
-            currentRow[i] = rowMap.get(col);
-        }
-        return true;
+        } 
+        if(bufferIndex < buffer.size()) {
+        	Map<String, Object> rowMap = buffer.get(bufferIndex);
+        	if(lastMvccRowId.equals(rowMap.get("mvcc_row_id"))) {
+        		return false;
+        	}
+        	lastMvccRowId = rowMap.get("mvcc_row_id").toString();
+        	currentRow = new Object[columns.size()];
+            for (int i = 0; i < columns.size(); i++) {
+                String col = columns.get(i).toUpperCase();
+                currentRow[i] = rowMap.get(col);
+            }
+            return true;
+		} else {
+			return moveNext();
+		}
+        
+        
     }
 
+    
+    
+    
+    
+    
+    
     @Override
     public void reset() {
         globalIndex = 0;
