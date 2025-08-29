@@ -15,7 +15,6 @@ import org.springframework.context.ApplicationContext;
 import com.google.common.collect.Multimap;
 import cl.telemodem.jdbcservice2.infraestructure.confs.ApplicationContextUtils;
 import lombok.Getter;
-import lombok.Setter;
 import lombok.extern.log4j.Log4j2;
 import net.sf.jsqlparser.statement.alter.AlterExpression;
 import net.sf.jsqlparser.statement.alter.AlterExpression.ColumnDataType;

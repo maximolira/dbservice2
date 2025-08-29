@@ -986,4 +986,51 @@ public class SQLBasicTest extends BaseSQLTest {
 	        String sql3 = "drop table admin.testtable";
 	        this.executeStatement(new String[] {sql3},"admin","admin");
 	    }
+	    
+	    @Test
+	    @Tag("collection-tests")
+	    @DisplayName("Create y Drop Table basico con tabla con Primary Index, se hace insert y luego select, para que tome el indice")
+	    void validateSQL033() throws Exception {
+	        String sql1 = "CREATE TABLE admin.testtable(ID INTEGER,NAME VARCHAR(255),AGE INTEGER) PI=ID type='HASHMAP'";
+	        String sql2 = "select * from admin.testtable";
+	        this.executeStatement(new String[] {sql1},"admin","admin");
+	        ResultSet result = this.executeStatement(new String[] {sql2},"admin","admin");
+	        Assertions.assertFalse(result.next(), "La tabla debería estar vacía.");
+	        
+	        this.executeStatement(new String[] {"INSERT INTO admin.testtable(ID,NAME,AGE) values (1,'test',30)"},"admin","admin");
+	        this.executeStatement(new String[] {"INSERT INTO admin.testtable(ID,NAME,AGE) values (2,'test1',30)"},"admin","admin");
+	        
+	        
+	        ResultSet result1 = this.executeStatement(new String[] {"select * from admin.testtable where ID = 2"},"admin","admin");
+	        Assertions.assertTrue(result1.next(), "La tabla no debería estar vacía.");
+	        String valuen = result1.getString("NAME");
+	        Assertions.assertEquals("test1",valuen);   
+	        
+	        
+	        String sql3 = "drop table admin.testtable";
+	        this.executeStatement(new String[] {sql3},"admin","admin");
+	    }
+	    @Test
+	    @Tag("collection-tests")
+	    @DisplayName("Create y Drop Table basico con tabla con Primary Index, se hace insert y luego select, para que NO tome el indice")
+	    void validateSQL034() throws Exception {
+	        String sql1 = "CREATE TABLE admin.testtable(ID INTEGER,NAME VARCHAR(255),AGE INTEGER) PI=ID type='HASHMAP'";
+	        String sql2 = "select * from admin.testtable";
+	        this.executeStatement(new String[] {sql1},"admin","admin");
+	        ResultSet result = this.executeStatement(new String[] {sql2},"admin","admin");
+	        Assertions.assertFalse(result.next(), "La tabla debería estar vacía.");
+	        
+	        this.executeStatement(new String[] {"INSERT INTO admin.testtable(ID,NAME,AGE) values (1,'test',30)"},"admin","admin");
+	        this.executeStatement(new String[] {"INSERT INTO admin.testtable(ID,NAME,AGE) values (2,'test1',31)"},"admin","admin");
+	        
+	        
+	        ResultSet result1 = this.executeStatement(new String[] {"select * from admin.testtable where AGE = 31"},"admin","admin");
+	        Assertions.assertTrue(result1.next(), "La tabla no debería estar vacía.");
+	        String valuen = result1.getString("NAME");
+	        Assertions.assertEquals("test1",valuen);   
+	        
+	        
+	        String sql3 = "drop table admin.testtable";
+	        this.executeStatement(new String[] {sql3},"admin","admin");
+	    }
 }
