@@ -9,13 +9,16 @@ import cl.telemodem.jdbcservice2.domain.core.SerializableProtoRowType;
 import cl.telemodem.jdbcservice2.domain.core.SqlStatementHandler;
 import cl.telemodem.jdbcservice2.domain.index.Index;
 import cl.telemodem.jdbcservice2.domain.index.bplustree.BPlusTree;
+import cl.telemodem.jdbcservice2.domain.index.clustered.ClusteredColumnIndexLazy;
 import cl.telemodem.jdbcservice2.domain.model.ProviderStatementDTO;
 import cl.telemodem.jdbcservice2.domain.model.QueryContextDTO;
 import cl.telemodem.jdbcservice2.domain.model.StatementDTO;
 import cl.telemodem.jdbcservice2.domain.types.MutableTable;
 import cl.telemodem.jdbcservice2.domain.types.SaveableMutableTable;
 import cl.telemodem.jdbcservice2.infraestructure.output.providers.BinDataProvider;
+import cl.telemodem.jdbcservice2.infraestructure.output.providers.ColumnarDataProvider;
 import cl.telemodem.jdbcservice2.infraestructure.output.providers.HashMapDataProvider;
+import cl.telemodem.jdbcservice2.domain.index.Index;
 import net.sf.jsqlparser.JSQLParserException;
 import net.sf.jsqlparser.parser.CCJSqlParserUtil;
 import net.sf.jsqlparser.statement.create.table.ColumnDefinition;
@@ -97,16 +100,23 @@ public class CreateTableStatement extends SqlStatementHandler {
 			table.attach(new HashMapDataProvider());
 		} else if(type.equals("BIN")) {
 			table.attach(new BinDataProvider(tablename));
+		} else if(type.equals("COLUMNS")) {
+			table.attach(new ColumnarDataProvider());
 		}
-		createIndexes(optionsMap,table);
+		createIndexes(optionsMap,table,type);
 		return table;
 	}
 	
 	@SuppressWarnings({ "unchecked", "rawtypes" })
-	private void createIndexes(Map<String, String> optionsMap, SaveableMutableTable table) {
+	private void createIndexes(Map<String, String> optionsMap, SaveableMutableTable table, String tableType) {
 		if(optionsMap.containsKey("PI")) {
 			String columname = optionsMap.get("PI");
-			var indexAlgo = new BPlusTree<>();
+			Index indexAlgo = null;
+			if(tableType.equals("HASHMAP") || tableType.equals("BIN")) {
+				indexAlgo = new BPlusTree<>();
+			} else {
+				indexAlgo = new ClusteredColumnIndexLazy();
+			}
 			indexAlgo.setName("PI");
 			table.getIndexesList().add(Map.entry("PI", columname));
 			table.getBox().put(columname,(Index) indexAlgo );
