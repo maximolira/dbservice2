@@ -18,8 +18,7 @@ public class StreamingEnumerator implements Enumerator<Object[]> {
     private List<Map<String, Object>> buffer = new ArrayList<>();
     private int bufferIndex = -1;
     private Object[] currentRow;
-    private String lastMvccRowId = "";;
-
+    
     public StreamingEnumerator(MutableTable mutableTable, List<String> columns, int chunkSize, Long snapshotId) {
         this.mutableTable = mutableTable;
         this.columns = columns;
@@ -46,10 +45,6 @@ public class StreamingEnumerator implements Enumerator<Object[]> {
         } 
         if(bufferIndex < buffer.size()) {
         	Map<String, Object> rowMap = buffer.get(bufferIndex);
-        	if(lastMvccRowId.equals(rowMap.get("mvcc_row_id"))) {
-        		return false;
-        	}
-        	lastMvccRowId = rowMap.get("mvcc_row_id").toString();
         	currentRow = new Object[columns.size()];
             for (int i = 0; i < columns.size(); i++) {
                 String col = columns.get(i).toUpperCase();

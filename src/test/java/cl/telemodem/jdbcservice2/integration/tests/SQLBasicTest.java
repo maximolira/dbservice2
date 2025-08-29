@@ -512,11 +512,9 @@ public class SQLBasicTest extends BaseSQLTest {
 	    this.executeStatement(new String[]{createTable2}, "admin", "admin");
 
 	    // Insertar datos en sourceTable
-	    this.executeStatement(new String[]{
-	        "INSERT INTO admin.sourceTable(ID,NAME,AGE) values (1,'Alice',30)",
-	        "INSERT INTO admin.sourceTable(ID,NAME,AGE) values (2,'Bob',25)",
-	        "INSERT INTO admin.sourceTable(ID,NAME,AGE) values (3,'Charlie',35)"
-	    }, "admin", "admin");
+	    this.executeStatement(new String[]{"INSERT INTO admin.sourceTable(ID,NAME,AGE) values (1,'Alice',30)"}, "admin", "admin");
+	    this.executeStatement(new String[]{"INSERT INTO admin.sourceTable(ID,NAME,AGE) values (2,'Bob',25)"}, "admin", "admin");
+	    this.executeStatement(new String[]{"INSERT INTO admin.sourceTable(ID,NAME,AGE) values (3,'Charlie',35)"}, "admin", "admin");
 
 	    // Ejecutar INSERT ... SELECT: copiar todos los registros de sourceTable a targetTable
 	    this.executeStatement(new String[]{

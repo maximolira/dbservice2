@@ -12,11 +12,13 @@ import cl.telemodem.jdbcservice2.domain.model.QueryContextDTO;
 import cl.telemodem.jdbcservice2.domain.model.StatementDTO;
 import cl.telemodem.jdbcservice2.domain.schemas.JdbcSchema;
 import cl.telemodem.jdbcservice2.domain.types.MutableTable;
+import lombok.extern.log4j.Log4j2;
 import net.sf.jsqlparser.JSQLParserException;
 import net.sf.jsqlparser.parser.CCJSqlParserUtil;
 import net.sf.jsqlparser.statement.insert.Insert;
 
 @DroolsGlobal
+@Log4j2
 public class InsertSelectStatement extends SqlStatementHandler {
 	
 	@Autowired
@@ -47,7 +49,9 @@ public class InsertSelectStatement extends SqlStatementHandler {
 		JdbcSchema schema = engine.getAllSchemas().get(statementDTO.getSchema());
 		var table = (MutableTable) schema.getTableMap().get(statementDTO.getTable());
 		table.getCache().clear();
-		table.insert(serializer.getResultArray(dtocontext.getResultIterator(),dtocontext.getHasResultSet()));
+		var resultarr = serializer.getResultArray(dtocontext.getResultIterator(),dtocontext.getHasResultSet());
+		log.info("size of insert...select  bulk: {}",resultarr.size());
+		table.insert(resultarr);
 		schema.getTableMap().put(statementDTO.getTable(), table);
 		engine.getAllSchemas().put(statementDTO.getSchema(), schema);
 	}
