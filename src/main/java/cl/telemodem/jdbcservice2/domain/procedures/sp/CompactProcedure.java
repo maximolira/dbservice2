@@ -12,6 +12,7 @@ import cl.telemodem.jdbcservice2.domain.model.QueryContextDTO;
 import cl.telemodem.jdbcservice2.domain.services.EngineService;
 import cl.telemodem.jdbcservice2.domain.types.MutableTable;
 import cl.telemodem.jdbcservice2.domain.types.ProcedureExecutor;
+import cl.telemodem.jdbcservice2.domain.types.SaveableMutableTable;
 import cl.telemodem.jdbcservice2.infraestructure.confs.ApplicationContextUtils;
 
 public class CompactProcedure extends ProcedureExecutor {
@@ -41,6 +42,7 @@ public class CompactProcedure extends ProcedureExecutor {
 			var table = (MutableTable) schemaObj.getTable(tablename);
 			table.compact();
 			try {
+				((SaveableMutableTable) table).reconstructIndexes();
 				return new QueryResultIterator(generateResultSet(List.of(Map.of("OUTPUT_CODE","OK"))));	
 			} catch (Exception e) {
 				throw new RuntimeException(e);

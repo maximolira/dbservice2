@@ -35,6 +35,7 @@ public class SaveableMutableTable extends MutableTable {
 	@Getter
 	private final List<Map.Entry<String, String>> indexesList = new ArrayList<>(); 
 	
+	@Getter
 	private transient DataProviderOutputPort provider;
 	
 	@Getter

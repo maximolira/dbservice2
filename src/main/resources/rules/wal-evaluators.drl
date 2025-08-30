@@ -17,6 +17,7 @@ import cl.telemodem.jdbcservice2.domain.statements.CreateUserStatement;
 import cl.telemodem.jdbcservice2.domain.statements.DropUserStatement;
 import cl.telemodem.jdbcservice2.domain.statements.CreateProcedureStatement;
 import cl.telemodem.jdbcservice2.domain.statements.CallStatement;
+import cl.telemodem.jdbcservice2.domain.statements.CreateIndexStatement;
 import cl.telemodem.jdbcservice2.domain.model.QueryContextDTO;
 
 global EngineService engineService;
@@ -36,6 +37,7 @@ global RevokeStatement revokeStatement;
 global CommentOnStatement commentOnStatement;
 global CreateProcedureStatement createProcedureStatement;
 global CallStatement callStatement;
+global CreateIndexStatement createIndexStatement;
 global java.util.Map output;
 
 /* Sentencias SELECT */
@@ -256,4 +258,17 @@ rule "WALisCall"
         } else {
        		throw new IllegalAccessError("Unauthorized: insufficient privileges for CALL statement");
         }
+end
+
+/* Sentencias CREATE INDEX */
+rule "WALisCreateIndex"
+   agenda-group "wal-evaluator"
+   when
+       $queryDTO : QueryContextDTO( query != null, query.trim().toUpperCase().startsWith("CREATE INDEX ") )
+   then
+        if (createIndexStatement.isAbleTo($queryDTO)) {
+       		engineService.commit($queryDTO);
+        } else {
+       		throw new IllegalAccessError("Unauthorized: insufficient privileges for CREATE statement");
+       	}
 end
