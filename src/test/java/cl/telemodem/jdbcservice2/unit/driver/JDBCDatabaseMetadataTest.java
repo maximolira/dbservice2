@@ -93,7 +93,7 @@ class JDBCDatabaseMetadataTest {
         assertNotNull(metadata.getImportedKeys(null, null, null));
         assertNotNull(metadata.getExportedKeys(null, null, null));
         assertNotNull(metadata.getCrossReference(null, null, null, null, null, null));
-        assertNull(metadata.getIndexInfo(null, null, null, false, false));
+        assertNotNull(metadata.getIndexInfo(null, null, null, false, false));
         assertNull(metadata.getUDTs(null, null, null, null));
         assertNull(metadata.getSuperTypes(null, null, null));
         assertNull(metadata.getSuperTables(null, null, null));
