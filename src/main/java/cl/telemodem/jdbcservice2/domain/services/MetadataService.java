@@ -155,7 +155,7 @@ public class MetadataService {
         		gmap.put("TABLE_COMMENT",customTbl.getComments());
         		gmap.put("TABLE_SCHEM",entry.getKey());
         		gmap.put("TABLE_NAME",entry1.getKey());
-        		gmap.put("TABLE_TYPE","INMUTABLE TABLE");
+        		gmap.put("TABLE_TYPE","TABLE");
         		gmap.put("TABLE_LINK","");
         		list.add(gmap);
             }
