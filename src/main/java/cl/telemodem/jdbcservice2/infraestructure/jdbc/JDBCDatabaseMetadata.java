@@ -860,8 +860,11 @@ public class JDBCDatabaseMetadata implements DatabaseMetaData {
 	@Override
 	public ResultSet getIndexInfo(String catalog, String schema, String table, boolean unique, boolean approximate)
 			throws SQLException {
+		var stmt = new JDBCStatement(connection);
+		var rs = stmt.executeQuery("SELECT * FROM BASE.INDEXES WHERE TABLE_CAT = '"+catalog+"' AND TABLE_SCHEM = '"+schema+"' AND TABLE_NAME ='"+table+"'");
+		stmt.close();
+		return rs;
 		
-		return null;
 	}
 
 	@Override

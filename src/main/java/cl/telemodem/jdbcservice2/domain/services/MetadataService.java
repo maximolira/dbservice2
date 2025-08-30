@@ -1,6 +1,7 @@
 package cl.telemodem.jdbcservice2.domain.services;
 
 import java.lang.reflect.InvocationTargetException;
+import java.sql.DatabaseMetaData;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Iterator;
@@ -12,6 +13,9 @@ import org.apache.calcite.schema.Table;
 import org.apache.calcite.sql.type.SqlTypeName;
 import org.springframework.stereotype.Service;
 import cl.telemodem.jdbcservice2.domain.schemas.JdbcSchema;
+import cl.telemodem.jdbcservice2.domain.types.SaveableMutableTable;
+import cl.telemodem.jdbcservice2.infraestructure.output.providers.BinDataProvider;
+import cl.telemodem.jdbcservice2.infraestructure.output.providers.HashMapDataProvider;
 import lombok.extern.log4j.Log4j2;
 
 @Log4j2
@@ -32,7 +36,13 @@ public class MetadataService {
         return list;
     }
 
-	
+	public List<Object[]> getAllIndex(Map<String, JdbcSchema> schemas) throws InstantiationException, IllegalAccessException, IllegalArgumentException, InvocationTargetException, NoSuchMethodException, SecurityException {
+        List<Object[]> list = new ArrayList<>();
+        getAllTableIndex(schemas, list);
+        return list;
+    }
+
+		
 
 	
 	public List<Object[]> getAllProcedures(Map<String, JdbcSchema> schemas) {
@@ -62,6 +72,56 @@ public class MetadataService {
         }
 	}
 
+	private void getAllTableIndex(Map<String, JdbcSchema> schemas, List<Object[]> list) {
+		for (Map.Entry<String, JdbcSchema> entry : schemas.entrySet()) {
+            var schema = entry.getValue();
+            getTableIndexBySchema(list, schema);
+        }
+	}
+	
+	
+	
+	private void getTableIndexBySchema(List<Object[]> list, JdbcSchema schema) {
+		var tables = schema.getTableMap();
+		for (Map.Entry<String, Table> entry1 : tables.entrySet()) {
+			if(entry1.getValue() instanceof SaveableMutableTable) {
+				var table = (SaveableMutableTable) entry1.getValue();
+				for (Iterator<Map.Entry<String,String>> iterator = table.getIndexesList().iterator(); iterator.hasNext();) {
+					
+					Integer pos = 1;
+					for (String colName : table.getColumnSchema().keySet()) {
+					    if (colName.equals(entry1.getValue())) {
+					        break;
+					    }
+					    pos++;
+					}
+					
+					
+					Map.Entry<String,String> index = iterator.next();
+					list.add(new Object[]{
+							false,
+							"BASE",
+							null,
+							table.getTablename(),
+							schema.getName(),
+							index.getValue(),
+							index.getKey(),
+							null,
+							null,
+							pos,
+							0,
+							null,
+							(table.getProvider() instanceof BinDataProvider) || (table.getProvider() instanceof HashMapDataProvider) ? ((Short) DatabaseMetaData.tableIndexOther).intValue() : ((Short)DatabaseMetaData.tableIndexClustered).intValue(),
+					});
+				}	
+			}
+			
+		}
+	}
+	
+	
+	
+	
 	private void getTableColumnsBySchema(List<Object[]> list, JdbcSchema schema) {
 		var tables = schema.getTableMap();
 		for (Map.Entry<String, Table> entry1 : tables.entrySet()) {

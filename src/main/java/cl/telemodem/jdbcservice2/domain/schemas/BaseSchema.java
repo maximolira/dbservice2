@@ -5,6 +5,7 @@ import org.apache.calcite.schema.impl.ScalarFunctionImpl;
 import cl.telemodem.jdbcservice2.domain.catalog.CatalogTable;
 import cl.telemodem.jdbcservice2.domain.catalog.ColumnsTable;
 import cl.telemodem.jdbcservice2.domain.catalog.DatatypesTable;
+import cl.telemodem.jdbcservice2.domain.catalog.IndexTable;
 import cl.telemodem.jdbcservice2.domain.catalog.PrivilegesTable;
 import cl.telemodem.jdbcservice2.domain.catalog.ProcedureTables;
 import cl.telemodem.jdbcservice2.domain.catalog.ScheduledTable;
@@ -33,6 +34,7 @@ public class BaseSchema extends JdbcSchema {
 		tableMap.put("DATATYPES", new DatatypesTable());
 		tableMap.put("PRIVILEGES", new PrivilegesTable());
 		tableMap.put("SCHEDULED", new ScheduledTable());
+		tableMap.put("INDEXES", new IndexTable());
 		procedures.put("BASE.GET_PROP", new GetPropProcedure());
 		procedures.put("BASE.GET_ENV", new GetEnvProcedure());
 		procedures.put("BASE.COMPACT", new CompactProcedure());

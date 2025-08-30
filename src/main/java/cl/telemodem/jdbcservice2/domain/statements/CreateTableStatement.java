@@ -1,6 +1,7 @@
 package cl.telemodem.jdbcservice2.domain.statements;
 
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import org.apache.calcite.sql.type.SqlTypeName;
@@ -32,7 +33,7 @@ public class CreateTableStatement extends SqlStatementHandler {
 			net.sf.jsqlparser.statement.Statement statement = CCJSqlParserUtil.parse(query.getQuery());
 	        returnable.setParsedStatement(statement);
 			CreateTable create = (CreateTable) statement;
-	        Map<String, SqlTypeName> columnSchema = new HashMap<>();
+	        Map<String, SqlTypeName> columnSchema = new LinkedHashMap<>();
 	        var defs = create.getColumnDefinitions();
 	        var list = create.getTableOptionsStrings();
 	        if(defs != null) {
