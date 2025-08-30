@@ -18,7 +18,6 @@ import cl.telemodem.jdbcservice2.domain.types.SaveableMutableTable;
 import cl.telemodem.jdbcservice2.infraestructure.output.providers.BinDataProvider;
 import cl.telemodem.jdbcservice2.infraestructure.output.providers.ColumnarDataProvider;
 import cl.telemodem.jdbcservice2.infraestructure.output.providers.HashMapDataProvider;
-import cl.telemodem.jdbcservice2.domain.index.Index;
 import net.sf.jsqlparser.JSQLParserException;
 import net.sf.jsqlparser.parser.CCJSqlParserUtil;
 import net.sf.jsqlparser.statement.create.table.ColumnDefinition;

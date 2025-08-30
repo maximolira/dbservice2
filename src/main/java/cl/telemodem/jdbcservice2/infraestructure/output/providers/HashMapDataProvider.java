@@ -14,7 +14,7 @@ public class HashMapDataProvider implements DataProviderOutputPort {
 	public List<Map<String, Object>> getData(int offset, int chunkSize) {
 		int end = Math.min(offset + chunkSize, data.size());
         if (offset < 0 || offset >= data.size()) {
-            return new ArrayList<>(); // lista vacía si offset está fuera de rango
+            return new ArrayList<>();
         }
         return new ArrayList<>(data.subList(offset, end));
 	}

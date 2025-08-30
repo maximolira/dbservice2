@@ -14,12 +14,16 @@ import org.apache.calcite.sql.type.SqlTypeName;
 import org.springframework.context.ApplicationContext;
 import com.google.common.collect.Multimap;
 import cl.telemodem.jdbcservice2.infraestructure.confs.ApplicationContextUtils;
+import cl.telemodem.jdbcservice2.infraestructure.output.providers.BinDataProvider;
+import cl.telemodem.jdbcservice2.infraestructure.output.providers.HashMapDataProvider;
 import lombok.Getter;
 import lombok.extern.log4j.Log4j2;
 import net.sf.jsqlparser.statement.alter.AlterExpression;
 import net.sf.jsqlparser.statement.alter.AlterExpression.ColumnDataType;
 import cl.telemodem.jdbcservice2.domain.core.Condition;
 import cl.telemodem.jdbcservice2.domain.index.Index;
+import cl.telemodem.jdbcservice2.domain.index.bplustree.BPlusTree;
+import cl.telemodem.jdbcservice2.domain.index.clustered.ClusteredColumnIndexLazy;
 import cl.telemodem.jdbcservice2.domain.services.EngineService;
 import cl.telemodem.jdbcservice2.application.output.DataProviderOutputPort;
 
@@ -40,6 +44,21 @@ public class SaveableMutableTable extends MutableTable {
 	@Override
 	public void attach(DataProviderOutputPort provider) {
 		this.provider = provider;
+	}
+	
+	@SuppressWarnings({ "rawtypes", "unchecked" })
+	public void reconstructIndexes() {
+		for (Iterator<Map.Entry<String, String>> iterator = indexesList.iterator(); iterator.hasNext();) {
+			Map.Entry<String, String> entry = iterator.next();
+			Index indexAlgo = null;
+			if(( this.provider instanceof BinDataProvider ) || (this.provider instanceof HashMapDataProvider)) {
+				indexAlgo = new BPlusTree<>();
+			} else {
+				indexAlgo = new ClusteredColumnIndexLazy();
+			}
+			indexAlgo.setName(entry.getKey());
+			this.box.put(entry.getValue(), indexAlgo);
+		}
 	}
 	
 	public List<Object[]> select(List<String> columns, Long snapshot, List<Condition> cond) {
