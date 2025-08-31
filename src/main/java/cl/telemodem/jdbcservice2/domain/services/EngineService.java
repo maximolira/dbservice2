@@ -208,6 +208,7 @@ public class EngineService implements EnginePort {
     public void resolveStatements(QueryContextDTO queryDTO,Long lastReadOffset) {
         try {
             QueryContextConfiguration.setQuery(queryDTO);
+            this.owner.set(queryDTO.getOwner());
             KieSession kieSession = kieContainer.newKieSession();
             Map<String, String> salida = new HashMap<>();
             kieSession.setGlobal("output", salida);

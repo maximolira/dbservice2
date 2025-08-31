@@ -52,5 +52,8 @@ public class ScheduledTable extends ReadTable {
 	public String getComments() {
 		return "Script calendarizados";
 	}
-
+	@Override
+	public String getTableType() {
+		return "TABLE";
+	}
 }

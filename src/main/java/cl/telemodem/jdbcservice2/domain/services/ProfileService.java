@@ -31,6 +31,7 @@ public class ProfileService {
 		this.addPrivilege("SCHEDULE", "BASE", defaultUsername.toUpperCase());
 		this.addPrivilege("EXECUTE", "BASE", defaultUsername.toUpperCase());
 		this.addPrivilege("COMPACT", "BASE", defaultUsername.toUpperCase());
+		this.addPrivilege("REGISTER", "BASE", defaultUsername.toUpperCase());
 		this.addPrivilege("SELECT", defaultUsername.toUpperCase(), defaultUsername.toUpperCase());
 		this.addPrivilege("CREATE", defaultUsername.toUpperCase(), defaultUsername.toUpperCase());
 		this.addPrivilege("DROP", defaultUsername.toUpperCase(), defaultUsername.toUpperCase());
@@ -74,15 +75,21 @@ public class ProfileService {
 	    if (schema == null) {
 	        return false; // no existe el schema
 	    }
-	    var list = schema.getPermisos().stream()
-	        .filter(e -> 
-	            privilege.equals(e.get("PRIVILEGE")) &&
-	            schemaName.equals(e.get("ON").toUpperCase()) &&
-	            to.equals(e.get("TO"))
-	        )
-	        .collect(Collectors.toList());
 
-	    return !list.isEmpty();
+	    List<Map<String, String>> permisos = schema.getPermisos();
+	    for (Map<String, String> permiso : permisos) {
+	        String permPrivilege = permiso.get("PRIVILEGE");
+	        String permOn = permiso.get("ON");
+	        String permTo = permiso.get("TO");
+
+	        if (privilege.equals(permPrivilege)
+	                && schemaName.equals(permOn != null ? permOn.toUpperCase() : null)
+	                && to.equals(permTo)) {
+	            return true;
+	        }
+	    }
+
+	    return false;
 	}
 
 	public void removePrivilege(String privilege, String on, String to,Long offset) {

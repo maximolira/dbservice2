@@ -18,6 +18,7 @@ import cl.telemodem.jdbcservice2.domain.statements.DropUserStatement;
 import cl.telemodem.jdbcservice2.domain.statements.CreateProcedureStatement;
 import cl.telemodem.jdbcservice2.domain.statements.CallStatement;
 import cl.telemodem.jdbcservice2.domain.statements.CreateIndexStatement;
+import cl.telemodem.jdbcservice2.domain.statements.CreateViewStatement;
 import cl.telemodem.jdbcservice2.domain.model.QueryContextDTO;
 
 global EngineService engineService;
@@ -37,6 +38,7 @@ global RevokeStatement revokeStatement;
 global CommentOnStatement commentOnStatement;
 global CreateProcedureStatement createProcedureStatement;
 global CallStatement callStatement;
+global CreateViewStatement createViewStatement;
 global CreateIndexStatement createIndexStatement;
 global java.util.Map output;
 
@@ -87,6 +89,21 @@ rule "WALisCreateTable"
        		throw new IllegalAccessError("Unauthorized: insufficient privileges for CREATE TABLE statement");
        }
 end
+
+/* Sentencias CREATE VIEW */
+rule "WALisCreateView"
+   agenda-group "wal-evaluator"
+   when
+       $queryDTO : QueryContextDTO( query != null, query.trim().toUpperCase().startsWith("CREATE VIEW ") )
+   then
+       if (createViewStatement.isAbleTo($queryDTO)) {
+       		engineService.commit($queryDTO);
+       } else {
+       		throw new IllegalAccessError("Unauthorized: insufficient privileges for CREATE VIEW statement");
+       }
+end
+
+
 
 /* Sentencias DROP TABLE */
 rule "WALisDropTable"
@@ -241,20 +258,28 @@ end
 
 
 
+/* Sentencias EXECUTE */
+rule "WALisExecute"
+   agenda-group "wal-evaluator"
+   when
+   	   $queryDTO : QueryContextDTO( query != null, query.trim().toUpperCase().startsWith("EXECUTE ") )
+   then
+        if (callStatement.isAbleTo($queryDTO)) {
+        	callStatement.call($queryDTO);
+        } else {
+       		throw new IllegalAccessError("Unauthorized: insufficient privileges for CALL statement");
+        }
+end
+
+
 /* Sentencias CALL */
 rule "WALisCall"
    agenda-group "wal-evaluator"
    when
-       $queryDTO : QueryContextDTO(
-           query != null,
-           eval(
-               query.trim().toUpperCase().startsWith("CALL ") ||
-               query.trim().toUpperCase().startsWith("EXECUTE ")
-           )
-       )
+   	   $queryDTO : QueryContextDTO( query != null, query.trim().toUpperCase().startsWith("CALL ") )
    then
         if (callStatement.isAbleTo($queryDTO)) {
-        	callStatement.call($queryDTO);
+        	engineService.commit($queryDTO);
         } else {
        		throw new IllegalAccessError("Unauthorized: insufficient privileges for CALL statement");
         }

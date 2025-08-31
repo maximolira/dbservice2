@@ -45,5 +45,8 @@ public class TablesTable extends ReadTable {
 		return "tabla de tablas";
 	}
 	
-
+	@Override
+	public String getTableType() {
+		return "TABLE";
+	}
 }

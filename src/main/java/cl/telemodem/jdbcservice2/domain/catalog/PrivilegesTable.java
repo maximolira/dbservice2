@@ -52,6 +52,9 @@ public class PrivilegesTable extends ReadTable {
 	public String getComments() {
 		return "Tabla de privilegios";
 	}
-	
+	@Override
+	public String getTableType() {
+		return "TABLE";
+	}
 
 }

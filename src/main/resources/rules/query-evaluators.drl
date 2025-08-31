@@ -14,6 +14,8 @@ import cl.telemodem.jdbcservice2.domain.statements.CommentOnStatement;
 import cl.telemodem.jdbcservice2.domain.statements.CreateUserStatement;
 import cl.telemodem.jdbcservice2.domain.statements.DropUserStatement;
 import cl.telemodem.jdbcservice2.domain.statements.CreateIndexStatement;
+import cl.telemodem.jdbcservice2.domain.statements.CreateViewStatement;
+import cl.telemodem.jdbcservice2.domain.statements.CallStatement;
 import cl.telemodem.jdbcservice2.domain.statements.CreateProcedureStatement;
 
 global CreateUserStatement createUserStatement;
@@ -30,6 +32,8 @@ global RevokeStatement revokeStatement;
 global CommentOnStatement commentOnStatement;
 global CreateProcedureStatement createProcedureStatement;
 global CreateIndexStatement createIndexStatement; 
+global CreateViewStatement createViewStatement;
+global CallStatement callStatement;
 global java.util.Map output;
 
 /* Sentencias CREATE USER */
@@ -60,6 +64,26 @@ rule "isCreateTable"
        $offset   : Long()
    then
        createTableStatement.execute($queryDTO,$offset);
+end
+
+/* Sentencias CALL */
+rule "isCall"
+   agenda-group "query-evaluator"
+   when
+       $queryDTO : QueryContextDTO( query != null, query.trim().toUpperCase().startsWith("CALL ") )
+       $offset   : Long()
+   then
+       callStatement.execute($queryDTO,$offset);
+end
+
+/* Sentencias CREATE VIEW */
+rule "isCreateView"
+   agenda-group "query-evaluator"
+   when
+       $queryDTO : QueryContextDTO( query != null, query.trim().toUpperCase().startsWith("CREATE VIEW ") )
+       $offset   : Long()
+   then
+       createViewStatement.execute($queryDTO,$offset);
 end
 
 /* Sentencias DROP TABLE */

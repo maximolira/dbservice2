@@ -27,7 +27,6 @@ public class QueryResultIterator implements Iterator<Map<String, Object>> {
             ResultSetMetaData meta = rs.getMetaData();
             Map<String, Object> row = new LinkedHashMap<>();
             for (int i = 1; i <= meta.getColumnCount(); i++) {
-            	log.error(meta.getColumnLabel(i).toUpperCase().trim());
                 row.put(meta.getColumnLabel(i).toUpperCase().trim(), rs.getObject(i));
             }
             hasNext = rs.next();

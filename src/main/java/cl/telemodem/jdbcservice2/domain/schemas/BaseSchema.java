@@ -10,6 +10,7 @@ import cl.telemodem.jdbcservice2.domain.catalog.PrivilegesTable;
 import cl.telemodem.jdbcservice2.domain.catalog.ProcedureTables;
 import cl.telemodem.jdbcservice2.domain.catalog.ScheduledTable;
 import cl.telemodem.jdbcservice2.domain.catalog.SchemasTable;
+import cl.telemodem.jdbcservice2.domain.catalog.ServicesTable;
 import cl.telemodem.jdbcservice2.domain.catalog.TablesTable;
 import cl.telemodem.jdbcservice2.domain.procedures.functions.JSONPathFunction;
 import cl.telemodem.jdbcservice2.domain.procedures.functions.XPathFunction;
@@ -19,6 +20,7 @@ import cl.telemodem.jdbcservice2.domain.procedures.sp.DiskUsageProcedure;
 import cl.telemodem.jdbcservice2.domain.procedures.sp.GetEnvProcedure;
 import cl.telemodem.jdbcservice2.domain.procedures.sp.GetPropProcedure;
 import cl.telemodem.jdbcservice2.domain.procedures.sp.MemoryUsageProcedure;
+import cl.telemodem.jdbcservice2.domain.procedures.sp.RegisterServiceProcedure;
 import cl.telemodem.jdbcservice2.domain.procedures.sp.ScheduleProcedure;
 import cl.telemodem.jdbcservice2.domain.procedures.sp.ShowProcedure;
 import cl.telemodem.jdbcservice2.domain.procedures.sp.UnscheduleProcedure;
@@ -35,6 +37,7 @@ public class BaseSchema extends JdbcSchema {
 		tableMap.put("PRIVILEGES", new PrivilegesTable());
 		tableMap.put("SCHEDULED", new ScheduledTable());
 		tableMap.put("INDEXES", new IndexTable());
+		tableMap.put("SERVICES", new ServicesTable());
 		procedures.put("BASE.GET_PROP", new GetPropProcedure());
 		procedures.put("BASE.GET_ENV", new GetEnvProcedure());
 		procedures.put("BASE.COMPACT", new CompactProcedure());
@@ -44,6 +47,7 @@ public class BaseSchema extends JdbcSchema {
 		procedures.put("BASE.DELETE_PROCEDURE", new DeleteProcedure());
 		procedures.put("BASE.MEMORY_USAGE", new MemoryUsageProcedure());
 		procedures.put("BASE.DISK_USAGE", new DiskUsageProcedure());
+		procedures.put("BASE.REGISTER_SERVICE", new RegisterServiceProcedure());
 		functionMap.put("JSONPATH", ScalarFunctionImpl.create(JSONPathFunction.class, "run"));
 		functionMap.put("XPATH", ScalarFunctionImpl.create(XPathFunction.class, "run"));		
 	} 

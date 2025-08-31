@@ -62,4 +62,8 @@ public class IndexTable extends ReadTable {
 		}
 	}
 
+	@Override
+	public String getTableType() {
+		return "TABLE";
+	}
 }

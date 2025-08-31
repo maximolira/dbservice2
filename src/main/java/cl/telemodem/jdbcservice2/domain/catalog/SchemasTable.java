@@ -51,5 +51,8 @@ public class SchemasTable extends ReadTable {
 	public String getComments() {
 		return "tabla con los SCHEMAS";
 	}
-	
+	@Override
+	public String getTableType() {
+		return "TABLE";
+	}
 }

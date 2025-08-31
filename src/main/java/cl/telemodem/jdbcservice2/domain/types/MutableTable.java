@@ -89,6 +89,7 @@ public abstract class MutableTable implements ModifiableTable, CustomTable,Filte
 	public abstract List<Object[]> select(List<String> columns, Long snapshotId, List<Condition> cond);
 	public abstract Map<String, SqlTypeName> getTypes();
 	public abstract void deleteAll();
+	public abstract String getTableType();
 	public abstract void attach(DataProviderOutputPort mode);
 	public abstract void unattach();
 	public abstract void compact();

@@ -37,5 +37,10 @@ public class CatalogTable extends ReadTable {
 		return "Tabla con el CATALOGO";
 	}
 
+	@Override
+	public String getTableType() {
+		return "TABLE";
+	}
+
 	
 }

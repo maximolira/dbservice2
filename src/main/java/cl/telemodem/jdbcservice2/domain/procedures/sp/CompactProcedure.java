@@ -20,7 +20,7 @@ public class CompactProcedure extends ProcedureExecutor {
 
 	@Override
 	public String getComments() {
-		return "Compactar el/los archivoa binario de una tabla";
+		return "Compactar el archivos binario de una tabla";
 	}
 
 	@Override

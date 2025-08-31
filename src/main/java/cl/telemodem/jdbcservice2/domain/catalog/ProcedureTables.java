@@ -41,5 +41,8 @@ public class ProcedureTables extends ReadTable {
 	public String getComments() {
 		return "tabla de procedures";
 	}
-
+	@Override
+	public String getTableType() {
+		return "TABLE";
+	}
 }

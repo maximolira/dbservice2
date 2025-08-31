@@ -40,5 +40,8 @@ public class DatatypesTable extends ReadTable {
 		return "Tabla con los tipos de dato soportados";
 	}
 
-	
+	@Override
+	public String getTableType() {
+		return "TABLE";
+	}
 }

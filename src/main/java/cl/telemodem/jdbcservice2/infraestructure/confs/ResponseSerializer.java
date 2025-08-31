@@ -75,16 +75,16 @@ public class ResponseSerializer implements ResponseOutputPort {
         	PlainSelect plainSelect = (PlainSelect) sel;
         	selecteds = plainSelect.getSelectItems();	
 		} catch (Exception e) {
-			e.printStackTrace();
+			
 		}
     	for (int i = 1; i <= columnCount; i++) {
         	Map<String, Object> columnInfo = new HashMap<String, Object>();
         	try {
         			SelectItem<?> item = selecteds.get(i - 1);
             		var alias = item.getAlias().getName();
-            		columnInfo.put("name", alias);
+            		columnInfo.put("name", alias.toUpperCase().trim());
 			} catch (Exception e) {
-					columnInfo.put("name", metaData.getColumnName(i));
+					columnInfo.put("name", metaData.getColumnName(i).toUpperCase().trim());
 			}
             columnInfo.put("type", metaData.getColumnTypeName(i));
             columnInfo.put("size", metaData.getColumnDisplaySize(i));

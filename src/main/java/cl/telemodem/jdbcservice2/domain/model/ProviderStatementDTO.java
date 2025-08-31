@@ -37,5 +37,8 @@ public class ProviderStatementDTO {
 	private String procName;
 	private String procBody;
 	private String indexName;
+	private String datasourcename;
+	private String viewname;
+	private String viewSQL;
 	private Map<String, String> parameters;
 }

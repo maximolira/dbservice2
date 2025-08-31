@@ -8,5 +8,6 @@ public interface CustomTable {
 	public String getComments();
 	public String getTablename();
 	public void setComments(String comments);
+	public String getTableType();
 	public Map<String,SqlTypeName> getTypes();
 }

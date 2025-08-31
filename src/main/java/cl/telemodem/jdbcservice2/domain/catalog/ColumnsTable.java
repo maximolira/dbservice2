@@ -58,5 +58,8 @@ public class ColumnsTable extends ReadTable {
 		return "tabla de columnas";
 	}
 
-
+	@Override
+	public String getTableType() {
+		return "TABLE";
+	}
 }

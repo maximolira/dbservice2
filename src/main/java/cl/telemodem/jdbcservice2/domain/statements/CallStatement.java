@@ -61,7 +61,10 @@ public class CallStatement extends SqlStatementHandler {
 	
 	@Override
 	public void run(StatementDTO query, ProviderStatementDTO statementDTO) throws Exception {
-		throw new RuntimeException("Statement is not a query!");
+		var schema = engine.getAllSchemas().get(statementDTO.getSchema().toUpperCase());
+        if(schema.getLastReadOffset()	<= query.getOffset()) {        
+    		procedures.execute(statementDTO.getSchema(), statementDTO.getProcName(), statementDTO.getParameters());
+        }
 	}
 
 	@Override

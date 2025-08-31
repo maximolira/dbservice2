@@ -382,4 +382,9 @@ public class SaveableMutableTable extends MutableTable {
 		return isValid;
 	}
 
+	@Override
+	public String getTableType() {
+		return "TABLE";
+	}
+
 }

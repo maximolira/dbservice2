@@ -27,6 +27,7 @@ public abstract class ReadTable extends AbstractTable implements FilterableTable
 
 	public abstract String getComments();
 	public abstract Map<String,SqlTypeName> getTypes();
+	public abstract String getTableType();
 	public abstract List<Object[]> select(DataContext root, List<RexNode> filters);
 	
 	@Getter
