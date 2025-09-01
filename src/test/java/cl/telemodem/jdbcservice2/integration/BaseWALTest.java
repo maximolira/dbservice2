@@ -22,7 +22,6 @@ public class BaseWALTest {
 			System.setProperty("WAL_ACTIVE", "1");
 		    System.setProperty("WAL_FILEPATH",tempDir.toString());
 		} catch (IOException e) {
-			
 			e.printStackTrace();
 		}
 	}

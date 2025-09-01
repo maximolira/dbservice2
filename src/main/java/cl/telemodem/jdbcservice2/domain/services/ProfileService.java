@@ -30,6 +30,7 @@ public class ProfileService {
 		this.addPrivilege("EXECUTE", "BASE", defaultUsername.toUpperCase());
 		this.addPrivilege("COMPACT", "BASE", defaultUsername.toUpperCase());
 		this.addPrivilege("REGISTER", "BASE", defaultUsername.toUpperCase());
+		this.addPrivilege("CREATE_API_KEY", "BASE", defaultUsername.toUpperCase());
 		this.addPrivilege("SELECT", defaultUsername.toUpperCase(), defaultUsername.toUpperCase());
 		this.addPrivilege("CREATE", defaultUsername.toUpperCase(), defaultUsername.toUpperCase());
 		this.addPrivilege("DROP", defaultUsername.toUpperCase(), defaultUsername.toUpperCase());

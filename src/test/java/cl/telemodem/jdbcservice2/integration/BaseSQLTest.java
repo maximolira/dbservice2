@@ -40,5 +40,4 @@ public class BaseSQLTest {
 			throw new SQLException(e);
 		}
 	}
-	
 }

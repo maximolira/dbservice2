@@ -2,6 +2,7 @@ package cl.telemodem.jdbcservice2.domain.schemas;
 
 import org.apache.calcite.schema.impl.ScalarFunctionImpl;
 
+import cl.telemodem.jdbcservice2.domain.catalog.ApiKeysTable;
 import cl.telemodem.jdbcservice2.domain.catalog.CatalogTable;
 import cl.telemodem.jdbcservice2.domain.catalog.ColumnsTable;
 import cl.telemodem.jdbcservice2.domain.catalog.DatatypesTable;
@@ -15,6 +16,8 @@ import cl.telemodem.jdbcservice2.domain.catalog.TablesTable;
 import cl.telemodem.jdbcservice2.domain.procedures.functions.JSONPathFunction;
 import cl.telemodem.jdbcservice2.domain.procedures.functions.XPathFunction;
 import cl.telemodem.jdbcservice2.domain.procedures.sp.CompactProcedure;
+import cl.telemodem.jdbcservice2.domain.procedures.sp.CreateApiKeyProcedure;
+import cl.telemodem.jdbcservice2.domain.procedures.sp.DeleteApiKeyProcedure;
 import cl.telemodem.jdbcservice2.domain.procedures.sp.DeleteProcedure;
 import cl.telemodem.jdbcservice2.domain.procedures.sp.DiskUsageProcedure;
 import cl.telemodem.jdbcservice2.domain.procedures.sp.GetEnvProcedure;
@@ -38,6 +41,7 @@ public class BaseSchema extends JdbcSchema {
 		tableMap.put("SCHEDULED", new ScheduledTable());
 		tableMap.put("INDEXES", new IndexTable());
 		tableMap.put("SERVICES", new ServicesTable());
+		tableMap.put("API_KEYS", new ApiKeysTable());
 		procedures.put("BASE.GET_PROP", new GetPropProcedure());
 		procedures.put("BASE.GET_ENV", new GetEnvProcedure());
 		procedures.put("BASE.COMPACT", new CompactProcedure());
@@ -48,6 +52,8 @@ public class BaseSchema extends JdbcSchema {
 		procedures.put("BASE.MEMORY_USAGE", new MemoryUsageProcedure());
 		procedures.put("BASE.DISK_USAGE", new DiskUsageProcedure());
 		procedures.put("BASE.REGISTER_SERVICE", new RegisterServiceProcedure());
+		procedures.put("BASE.CREATE_API_KEY", new CreateApiKeyProcedure());
+		procedures.put("BASE.DELETE_API_KEY", new DeleteApiKeyProcedure());
 		functionMap.put("JSONPATH", ScalarFunctionImpl.create(JSONPathFunction.class, "run"));
 		functionMap.put("XPATH", ScalarFunctionImpl.create(XPathFunction.class, "run"));		
 	} 

@@ -4,6 +4,7 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.Base64;
+import java.util.Iterator;
 import java.util.Map;
 import org.json.JSONObject;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -20,6 +21,9 @@ public class SessionService implements SessionPort{
 	
 	@Autowired
 	private ProfileService pservice;
+	
+	@Autowired
+	private ExternalService external;
 	
 	@Override
 	public JSONObject getSession(String t) {
@@ -94,6 +98,19 @@ public class SessionService implements SessionPort{
 	   } else {
 		   throw new IllegalArgumentException("USER NOT EXISTS");
 	   }
+	}
+
+	@Override
+	public String getValidatedUsername(String apiKey) {
+		var listapiKeys = this.external.getApikeys();
+		for (Iterator<Map<String, Object>> iterator = listapiKeys.iterator(); iterator.hasNext();) {
+			Map<String, Object> map = iterator.next();
+			String apik = map.get("API_KEY").toString();
+			if(apik.equals(apiKey)) {
+				return map.get("SCHEMA").toString();
+			}
+		}
+		throw new IllegalArgumentException("APIKEY NOT FOUND");
 	}
 
 

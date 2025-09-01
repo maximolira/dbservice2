@@ -265,6 +265,7 @@ rule "WALisExecute"
    	   $queryDTO : QueryContextDTO( query != null, query.trim().toUpperCase().startsWith("EXECUTE ") )
    then
         if (callStatement.isAbleTo($queryDTO)) {
+        	engineService.commit($queryDTO);
         	callStatement.call($queryDTO);
         } else {
        		throw new IllegalAccessError("Unauthorized: insufficient privileges for CALL statement");

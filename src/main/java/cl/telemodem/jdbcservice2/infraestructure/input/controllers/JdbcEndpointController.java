@@ -39,26 +39,21 @@ public class JdbcEndpointController {
     public ResponseEntity<String> execute(
             @RequestHeader("Authorization") String authorizationHeader,
             @RequestBody String bodyStr) throws Exception {
-
         var body = sanitizeBody(bodyStr);
         String queryStatement = new JSONObject(body).getString("sql");
         log.info("header: {}", authorizationHeader);
         String authCode = authorizationHeader.substring(7);
         try {
-        	JSONObject session = this.session.getSession(authCode);
-        	if (this.session.validate(authCode, engine.getAllSchemas())) {
-        		JSONArray result = new JSONArray();
-        		var list = this.engine.executeStatements(queryStatement, session.getString("username"));
-        		for (Iterator<QueryContextDTO> iterator = list.iterator(); iterator.hasNext();) {
-					QueryContextDTO queryContextDTO = iterator.next();
-					result.put(serializer.build(queryContextDTO));
-				}
-        		return ResponseEntity.ok()
-        			    .contentType(MediaType.APPLICATION_JSON)
-        			    .body(result.toString());       
-            } else {
-                throw new IllegalArgumentException("user not authorized");
-            }
+        	String derivatedUsername = this.session.getValidatedUsername(authCode);
+        	JSONArray result = new JSONArray();
+        	var list = this.engine.executeStatements(queryStatement, derivatedUsername);
+        	for (Iterator<QueryContextDTO> iterator = list.iterator(); iterator.hasNext();) {
+				QueryContextDTO queryContextDTO = iterator.next();
+				result.put(serializer.build(queryContextDTO));
+			}
+        	return ResponseEntity.ok()
+        		.contentType(MediaType.APPLICATION_JSON)
+        		.body(result.toString());       
 		} catch (JSONException e) {
 			throw new IllegalArgumentException("user not authorized");
 		}    
