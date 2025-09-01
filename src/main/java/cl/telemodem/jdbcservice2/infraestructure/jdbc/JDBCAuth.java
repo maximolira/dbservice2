@@ -1,6 +1,5 @@
 package cl.telemodem.jdbcservice2.infraestructure.jdbc;
 
-import java.net.HttpURLConnection;
 import java.nio.charset.StandardCharsets;
 import java.security.SecureRandom;
 import java.util.Base64;
@@ -12,85 +11,70 @@ import org.json.JSONObject;
 
 public class JDBCAuth {
 
-	private String username;
-	private String password;
-	private String nurl;
-	public JDBCAuth(String url, String username, String password){
-		this.username = username;
-		this.password = password;
-		this.nurl = url.replace("jdbc:service:", "http://") + "/jdbc/execute";
-	}
-	
-	public void secure(HttpURLConnection connection) {
-		var desafio = generateRandomKey(16);
-		Map<String,String> blindFirm = generateBlind(password, desafio);
-		blindFirm.put("challenge", desafio);
-		blindFirm.put("username", username);
-		blindFirm.put("mode", "included");
-		JSONObject json = new JSONObject(blindFirm);
-		String encodedAuthorization = Base64.getEncoder().encodeToString(json.toString().getBytes(StandardCharsets.UTF_8));
-		connection.setRequestProperty("Authorization", "Bearer " + encodedAuthorization);
-	}
-	
-	private Map<String,String> generateBlind(String password, String desafio){
-		Map<String,String> map = new HashMap<>();
+    private String username;
+    private String password;
+    private String nurl;
+
+    public JDBCAuth(String url, String username, String password){
+        this.username = username;
+        this.password = password;
+        // URL para WebSocket
+        this.nurl = url.replace("jdbc:service:", "ws://") + "/ws/jdbc";
+    }
+
+    /** Devuelve un token simple para la URL */
+    public String getToken() {
+        Map<String,String> blindFirm = generateBlind(password, "fixedChallenge");
+        JSONObject json = new JSONObject(blindFirm);
+        return Base64.getEncoder().encodeToString(json.toString().getBytes(StandardCharsets.UTF_8));
+    }
+
+    private Map<String,String> generateBlind(String password, String challenge){
+        Map<String,String> map = new HashMap<>();
         String passwordHash = hashSHA256(password);
         String privateKey = generateRandomKey(16);
         String publicKey = hashSHA256(passwordHash + privateKey);
-        String challengeHash = hashSHA256(desafio);
+        String challengeHash = hashSHA256(challenge);
         String blindSignature = hashSHA256(publicKey + challengeHash);
         map.put("private_key", privateKey);
         map.put("blind_signature", blindSignature);
+        map.put("challenge", challenge);
+        map.put("username", username);
+        map.put("mode", "included");
         return map;
-	}
-	
-	private String generateRandomKey(int length) {
-	    SecureRandom secureRandom = new SecureRandom();
-	    byte[] key = new byte[length];
-	    secureRandom.nextBytes(key);
-	    return bytesToHex(key);
-	}
-	private String hashSHA256(String input) {
-	    SHA256Digest digest = new SHA256Digest();
-	    byte[] hash = new byte[digest.getDigestSize()];
-	    byte[] inputBytes = input.getBytes(StandardCharsets.UTF_8);
-	    digest.update(inputBytes, 0, inputBytes.length);
-	    digest.doFinal(hash, 0);
-	    return bytesToHex(hash);
-	}
-	private String bytesToHex(byte[] bytes) {
-	    StringBuilder hexString = new StringBuilder(2 * bytes.length);
-	    for (byte b : bytes) {
-	        String hex = Integer.toHexString(0xff & b);
-	        if (hex.length() == 1) {
-	            hexString.append('0');
-	        }
-	        hexString.append(hex);
-	    }
-	    return hexString.toString();
-	}
+    }
 
-	public String getUsername() {
-		return username;
-	}
+    private String generateRandomKey(int length) {
+        SecureRandom secureRandom = new SecureRandom();
+        byte[] key = new byte[length];
+        secureRandom.nextBytes(key);
+        return bytesToHex(key);
+    }
 
-	public void setUsername(String username) {
-		this.username = username;
-	}
+    private String hashSHA256(String input) {
+        SHA256Digest digest = new SHA256Digest();
+        byte[] hash = new byte[digest.getDigestSize()];
+        byte[] inputBytes = input.getBytes(StandardCharsets.UTF_8);
+        digest.update(inputBytes, 0, inputBytes.length);
+        digest.doFinal(hash, 0);
+        return bytesToHex(hash);
+    }
 
-	public String getPassword() {
-		return password;
-	}
+    private String bytesToHex(byte[] bytes) {
+        StringBuilder hexString = new StringBuilder(2 * bytes.length);
+        for (byte b : bytes) {
+            String hex = Integer.toHexString(0xff & b);
+            if (hex.length() == 1) hexString.append('0');
+            hexString.append(hex);
+        }
+        return hexString.toString();
+    }
 
-	public void setPassword(String password) {
-		this.password = password;
-	}
+    public String getUsername() {
+        return username;
+    }
 
-	public String getNurl() {
-		return nurl;
-	}
-
-	public void setNurl(String nurl) {
-		this.nurl = nurl;
-	}
+    public String getNurl() {
+        return nurl;
+    }
 }

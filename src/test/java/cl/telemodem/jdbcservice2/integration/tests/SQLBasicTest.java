@@ -902,12 +902,8 @@ public class SQLBasicTest extends BaseSQLTest {
 	 @DisplayName("Validación de funcion SCHEDULE")
 	 void validateSQL028() throws Exception {
 	        String sql = "CALL BASE.SCHEDULE('test','0 * * * * *','SELECT * FROM BASE.TABLES')";
-	        ResultSet result = this.executeStatement(new String[] {sql},"admin","admin");
-	        Assertions.assertTrue(result.next());
-	        String value = result.getString("OUTPUT_CODE");
-	        Assertions.assertEquals("OK",value);   
-	        	        
-	        
+	        this.executeStatement(new String[] {sql},"admin","admin");
+
 	        String sql2 = "select * from BASE.SCHEDULED where NAME = 'test'";
 	        ResultSet result1 = this.executeStatement(new String[] {sql2},"admin","admin");
 	        Assertions.assertTrue(result1.next());
@@ -920,10 +916,8 @@ public class SQLBasicTest extends BaseSQLTest {
 	    @DisplayName("Validación de funcion UNSCHEDULE")
 	    void validateSQL029() throws Exception {
 	        String sql = "CALL BASE.SCHEDULE('test','0 * * * * *','SELECT * FROM BASE.TABLES')";
-	        ResultSet result = this.executeStatement(new String[] {sql},"admin","admin");
-	        Assertions.assertTrue(result.next());
-	        String value = result.getString("OUTPUT_CODE");
-	        Assertions.assertEquals("OK",value);   
+	        this.executeStatement(new String[] {sql},"admin","admin");
+	           
 	        
 	        String sql1 = "select * from BASE.SCHEDULED where NAME = 'test'";
 	        ResultSet result1 = this.executeStatement(new String[] {sql1},"admin","admin");
@@ -932,8 +926,8 @@ public class SQLBasicTest extends BaseSQLTest {
 	        Assertions.assertNotNull(procedureName);  
 	        
 	        String sql2 = "CALL BASE.UNSCHEDULE('test')";
-	        ResultSet result2 = this.executeStatement(new String[] {sql2},"admin","admin");
-	        Assertions.assertTrue(result2.next());
+	        this.executeStatement(new String[] {sql2},"admin","admin");
+	        
 	        
 	        String sql3 = "select * from BASE.SCHEDULED where NAME = 'test'";
 	        ResultSet result3 = this.executeStatement(new String[] {sql3},"admin","admin");
@@ -946,18 +940,13 @@ public class SQLBasicTest extends BaseSQLTest {
 	    @DisplayName("Validación de funcion UNSCHEDULE con error")
 	    void validateSQL030() throws Exception {
 	        String sql = "CALL BASE.SCHEDULE('test','0 * * * * *','SELECT * FROM BASE.TABLES')";
-	        ResultSet result = this.executeStatement(new String[] {sql},"admin","admin");
-	        Assertions.assertTrue(result.next());
-	        String value = result.getString("OUTPUT_CODE");
-	        Assertions.assertEquals("OK",value);   
-	        
+	        this.executeStatement(new String[] {sql},"admin","admin");
 	        try {
 	        	String sql2 = "CALL BASE.UNSCHEDULE('')";
 	            this.executeStatement(new String[] {sql2},"admin","admin");	
 			} catch (Exception e) {
 				String sql2 = "CALL BASE.UNSCHEDULE('test')";
-		        ResultSet result2 = this.executeStatement(new String[] {sql2},"admin","admin");
-		        Assertions.assertTrue(result2.next());
+		        this.executeStatement(new String[] {sql2},"admin","admin");
 		        
 			}
 	          

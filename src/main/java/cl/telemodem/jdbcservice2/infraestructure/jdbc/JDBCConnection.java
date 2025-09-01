@@ -1,9 +1,6 @@
 package cl.telemodem.jdbcservice2.infraestructure.jdbc;
 
-import java.io.IOException;
-import java.net.HttpURLConnection;
-import java.net.URI;
-import java.net.URL;
+import java.net.URLEncoder;
 import java.sql.Array;
 import java.sql.Blob;
 import java.sql.Clob;
@@ -25,42 +22,31 @@ public class JDBCConnection implements Connection {
 	private Boolean active;
 	private JDBCAuth handler;
 	
-	public JDBCConnection(JDBCAuth handler) throws SQLException {
-		this.handler = handler;
-		this.active = true;
-		this.validateCredentials();
-	}
-
-	static public HttpURLConnection makeConnection(JDBCAuth handler,String sqlQuery) throws IOException {
-		URL endpoint = URI.create(handler.getNurl()).toURL();
-        HttpURLConnection conn = (HttpURLConnection) endpoint.openConnection();
-        conn.setRequestMethod("POST");
-        conn.setDoOutput(true);
-        conn.setRequestProperty("Content-Type", "application/json");
-        handler.secure(conn); // Agregar autenticación
-        String jsonBody = "{\"sql\":\""+sqlQuery+"\"}";
-        System.out.println(jsonBody);
-        conn.getOutputStream().write(jsonBody.getBytes());
-        return conn;
-	}
+	private JDBCSocketClient socketClient;
 	
-	private void validateCredentials() throws SQLException {
-        try {
-            HttpURLConnection conn = makeConnection(handler,"SELECT * FROM BASE.TABLES");
-            int responseCode = conn.getResponseCode();
-            if (responseCode != HttpURLConnection.HTTP_OK) {
-                String errorMessage = JDBCParser.readErrorMessage(conn);
-                conn.disconnect();
-                throw new SQLException("Authentication failed. HTTP response code: " + responseCode + ". Error: " + errorMessage);
-            }
-
-            conn.disconnect();
-        } catch (Exception e) {
-        	e.printStackTrace();
-            throw new SQLException("Error validating credentials: " + e.getMessage(), e);
-        }
-    }
-
+	public JDBCConnection(JDBCAuth handler) throws SQLException {
+	    this.handler = handler;
+	    this.active = true;
+	    try {
+	        String url = handler.getNurl() + "?token=" + URLEncoder.encode(handler.getToken(), "UTF-8");
+	        this.socketClient = new JDBCSocketClient(url);
+	        this.socketClient.connect();
+	    } catch (Exception e) {
+	        throw new SQLException("Failed to open WebSocket connection: " + e.getMessage(), e);
+	    }
+	}
+	public JDBCConnection(JDBCAuth handler, JDBCSocketClient clientMock) throws SQLException {
+	    this.handler = handler;
+	    this.active = true;
+	    this.socketClient = clientMock; // inyectado, no se conecta
+	}
+	public String sendQuery(String sql) throws SQLException {
+	    try {
+	        return this.socketClient.sendQuery(sql);
+	    } catch (Exception e) {
+	        throw new SQLException("Failed to execute query via WebSocket: " + e.getMessage(), e);
+	    }
+	}
     
 	
 	@Override
@@ -116,7 +102,14 @@ public class JDBCConnection implements Connection {
 
 	@Override
 	public void close() throws SQLException {
-		this.active = false;
+	    this.active = false;
+	    try {
+	    	if (this.socketClient != null) {
+		        this.socketClient.close();
+		    }	
+		} catch (Exception e) {
+			throw new SQLException(e);
+		}
 	}
 
 	@Override

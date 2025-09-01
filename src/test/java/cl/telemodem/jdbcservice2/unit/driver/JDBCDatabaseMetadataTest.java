@@ -1,16 +1,11 @@
 package cl.telemodem.jdbcservice2.unit.driver;
 
-
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
-
 import java.sql.SQLException;
-
-import org.json.JSONArray;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.MockedConstruction;
-
 import cl.telemodem.jdbcservice2.infraestructure.jdbc.JDBCAuth;
 import cl.telemodem.jdbcservice2.infraestructure.jdbc.JDBCConnection;
 import cl.telemodem.jdbcservice2.infraestructure.jdbc.JDBCDatabaseMetadata;

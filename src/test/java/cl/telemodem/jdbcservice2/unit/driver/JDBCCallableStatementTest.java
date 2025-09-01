@@ -3,123 +3,81 @@ package cl.telemodem.jdbcservice2.unit.driver;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
-import java.io.InputStream;
-import java.net.HttpURLConnection;
-import java.sql.SQLException;
+import org.json.JSONArray;
+import org.json.JSONObject;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-import cl.telemodem.jdbcservice2.infraestructure.jdbc.JDBCAuth;
-import cl.telemodem.jdbcservice2.infraestructure.jdbc.JDBCCallableStatement;
-import cl.telemodem.jdbcservice2.infraestructure.jdbc.JDBCConnection;
-import cl.telemodem.jdbcservice2.infraestructure.jdbc.JDBCParser;
-import cl.telemodem.jdbcservice2.infraestructure.jdbc.JDBCResultSet;
+import cl.telemodem.jdbcservice2.infraestructure.jdbc.*;
 
 class JDBCCallableStatementTest {
 
-    private JDBCConnection mockConnection;
+    private JDBCConnection conn;
     private JDBCCallableStatement stmt;
-    private JDBCAuth auth;
-    
+    private JDBCSocketClient mockSocket;
+
     @BeforeEach
-    void setUp() {
-        mockConnection = mock(JDBCConnection.class);
-        auth = mock(JDBCAuth.class);
-        when(mockConnection.getHandler()).thenReturn(auth);
-        stmt = new JDBCCallableStatement(mockConnection, "SELECT * FROM test", 0, 0);
+    void setUp() throws Exception {
+        // Mock del auth
+        JDBCAuth auth = mock(JDBCAuth.class);
+        when(auth.getNurl()).thenReturn("ws://localhost:8080/ws");
+        when(auth.getToken()).thenReturn("dummyToken");
+
+        // Mock del socket
+        mockSocket = mock(JDBCSocketClient.class);
+
+        // Usamos el constructor de test que inyecta el socket
+        conn = new JDBCConnection(auth, mockSocket);
+
+        stmt = new JDBCCallableStatement(conn, "SELECT * FROM test", 0, 0);
     }
 
     @Test
-    void testConstructorAndGetConnection() throws SQLException {
-        assertSame(mockConnection, stmt.getConnection());
+    void testExecuteQuery_callsSocketClient() throws Exception {
+        // Construimos el JSON que espera JDBCResultSet
+        JSONObject firstResult = new JSONObject();
+        firstResult.put("resultArray", new JSONArray());      // filas de prueba
+        firstResult.put("metadataArray", new JSONArray());    // columnas de prueba
+
+        JSONArray fakeResponse = new JSONArray();
+        fakeResponse.put(firstResult);
+
+        // Mockeamos sendQuery para devolver nuestro JSONArray como string
+        when(mockSocket.sendQuery(anyString())).thenReturn(fakeResponse.toString());
+
+        // Ejecutamos la consulta
+        JDBCResultSet rs = stmt.executeQuery("SELECT 1");
+
+        assertNotNull(rs);  // Verificamos que no sea null
+        verify(mockSocket).sendQuery("SELECT 1");
     }
 
     @Test
-    void testExecuteQuery_success() throws Exception {
-        // Mock HTTP connection
-        HttpURLConnection mockHttp = mock(HttpURLConnection.class);
-        when(mockHttp.getResponseCode()).thenReturn(HttpURLConnection.HTTP_OK);
-        InputStream is = mock(InputStream.class);
-        when(mockHttp.getInputStream()).thenReturn(is);
-        try (var mockedStatic = mockStatic(JDBCConnection.class)) {
-            mockedStatic.when(() -> JDBCConnection.makeConnection(any(), anyString())).thenReturn(mockHttp);
+    void testExecuteUpdate_callsSocketClient() throws Exception {
+        try (var parserMock = mockStatic(JDBCParser.class)) {
+            parserMock.when(() -> JDBCParser.readUpdateCount(any()))
+                      .thenReturn(5);
 
-            // Mock parseResultSet
-            var mockResultSet = mock(JDBCResultSet.class);
-            try (var parserMock = mockStatic(JDBCParser.class)) {
-                parserMock.when(() -> JDBCParser.parseResultSet(any(), anyString()))
-                        .thenReturn(mockResultSet);
+            when(mockSocket.sendQuery("UPDATE test SET x=1")).thenReturn("5");
 
-                var result = stmt.executeQuery("SELECT 1");
-                assertTrue(true);
-            }
-        }
-    }
-    @Test
-    void testExecuteErrorQuery_success() throws Exception {
-        // Mock HTTP connection
-        HttpURLConnection mockHttp = mock(HttpURLConnection.class);
-        when(mockHttp.getResponseCode()).thenReturn(HttpURLConnection.HTTP_BAD_GATEWAY);
-        InputStream is = mock(InputStream.class);
-        when(mockHttp.getInputStream()).thenReturn(is);
-        try (var mockedStatic = mockStatic(JDBCConnection.class)) {
-            mockedStatic.when(() -> JDBCConnection.makeConnection(any(), anyString())).thenReturn(mockHttp);
+            int rows = stmt.executeUpdate("UPDATE test SET x=1");
 
-            // Mock parseResultSet
-            var mockResultSet = mock(JDBCResultSet.class);
-            try (var parserMock = mockStatic(JDBCParser.class)) {
-                parserMock.when(() -> JDBCParser.parseResultSet(any(), anyString()))
-                        .thenReturn(mockResultSet);
-
-                try {
-                	var result = stmt.executeQuery("SELECT 1");
-                    assertNotNull(result);	
-				} catch (Exception e) {
-					assertTrue(true);
-				}
-                
-            }
+            assertEquals(5, rows);
+            verify(mockSocket).sendQuery("UPDATE test SET x=1");
         }
     }
 
     @Test
-    void testExecuteUpdate_success() throws Exception {
-        HttpURLConnection mockHttp = mock(HttpURLConnection.class);
-        when(mockHttp.getResponseCode()).thenReturn(HttpURLConnection.HTTP_OK);
-
-        try (var mockedStatic = mockStatic(JDBCConnection.class)) {
-            mockedStatic.when(() -> JDBCConnection.makeConnection(any(), anyString()))
-                    .thenReturn(mockHttp);
-
-            try (var parserMock = mockStatic(JDBCParser.class)) {
-                parserMock.when(() -> JDBCParser.readUpdateCount(any()))
-                        .thenReturn(1);
-
-                int rows = stmt.executeUpdate("UPDATE test SET x=1");
-                assertEquals(1, rows);
-            }
-        }
-    }
-
-    @Test
-    void testExecuteSelect_callsExecuteQuery() throws Exception {
+    void testExecute_selectAndUpdate() throws Exception {
         JDBCCallableStatement spyStmt = spy(stmt);
+
         doReturn(mock(JDBCResultSet.class)).when(spyStmt).executeQuery(anyString());
+        doReturn(3).when(spyStmt).executeUpdate(anyString());
 
-        boolean result = spyStmt.execute("SELECT * FROM table");
-        assertTrue(result);
+        assertTrue(spyStmt.execute("SELECT * FROM table"));
+        assertTrue(spyStmt.execute("UPDATE table SET col=1"));
+
         verify(spyStmt).executeQuery("SELECT * FROM table");
-    }
-
-    @Test
-    void testExecuteUpdate_callsExecuteUpdate() throws Exception {
-        JDBCCallableStatement spyStmt = spy(stmt);
-        doReturn(1).when(spyStmt).executeUpdate(anyString());
-
-        boolean result = spyStmt.execute("UPDATE table SET col=1");
-        assertTrue(result);
         verify(spyStmt).executeUpdate("UPDATE table SET col=1");
     }
-
-    
 }

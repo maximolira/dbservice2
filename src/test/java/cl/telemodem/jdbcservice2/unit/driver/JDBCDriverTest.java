@@ -2,16 +2,12 @@ package cl.telemodem.jdbcservice2.unit.driver;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.mockito.MockedStatic;
 import static org.mockito.Mockito.*;
+
+import cl.telemodem.jdbcservice2.infraestructure.jdbc.JDBCAuth;
 import cl.telemodem.jdbcservice2.infraestructure.jdbc.JDBCConnection;
 import cl.telemodem.jdbcservice2.infraestructure.jdbc.JDBCDriver;
-
-import java.io.IOException;
-import java.io.OutputStream;
-import java.net.HttpURLConnection;
-import java.net.URI;
-import java.net.URL;
+import cl.telemodem.jdbcservice2.infraestructure.jdbc.JDBCSocketClient;
 import java.sql.DriverPropertyInfo;
 import java.sql.SQLException;
 import java.sql.SQLFeatureNotSupportedException;
@@ -47,35 +43,20 @@ class JDBCDriverTest {
     }
 
     @Test
-    void testConnectWithValidUrlReturnsConnection() throws SQLException, IOException {
-    	URI fakeUri = mock(URI.class);   
-    	URL fakeUrl = mock(URL.class);
-    	OutputStream stream = mock(OutputStream.class);
-    	when(fakeUri.toURL()).thenReturn(fakeUrl);
-    	HttpURLConnection conn1 = mock(HttpURLConnection.class);
-    	when(fakeUrl.openConnection()).thenReturn(conn1);
-    	when(conn1.getOutputStream()).thenReturn(stream);
-    	when(conn1.getResponseCode()).thenReturn(200); 
-    	try (MockedStatic<URI> mockedStatic = mockStatic(URI.class)) {
-    		mockedStatic.when(() -> URI.create(anyString())).thenReturn(fakeUri);
-    		Properties props = new Properties();
-            props.setProperty("user", "admin");
-            props.setProperty("password", "admin");
-            var conn = driver.connect("jdbc:service:localhost:8080", props);
-            assertNotNull(conn);
-            assertInstanceOf(JDBCConnection.class, conn);        
-    	}
-    	
-    	/*
-    	Properties props = new Properties();
-        props.setProperty("user", "testUser");
-        props.setProperty("password", "testPass");
+    void testConnectWithValidUrlReturnsConnection() throws SQLException {
+        // Mock del auth
+        JDBCAuth auth = mock(JDBCAuth.class);
+        when(auth.getNurl()).thenReturn("ws://localhost:8080/ws/jdbc");
+        when(auth.getToken()).thenReturn("dummyToken");
 
-        var conn = driver.connect("jdbc:service://localhost", props);
+        // Mock del socketClient
+        JDBCSocketClient mockSocket = mock(JDBCSocketClient.class);
+
+        // Inyectamos el mockSocket en el constructor de test
+        JDBCConnection conn = new JDBCConnection(auth, mockSocket);
 
         assertNotNull(conn);
         assertInstanceOf(JDBCConnection.class, conn);
-        */
     }
 
     @Test

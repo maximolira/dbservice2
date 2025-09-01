@@ -399,41 +399,31 @@ public class JDBCCallableStatement implements CallableStatement {
 	public JDBCResultSet executeQuery(String sql) throws SQLException {
 	    try {
 	        this.sql = sql;
-	        HttpURLConnection conn = JDBCConnection.makeConnection(this.connection.getHandler(),sql);
-	        int responseCode = conn.getResponseCode();
-	        if (responseCode == HttpURLConnection.HTTP_OK) {
-	        	var parsed = JDBCParser.parseResultSet(conn.getInputStream(),this.connection.getHandler().getUsername());
-	        	conn.disconnect();
-	        	return parsed;
-	        } else {
-	        	conn.disconnect();
-	            throw new SQLException("Failed to execute query. HTTP response code: " + responseCode);
-	        }
+	        // Enviar la consulta usando WebSocket
+	        String response = this.connection.sendQuery(sql);
+	        // Parsear la respuesta en JSON a JDBCResultSet
+	        return JDBCParser.parseResultSet(response, this.connection.getHandler().getUsername());
 	    } catch (Exception e) {
-	        throw new SQLException("Error executing query: " + e.getMessage(), e);
+	        throw new SQLException("Error executing query via WebSocket: " + e.getMessage(), e);
 	    }
 	}
-
+	
+	
+	
 	@Override
 	public int executeUpdate(String sql) throws SQLException {
 	    try {
 	        this.sql = sql;
-	        HttpURLConnection conn = JDBCConnection.makeConnection(this.connection.getHandler(),sql);
-	        int responseCode = conn.getResponseCode();
-	        if (responseCode == HttpURLConnection.HTTP_OK) {
-	            // Read the response and return the number of affected rows
-	            var intv = JDBCParser.readUpdateCount(conn.getInputStream());
-	            conn.disconnect();
-	            return intv;
-	        } else {
-	            throw new SQLException("Failed to execute update. HTTP response code: " + responseCode);
-	        }
+	        // Enviar la consulta usando WebSocket y obtener String
+	        String response = this.connection.sendQuery(sql);
+	        // Parsear directamente el update count
+	        return JDBCParser.readUpdateCount(response);
 	    } catch (Exception e) {
-	        throw new SQLException("Error executing update: " + e.getMessage(), e);
+	        throw new SQLException("Error executing update via WebSocket: " + e.getMessage(), e);
 	    }
 	}
-
 	
+		
 
 
 	@Override
