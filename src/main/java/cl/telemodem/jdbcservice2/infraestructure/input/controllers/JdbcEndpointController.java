@@ -49,7 +49,12 @@ public class JdbcEndpointController {
             	var list = this.engine.executeStatements(queryStatement, derivatedUsername);
             	for (Iterator<QueryContextDTO> iterator = list.iterator(); iterator.hasNext();) {
     				QueryContextDTO queryContextDTO = iterator.next();
-    				result.put(serializer.build(queryContextDTO));
+    				if(queryContextDTO.getHasError()) {
+    					throw queryContextDTO.getException();
+    				} else {
+    					result.put(serializer.build(queryContextDTO));	
+    				}
+    				
     			}
             	return ResponseEntity.ok()
             		.contentType(MediaType.APPLICATION_JSON)

@@ -36,7 +36,7 @@ public class BaseSQLTest {
 	        } else {
 	            return null;
 	        }
-	    } catch (Exception e) {
+	    } catch (Throwable e) {
 			throw new SQLException(e);
 		}
 	}

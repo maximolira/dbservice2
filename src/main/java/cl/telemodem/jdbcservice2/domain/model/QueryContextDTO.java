@@ -11,7 +11,9 @@ import lombok.Setter;
 public class QueryContextDTO {
 	private String queryId;
 	private String query;
-	private boolean collectStatistics;
+	private Boolean collectStatistics;
+	private Exception exception;
+	private Boolean hasError;
 	private String owner;
 	private Long snapshotId;
 	private QueryResultIterator resultIterator; 

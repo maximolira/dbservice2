@@ -189,6 +189,7 @@ public class EngineService implements EnginePort {
             queryDTO.setCollectStatistics(collect);
             queryDTO.setOwner(owner.toUpperCase().trim());
     		queryDTO.setHasResultSet(false);
+    		queryDTO.setHasError(false);
             QueryContextConfiguration.setQuery(queryDTO);
             KieSession kieSession = kieContainer.newKieSession();
             Map<String, String> salida = new HashMap<>();
@@ -204,7 +205,7 @@ public class EngineService implements EnginePort {
             kieSession.fireAllRules();
             kieSession.dispose();
             return queryDTO;
-        } catch (Exception e) {
+        } catch (Throwable e) {
             throw new RuntimeException(e.getMessage(), e);
         }
     }

@@ -31,7 +31,7 @@ public class DropTableStatement extends SqlStatementHandler  {
 		if(schema.getLastReadOffset()	< query.getOffset()) {
 			schema.setLastReadOffset(query.getOffset());
 			String tablename = statementDTO.getTable();
-			((MutableTable) schema.getTableMap().get(tablename)).unattach();
+			((MutableTable) schema.getTableMap().get(tablename.trim().toUpperCase())).unattach();
 			schema.getTableMap().remove(tablename);
 			engine.getAllSchemas().put(statementDTO.getSchema(), schema);
 		}

@@ -82,6 +82,7 @@ public class ExternalService {
 		    Map.entry("INT2", "INTEGER"),
 		    Map.entry("INT4", "INTEGER"),
 		    Map.entry("INT8", "INTEGER"),
+		    Map.entry("INTEGER", "INTEGER"),
 		    Map.entry("NUMERIC", "INTEGER"),
 		    Map.entry("TINYINT", "INTEGER"),
 		    Map.entry("SMALLINT", "INTEGER"),

@@ -72,7 +72,11 @@ public class JdbcWebSocketHandler extends TextWebSocketHandler {
             var list = this.engine.executeStatements(queryStatement, username);
             for (Iterator<QueryContextDTO> iterator = list.iterator(); iterator.hasNext();) {
                     QueryContextDTO queryContextDTO = iterator.next();
-                    result.put(serializer.build(queryContextDTO));
+                    if(queryContextDTO.getHasError()) {
+    					throw queryContextDTO.getException();
+    				} else {
+    					result.put(serializer.build(queryContextDTO));	
+    				}
             }
             sendSafe(webSocketSession, result.toString());
         } catch (Exception | IllegalAccessError e) {

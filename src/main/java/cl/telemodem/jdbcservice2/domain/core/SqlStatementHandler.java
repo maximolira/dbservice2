@@ -65,8 +65,8 @@ public abstract class SqlStatementHandler {
         	var statementDTO = this.parse(dto);
             this.run(dto,statementDTO);	
 		} catch (Exception e) {
-			e.printStackTrace();
-			throw new IllegalAccessError("not authorized");
+			query.setHasError(true);
+			query.setException(e);
 		}
     	
     }

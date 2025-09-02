@@ -43,7 +43,7 @@ public class MetricsAspect {
     /** Versión central, puede tirar Throwable (para AOP) */
     private Object executeWithMetrics(Callable<Object> action, String typeName, String methodName) throws Throwable {
         QueryContextDTO ctx = QueryContextConfiguration.getQuery();
-        if (ctx == null || !ctx.isCollectStatistics()) {
+        if (ctx == null || !ctx.getCollectStatistics()) {
             return action.call();
         }
         Long startTime = System.nanoTime();
