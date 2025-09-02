@@ -1,6 +1,5 @@
 package cl.telemodem.jdbcservice2.domain.core;
 
-import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -89,7 +88,7 @@ public class MetricsAspect {
     @Scheduled(fixedDelay = 60000) // cada 60s después de terminar la tarea anterior
     public void clearStatistics() {
     	log.info("Flushing statistics...");
-    	long cutoff = System.nanoTime() - TimeUnit.MINUTES.toNanos(1);
+    	long cutoff = System.nanoTime() - TimeUnit.HOURS.toNanos(1);
         statistics.removeIf(map -> {
             Object createdAt = map.get("CREATED_AT");
             if (createdAt instanceof Long ts) {

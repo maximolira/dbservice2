@@ -631,5 +631,10 @@ public class SQLCatalogTest extends BaseSQLTest {
         String sql = "DESCRIBE SELECT * FROM BASE.TABLES";
         ResultSet result = this.executeStatement(new String[] {sql},"admin","admin");
         Assertions.assertTrue(result.next());
+        
+        String sql2 = "select * from BASE.STATISTICS";
+        ResultSet result2 = this.executeStatement(new String[] {sql2},"admin","admin");
+        Assertions.assertTrue(result2.next());
+        
     }
 }

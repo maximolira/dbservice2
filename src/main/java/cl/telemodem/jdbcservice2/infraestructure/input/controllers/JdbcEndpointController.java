@@ -3,7 +3,6 @@ package cl.telemodem.jdbcservice2.infraestructure.input.controllers;
 import java.util.Iterator;
 
 import org.json.JSONArray;
-import org.json.JSONException;
 import org.json.JSONObject;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
@@ -45,17 +44,22 @@ public class JdbcEndpointController {
         String authCode = authorizationHeader.substring(7);
         try {
         	String derivatedUsername = this.session.getValidatedUsername(authCode);
-        	JSONArray result = new JSONArray();
-        	var list = this.engine.executeStatements(queryStatement, derivatedUsername);
-        	for (Iterator<QueryContextDTO> iterator = list.iterator(); iterator.hasNext();) {
-				QueryContextDTO queryContextDTO = iterator.next();
-				result.put(serializer.build(queryContextDTO));
-			}
-        	return ResponseEntity.ok()
-        		.contentType(MediaType.APPLICATION_JSON)
-        		.body(result.toString());       
-		} catch (JSONException e) {
-			throw new IllegalArgumentException("user not authorized");
+        	if(derivatedUsername != null) {
+        		JSONArray result = new JSONArray();
+            	var list = this.engine.executeStatements(queryStatement, derivatedUsername);
+            	for (Iterator<QueryContextDTO> iterator = list.iterator(); iterator.hasNext();) {
+    				QueryContextDTO queryContextDTO = iterator.next();
+    				result.put(serializer.build(queryContextDTO));
+    			}
+            	return ResponseEntity.ok()
+            		.contentType(MediaType.APPLICATION_JSON)
+            		.body(result.toString());	
+        	}
+        	throw new IllegalArgumentException("user not authorized");
+		} catch (Exception e) {
+			return ResponseEntity.internalServerError()
+					.contentType(MediaType.APPLICATION_JSON)
+					.body(e.getMessage());
 		}    
     }
 
