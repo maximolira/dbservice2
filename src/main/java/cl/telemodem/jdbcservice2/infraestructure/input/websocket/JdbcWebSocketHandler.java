@@ -65,7 +65,6 @@ public class JdbcWebSocketHandler extends TextWebSocketHandler {
     	String username = (String) webSocketSession.getAttributes().get("username");
     	try {
             String payload = sanitizeBody(message.getPayload());
-            log.info(payload);
             JSONObject request = new JSONObject(payload);
             JSONArray result = new JSONArray();
             String queryStatement = request.getString("sql");
@@ -92,8 +91,25 @@ public class JdbcWebSocketHandler extends TextWebSocketHandler {
     }
 
     private void sendSafe(WebSocketSession session, String msg) {
+        int chunkSize = 8 * 1024; // 8 KB por chunk
+        int length = msg.length();
+        int start = 0;
+
         try {
-            session.sendMessage(new TextMessage(msg));
-        } catch (Exception ignored) {}
+            while (start < length) {
+                int end = Math.min(start + chunkSize, length);
+                String part = msg.substring(start, end);
+                session.sendMessage(new TextMessage(part));
+                start = end;
+            }
+            session.sendMessage(new TextMessage("END_OF_RESPONSE"));
+        } catch (Exception e) {
+            log.error("Error sending WebSocket message chunk", e);
+        }
+    }
+    
+    @Override
+    public boolean supportsPartialMessages() {
+        return true;
     }
 }

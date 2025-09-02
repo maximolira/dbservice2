@@ -614,4 +614,13 @@ public class SQLCatalogTest extends BaseSQLTest {
         Assertions.assertNotNull(value);
         Assertions.assertNotEquals("", value);
     }
+    
+    @Test
+    @Tag("basic-tests")
+    @DisplayName("Validación de SQL SELECT en BASE.TABLES")
+    void validateSQL033() throws Exception {
+        String sql = "select * from BASE.COLUMNS c, BASE.TABLES t where c.TABLE_NAME = t.TABLE_NAME";
+        ResultSet result = this.executeStatement(new String[] {sql},"admin","admin");
+        Assertions.assertTrue(result.next());
+    }
 }
