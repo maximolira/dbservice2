@@ -623,4 +623,13 @@ public class SQLCatalogTest extends BaseSQLTest {
         ResultSet result = this.executeStatement(new String[] {sql},"admin","admin");
         Assertions.assertTrue(result.next());
     }
+    
+    @Test
+    @Tag("basic-tests")
+    @DisplayName("Validación de SQL SELECT en BASE.TABLES, se ejecuta con DESCRIBE para ver mas logs")
+    void validateSQL034() throws Exception {
+        String sql = "DESCRIBE SELECT * FROM BASE.TABLES";
+        ResultSet result = this.executeStatement(new String[] {sql},"admin","admin");
+        Assertions.assertTrue(result.next());
+    }
 }

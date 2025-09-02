@@ -12,6 +12,7 @@ import cl.telemodem.jdbcservice2.domain.catalog.ProcedureTables;
 import cl.telemodem.jdbcservice2.domain.catalog.ScheduledTable;
 import cl.telemodem.jdbcservice2.domain.catalog.SchemasTable;
 import cl.telemodem.jdbcservice2.domain.catalog.ServicesTable;
+import cl.telemodem.jdbcservice2.domain.catalog.StatisticsTable;
 import cl.telemodem.jdbcservice2.domain.catalog.TablesTable;
 import cl.telemodem.jdbcservice2.domain.procedures.functions.JSONPathFunction;
 import cl.telemodem.jdbcservice2.domain.procedures.functions.XPathFunction;
@@ -42,6 +43,7 @@ public class BaseSchema extends JdbcSchema {
 		tableMap.put("INDEXES", new IndexTable());
 		tableMap.put("SERVICES", new ServicesTable());
 		tableMap.put("API_KEYS", new ApiKeysTable());
+		tableMap.put("STATISTICS", new StatisticsTable());
 		procedures.put("BASE.GET_PROP", new GetPropProcedure());
 		procedures.put("BASE.GET_ENV", new GetEnvProcedure());
 		procedures.put("BASE.COMPACT", new CompactProcedure());

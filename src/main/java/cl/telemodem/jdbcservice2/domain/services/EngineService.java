@@ -178,9 +178,9 @@ public class EngineService implements EnginePort {
         try {
             this.owner.set(owner.toUpperCase());
             String queryId = this.generateRandomString(10);
-            Boolean collect = originalSql.toUpperCase().trim().startsWith("COLLECT STATISTICS ON ");
+            Boolean collect = originalSql.toUpperCase().trim().startsWith("DESCRIBE ");
             if(collect) {
-            	originalSql = originalSql.substring(23);
+            	originalSql = originalSql.substring(9);
             }
             var queryDTO = new QueryContextDTO();
             queryDTO.setSnapshotId(snapshotId);
