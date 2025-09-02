@@ -34,7 +34,7 @@ public class StatisticsTable extends ReadTable {
 		map.put("CREATED_AT", SqlTypeName.VARCHAR);
 		map.put("TYPE", SqlTypeName.VARCHAR);
 		map.put("METHOD", SqlTypeName.VARCHAR);
-		map.put("ELAPSED_MS", SqlTypeName.INTEGER);
+		map.put("ELAPSED_NS", SqlTypeName.INTEGER);
 		map.put("MEMORY_B", SqlTypeName.INTEGER);
 		return map;
 	}

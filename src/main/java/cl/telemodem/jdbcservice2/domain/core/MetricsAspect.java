@@ -5,11 +5,14 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.Callable;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.TimeUnit;
 import java.util.function.Supplier;
 
 import org.aspectj.lang.ProceedingJoinPoint;
 import org.aspectj.lang.annotation.Around;
 import org.aspectj.lang.annotation.Aspect;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import cl.telemodem.jdbcservice2.domain.model.QueryContextDTO;
 import lombok.Getter;
@@ -21,7 +24,7 @@ import lombok.extern.log4j.Log4j2;
 public class MetricsAspect {
 	
 	@Getter
-	private List<Map<String,Object>> statistics = new ArrayList<>();
+	private List<Map<String,Object>> statistics = new CopyOnWriteArrayList<>();
 	
     @Around("execution(* cl.telemodem.jdbcservice2..*(..))")
     public Object logExecutionTimeAndMemory(ProceedingJoinPoint pjp) throws Throwable {
@@ -47,20 +50,14 @@ public class MetricsAspect {
         Long startTime = System.nanoTime();
         long beforeUsedMem = getUsedMemory();
         Object result = action.call();
-        Long elapsedTimeMs = (System.nanoTime() - startTime) / 1_000_000;
+        Long elapsedTimeMs = (System.nanoTime() - startTime);
         Long memoryUsed = getUsedMemory() - beforeUsedMem;
-        log.info("SQL [{}] -> Method {}.{} executed in {} ms, memory delta: {} KB",
-                ctx.getQuery(),
-                typeName,
-                methodName,
-                elapsedTimeMs,
-                memoryUsed / 1024);
         Map<String,Object> map = new HashMap<>();
         map.put("QUERY_ID", ctx.getQueryId());
         map.put("CREATED_AT", startTime.toString());
         map.put("TYPE", typeName);
         map.put("METHOD", methodName);
-        map.put("ELAPSED_MS", elapsedTimeMs.intValue());
+        map.put("ELAPSED_NS", elapsedTimeMs.intValue());
         map.put("MEMORY_B", memoryUsed.intValue());
         this.statistics.add(map);
         return result;
@@ -86,5 +83,25 @@ public class MetricsAspect {
     public long getUsedMemory() {
         Runtime runtime = Runtime.getRuntime();
         return runtime.totalMemory() - runtime.freeMemory();
+    }
+
+
+    @Scheduled(fixedDelay = 60000) // cada 60s después de terminar la tarea anterior
+    public void clearStatistics() {
+    	log.info("Flushing statistics...");
+    	long cutoff = System.nanoTime() - TimeUnit.MINUTES.toNanos(1);
+        statistics.removeIf(map -> {
+            Object createdAt = map.get("CREATED_AT");
+            if (createdAt instanceof Long ts) {
+                return ts < cutoff;
+            }
+            try {
+                long ts = Long.parseLong(createdAt.toString());
+                return ts < cutoff;
+            } catch (Exception e) {
+                return false;
+            }
+        });
+        log.info("End flushing statistics...");
     }
 }
