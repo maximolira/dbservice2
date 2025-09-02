@@ -53,6 +53,7 @@ import org.apache.calcite.sql.type.SqlTypeName;
 import org.checkerframework.checker.nullness.qual.Nullable;
 import org.springframework.context.ApplicationContext;
 import cl.telemodem.jdbcservice2.domain.core.LRUCache;
+import cl.telemodem.jdbcservice2.domain.core.MetricsAspect;
 import cl.telemodem.jdbcservice2.domain.core.QueryContextConfiguration;
 import com.google.common.collect.Multimap;
 import cl.telemodem.jdbcservice2.domain.core.CustomTable;
@@ -105,13 +106,21 @@ public abstract class MutableTable implements ModifiableTable, CustomTable,Filte
 	public List<Map<String, Object>> handleSelect(List<String> columns, int offset, int chunkSize,Long snapshotId ){
 		ApplicationContext appCtx = ApplicationContextUtils.getApplicationContext();
 		var engine =  appCtx.getBean("engineService", EngineService.class);
+		var metricsAspect =  appCtx.getBean("metricsAspect", MetricsAspect.class);
 		String cacheKey = offset + ":" + chunkSize;
 		if(engine.getCacheLruActive()) {
 		    if (cache.containsKey(cacheKey)) {
 		        return cache.get(cacheKey);
 		    }	
 		}
-	    var result = this.select(columns,  offset, chunkSize,snapshotId);
+		var result = metricsAspect.runWithMetrics(
+		        () -> {
+		        	return this.select(columns,  offset, chunkSize,snapshotId);
+		        },
+		        "cl.telemodem.jdbcservice2.domain.types.SaveableMutableTable",
+		        "select"
+		);
+	    //var result = this.select(columns,  offset, chunkSize,snapshotId);
 	    if(engine.getCacheLruActive())
 	    	cache.put(cacheKey, result);
         return result;
@@ -206,6 +215,7 @@ public abstract class MutableTable implements ModifiableTable, CustomTable,Filte
 	public @Nullable Collection getModifiableCollection() {
 		ApplicationContext appCtx = ApplicationContextUtils.getApplicationContext();
     	var engine =  appCtx.getBean("engineService", EngineService.class);
+    	var metricsAspect =  appCtx.getBean("metricsAspect", MetricsAspect.class);
 		long snapshotId = QueryContextConfiguration.getQuery().getSnapshotId();
 		var keys = new ArrayList<>(columnSchema.keySet());
 	    List<Map<String, Object>> allRows = new ArrayList<>();
@@ -213,7 +223,12 @@ public abstract class MutableTable implements ModifiableTable, CustomTable,Filte
 	    int chunkSize = engine.getChunkSize(); 	    
 	    List<Map<String, Object>> chunk;
 	    do {
-	        chunk = this.select(keys, offset, chunkSize,snapshotId);
+	        final int currentOffset = offset;
+	        chunk = metricsAspect.runWithMetrics(
+	            () -> this.select(keys, currentOffset, chunkSize, snapshotId),
+	            "cl.telemodem.jdbcservice2.domain.types.SaveableMutableTable",
+	            "select"
+	        );
 	        allRows.addAll(chunk);
 	        offset += chunk.size();
 	    } while (!chunk.isEmpty());
@@ -223,6 +238,8 @@ public abstract class MutableTable implements ModifiableTable, CustomTable,Filte
     
 	@Override
 	public Enumerable<@Nullable Object[]> scan(DataContext root, List<RexNode> filters){
+		ApplicationContext appCtx = ApplicationContextUtils.getApplicationContext();
+		var metricsAspect =  appCtx.getBean("metricsAspect", MetricsAspect.class);
 		Long snapshotId = QueryContextConfiguration.getQuery().getSnapshotId();
 		RelDataType rowType = this.getRowType(new JavaTypeFactoryImpl());
 		List<String> columns = rowType.getFieldList()
@@ -253,11 +270,17 @@ public abstract class MutableTable implements ModifiableTable, CustomTable,Filte
 		            		indexesToApply.add(new Condition(colName, Condition.Operator.valueOfSymbol(nameOp), value));	
 		            }
 		        }
-		        
 		    }
 		}
 		if(!indexesToApply.isEmpty()) {
-			var list1 = this.select(columns, snapshotId, indexesToApply);
+			var list1 = metricsAspect.runWithMetrics(
+			        () -> {
+			        	return this.select(columns, snapshotId, indexesToApply);
+			        },
+			        "cl.telemodem.jdbcservice2.domain.types.SaveableMutableTable",
+			        "select"
+			);
+			//var list1 = this.select(columns, snapshotId, indexesToApply);
 			return Linq4j.asEnumerable(list1);	
 		} else {
 			Enumerator<Object[]> streamingEnumerator = getStreamingEnumerator(columns,snapshotId,null);

@@ -21,6 +21,7 @@ import lombok.extern.log4j.Log4j2;
 import net.sf.jsqlparser.statement.alter.AlterExpression;
 import net.sf.jsqlparser.statement.alter.AlterExpression.ColumnDataType;
 import cl.telemodem.jdbcservice2.domain.core.Condition;
+import cl.telemodem.jdbcservice2.domain.core.MetricsAspect;
 import cl.telemodem.jdbcservice2.domain.index.Index;
 import cl.telemodem.jdbcservice2.domain.index.bplustree.BPlusTree;
 import cl.telemodem.jdbcservice2.domain.index.clustered.ClusteredColumnIndexLazy;
@@ -65,6 +66,7 @@ public class SaveableMutableTable extends MutableTable {
 	public List<Object[]> select(List<String> columns, Long snapshot, List<Condition> cond) {
 	    ApplicationContext appCtx = ApplicationContextUtils.getApplicationContext();
 	    var engine = appCtx.getBean("engineService", EngineService.class);
+	    var metricsAspect =  appCtx.getBean("metricsAspect", MetricsAspect.class);
 	    List<Map<String, Object>> visibleRows = new ArrayList<>();
 	    Condition indexCondition = null;
 	    String name = null;
@@ -105,7 +107,15 @@ public class SaveableMutableTable extends MutableTable {
 	        Integer chunkNumber = (int) map.get("chunk_number");
 	        Integer offsetInChunk = (int) map.get("offset_in_chunk");
 	        Integer realOffset = chunkNumber * engine.getChunkSize() + offsetInChunk;
-	        var row = provider.getData(realOffset.longValue());
+	        
+	        var row = metricsAspect.runWithMetrics(
+			        () -> {
+			        	return provider.getData(realOffset.longValue());
+			        },
+			        "cl.telemodem.jdbcservice2.application.output.DataProviderOutputPort",
+			        "getData"
+			);
+	        //var row = provider.getData(realOffset.longValue());
 	        validateMVCCRow(columns, snapshot, visibleRows, row);
 	    }
 	    List<Object[]> result = converToRetunable(columns, visibleRows);
@@ -128,10 +138,21 @@ public class SaveableMutableTable extends MutableTable {
 	@Override
 	public List<Map<String, Object>> select(List<String> columns, int offset, int chunkSize, Long snapshotId) {
 	    log.info("reading page scan table {} offset {} chunkSize {}", tablename, offset, chunkSize);
+	    ApplicationContext appCtx = ApplicationContextUtils.getApplicationContext();
+	    var metricsAspect =  appCtx.getBean("metricsAspect", MetricsAspect.class);
 	    List<Map<String, Object>> visibleRows = new ArrayList<>(chunkSize);
 	    int nextPhysicalOffset = offset;              // avanzamos SIEMPRE por saltos de chunk físico
 	    while (visibleRows.size() < chunkSize) {
-	        List<Map<String, Object>> physicalChunk = provider.getData(nextPhysicalOffset, chunkSize);
+	    	
+	    	final int currentOffset = nextPhysicalOffset;
+	    	List<Map<String, Object>> physicalChunk = metricsAspect.runWithMetrics(
+			        () -> {
+			        	return provider.getData(currentOffset, chunkSize);
+			        },
+			        "cl.telemodem.jdbcservice2.application.output.DataProviderOutputPort",
+			        "getData"
+			);
+	        //List<Map<String, Object>> physicalChunk = provider.getData(nextPhysicalOffset, chunkSize);
 	        if (physicalChunk.isEmpty()) break;       // no hay más páginas físicas
 	        for (Map<String, Object> row : physicalChunk) {
 	            if (row == null) continue;
