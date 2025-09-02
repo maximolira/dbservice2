@@ -186,4 +186,75 @@ public class SQLBinTableTest extends BaseSQLTest {
         this.executeStatement(new String[] {sql5},"admin","admin");
 	}
 
+	
+	@Test
+	@Tag("binary-table-tests")
+	@DisplayName("Prueba de INSERT sobre tabla BIN")
+	void validateSQL005() throws Exception {
+	    String createTable = "CREATE TABLE admin.testtable(ID INTEGER,NAME VARCHAR(255),AGE INTEGER) type='BIN'";
+	    this.executeStatement(new String[]{createTable}, "admin", "admin");
+
+	    String insertSql = "INSERT INTO admin.testtable(ID,NAME,AGE) VALUES (1,'Alice',30)";
+	    this.executeStatement(new String[]{insertSql}, "admin", "admin");
+
+	    ResultSet result = this.executeStatement(new String[]{"SELECT * FROM admin.testtable WHERE ID=1"}, "admin", "admin");
+	    Assertions.assertTrue(result.next(), "Fila con ID=1 no encontrada");
+	    Assertions.assertEquals("Alice", result.getString("NAME"));
+	    Assertions.assertEquals(30, result.getInt("AGE"));
+	    Assertions.assertFalse(result.next(), "No debería haber más de una fila con ID=1");
+	    result.close();
+
+	    this.executeStatement(new String[]{"DROP TABLE admin.testtable"}, "admin", "admin");
+	}
+
+	@Test
+	@Tag("binary-table-tests")
+	@DisplayName("Prueba de UPDATE sobre tabla BIN")
+	void validateSQL006() throws Exception {
+	    String createTable = "CREATE TABLE admin.testtable(ID INTEGER,NAME VARCHAR(255),AGE INTEGER) type='BIN'";
+	    this.executeStatement(new String[]{createTable}, "admin", "admin");
+
+	    this.executeStatement(new String[]{"INSERT INTO admin.testtable(ID,NAME,AGE) VALUES (1,'Alice',30)"}, "admin", "admin");
+
+	    String updateSql = "UPDATE admin.testtable SET NAME='Bob', AGE=31 WHERE ID=1";
+	    this.executeStatement(new String[]{updateSql}, "admin", "admin");
+
+	    ResultSet result = this.executeStatement(new String[]{"SELECT * FROM admin.testtable WHERE ID=1"}, "admin", "admin");
+	    Assertions.assertTrue(result.next(), "Fila con ID=1 no encontrada después del UPDATE");
+	    Assertions.assertEquals("Bob", result.getString("NAME"));
+	    Assertions.assertEquals(31, result.getInt("AGE"));
+	    Assertions.assertFalse(result.next(), "No debería haber más de una fila con ID=1");
+	    result.close();
+
+	    this.executeStatement(new String[]{"DROP TABLE admin.testtable"}, "admin", "admin");
+	}
+
+	@Test
+	@Tag("binary-table-tests")
+	@DisplayName("Prueba de DELETE sobre tabla BIN")
+	void validateSQL007() throws Exception {
+	    String createTable = "CREATE TABLE admin.testtable(ID INTEGER,NAME VARCHAR(255),AGE INTEGER) type='BIN'";
+	    this.executeStatement(new String[]{createTable}, "admin", "admin");
+
+	    this.executeStatement(new String[]{
+	        "INSERT INTO admin.testtable(ID,NAME,AGE) VALUES (1,'Alice',30)",
+	        "INSERT INTO admin.testtable(ID,NAME,AGE) VALUES (2,'Bob',25)"
+	    }, "admin", "admin");
+
+	    String deleteSql = "DELETE FROM admin.testtable WHERE ID=1";
+	    this.executeStatement(new String[]{deleteSql}, "admin", "admin");
+
+	    ResultSet result1 = this.executeStatement(new String[]{"SELECT * FROM admin.testtable WHERE ID=1"}, "admin", "admin");
+	    Assertions.assertFalse(result1.next(), "Fila con ID=1 debería haber sido eliminada");
+	    result1.close();
+
+	    ResultSet result2 = this.executeStatement(new String[]{"SELECT * FROM admin.testtable WHERE ID=2"}, "admin", "admin");
+	    Assertions.assertTrue(result2.next(), "Fila con ID=2 no debería haber sido eliminada");
+	    Assertions.assertEquals("Bob", result2.getString("NAME"));
+	    Assertions.assertEquals(25, result2.getInt("AGE"));
+	    result2.close();
+
+	    this.executeStatement(new String[]{"DROP TABLE admin.testtable"}, "admin", "admin");
+	}
+
 }

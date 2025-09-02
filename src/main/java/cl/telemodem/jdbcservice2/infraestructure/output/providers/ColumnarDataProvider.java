@@ -3,6 +3,7 @@ package cl.telemodem.jdbcservice2.infraestructure.output.providers;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -11,7 +12,7 @@ import cl.telemodem.jdbcservice2.application.output.DataProviderOutputPort;
 public class ColumnarDataProvider implements DataProviderOutputPort {
 
     // Almacenamos los datos columnares: columna -> lista de valores
-    private final Map<String, List<Object>> columns = new HashMap<>();
+    private final Map<String, List<Object>> columns = new LinkedHashMap<>();
     private int rowCount = 0; // número total de filas
 
     @Override

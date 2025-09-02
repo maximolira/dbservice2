@@ -96,7 +96,14 @@ public class SaveableMutableTable extends MutableTable {
 	    		){
 	    	log.info("readind table {} result from index {} as gte on column {}",tablename,name,indexCondition.getColumn());
 	    	var index = box.get(indexCondition.getColumn());
-		    List<List<Map<String,Object>>> ls = index.searchRange(indexCondition.getValue().toString(), index.getMaxKey());
+	    	final String icvalue = indexCondition.getValue().toString();
+	    	List<List<Map<String,Object>>> ls = metricsAspect.runWithMetrics(
+			        () -> {
+			        	return index.searchRange(icvalue, index.getMaxKey());
+			        },
+			        "cl.telemodem.jdbcservice2.domain.index.Index",
+			        "searchRange"
+			);
 		    for (Iterator<List<Map<String, Object>>> iterator = ls.iterator(); iterator.hasNext();) {
 				List<Map<String, Object>> list = iterator.next();
 				rowPointers.addAll(list);
@@ -115,7 +122,6 @@ public class SaveableMutableTable extends MutableTable {
 			        "cl.telemodem.jdbcservice2.application.output.DataProviderOutputPort",
 			        "getData"
 			);
-	        //var row = provider.getData(realOffset.longValue());
 	        validateMVCCRow(columns, snapshot, visibleRows, row);
 	    }
 	    List<Object[]> result = converToRetunable(columns, visibleRows);
@@ -170,6 +176,7 @@ public class SaveableMutableTable extends MutableTable {
 
 	private void validateMVCCRow(List<String> columns, long snapshot, List<Map<String, Object>> visibleRows,
 			Map<String, Object> row) {
+		log.info("MVCC::{}",row);
 		long validFrom = (long) row.getOrDefault("mvcc_valid_from", 0L);
 		long validTo   = (long) row.getOrDefault("mvcc_valid_to", Long.MAX_VALUE);
 		if (validFrom <= snapshot && snapshot < validTo) {
@@ -201,6 +208,7 @@ public class SaveableMutableTable extends MutableTable {
 		                var newRow = new HashMap<>(row);
 		                newRow.put("mvcc_valid_to", now);
 		                provider.update(newRow,offset);
+		                updateIndexes(List.of(offset.longValue()), List.of(newRow));
 		         }
 		         offset=offset+1;
 		    }	
@@ -282,7 +290,8 @@ public class SaveableMutableTable extends MutableTable {
 		    }
 	    	offset += 1;
 	    }
-	    provider.addAll(newRows);
+	    List<Long> offsets = provider.addAll(newRows);
+	    updateIndexes(offsets, newRows);
 	}
 	
 
@@ -302,7 +311,8 @@ public class SaveableMutableTable extends MutableTable {
 		        newRows.add(newRow);
 		        offset = offset + 1;
 		}
-		provider.addAll(newRows);
+	    List<Long> offsets = provider.addAll(newRows);
+	    updateIndexes(offsets, newRows);
 	}
 
 	
@@ -315,6 +325,7 @@ public class SaveableMutableTable extends MutableTable {
 	    	if (row != null) {
 	    		row.put("mvcc_valid_to", now);
 		        provider.update(row, offset);
+		        updateIndexes(List.of(offset.longValue()), List.of(row));
 		    }
 	    	offset += 1;
 	    }
