@@ -1192,4 +1192,26 @@ public class SQLBasicTest extends BaseSQLTest {
 	        String sql3 = "drop table admin.testtable";
 	        this.executeStatement(new String[] {sql3},"admin","admin");
 	    }
+	    
+	    
+	    @Test
+	    @Tag("collection-tests")
+	    @DisplayName("Create y Drop Table basico con tabla COLUMNAR con Primary Index, se hace insert y DELETE")
+	    void validateSQL042() throws Exception {
+	        String sql1 = "CREATE TABLE admin.testtable(ID INTEGER,NAME VARCHAR(255),AGE INTEGER) PI=ID type='COLUMNS'";
+	        this.executeStatement(new String[] {sql1},"admin","admin");
+	        
+	        this.executeStatement(new String[] {"INSERT INTO admin.testtable(ID,NAME,AGE) values (1,'test',30)"},"admin","admin");
+	        this.executeStatement(new String[] {"INSERT INTO admin.testtable(ID,NAME,AGE) values (2,'test1',30)"},"admin","admin");
+	        
+	        this.executeStatement(new String[] {"delete from admin.testtable where ID = 2"},"admin","admin");
+	        
+	        ResultSet result1 = this.executeStatement(new String[] {"select * from admin.testtable where ID = 2"},"admin","admin");
+	        Assertions.assertFalse(result1.next(), "el resultado deberia estar vacío.");
+	           
+	        
+	        
+	        String sql3 = "drop table admin.testtable";
+	        this.executeStatement(new String[] {sql3},"admin","admin");
+	    }
 }

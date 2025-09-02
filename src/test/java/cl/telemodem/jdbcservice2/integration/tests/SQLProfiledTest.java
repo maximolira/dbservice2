@@ -159,4 +159,50 @@ public class SQLProfiledTest extends BaseSQLTest {
 	}
 
 	
+	
+	@Test
+	@Tag("profiled-tests")
+	@DisplayName("Insert masivo con conteo incremental en tabla HASHMAP")
+	void validateSQL004() throws Exception {
+	    // Crear usuario
+	    String sql0 = "CREATE USER testuser IDENTIFIED BY 'testing'";
+	    this.executeStatement(new String[]{sql0}, "admin", "admin");
+
+	    // Conceder permisos
+	    String sql02 = "GRANT CREATE ON TESTUSER TO ADMIN";
+	    String sql03 = "GRANT SELECT ON TESTUSER TO ADMIN";
+	    String sql04 = "GRANT INSERT ON TESTUSER TO ADMIN";
+	    String sql05 = "GRANT DROP ON TESTUSER TO ADMIN";
+	    this.executeStatement(new String[]{sql02}, "admin", "admin");
+	    this.executeStatement(new String[]{sql03}, "admin", "admin");
+	    this.executeStatement(new String[]{sql04}, "admin", "admin");
+	    this.executeStatement(new String[]{sql05}, "admin", "admin");
+
+	    // Crear tabla HASHMAP
+	    String sql1 = "CREATE TABLE testuser.testtable(ID INTEGER,NAME VARCHAR(255),AGE INTEGER) type='HASHMAP'";
+	    this.executeStatement(new String[]{sql1}, "admin", "admin");
+
+	    // Insertar 100 registros y validar el conteo después de cada insert
+	    for (int i = 1; i <= 100; i++) {
+	        String insert = String.format(
+	            "INSERT INTO testuser.testtable(ID,NAME,AGE) VALUES (%d,'name%d',%d)", 
+	            i, i, 20 + (i % 50)
+	        );
+	        this.executeStatement(new String[]{insert}, "admin", "admin");
+
+	        String countSql = "SELECT COUNT(*) AS total FROM testuser.testtable";
+	        var rs = this.executeStatement(new String[]{countSql}, "admin", "admin");
+	        Assertions.assertTrue(rs.next(), "COUNT(*) debe retornar una fila.");
+	        int total = rs.getInt("TOTAL");
+	        Assertions.assertEquals(i, total, "El conteo de filas no coincide después de insertar el registro " + i);
+	    }
+
+	    // Limpieza
+	    String sql6 = "DROP TABLE testuser.testtable";
+	    this.executeStatement(new String[]{sql6}, "admin", "admin");
+
+	    String sql7 = "DROP USER testuser";
+	    this.executeStatement(new String[]{sql7}, "admin", "admin");
+	}
+
 }
