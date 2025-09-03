@@ -7,10 +7,15 @@ import cl.telemodem.jdbcservice2.domain.model.QueryContextDTO;
 import cl.telemodem.jdbcservice2.infraestructure.confs.KryoSerializer;
 import lombok.extern.log4j.Log4j2;
 import java.io.*;
+import java.util.AbstractMap;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+
 
 @Log4j2
 @Service
-public class WALOutputAdapter implements WALOutputPort {
+public class WALBinOutputAdapter implements WALOutputPort {
 
     @Value("${wal.filepath}")
     private String walfilepath;
@@ -19,7 +24,7 @@ public class WALOutputAdapter implements WALOutputPort {
     private long maxFileSize;
 
     private KryoSerializer kryoSerializer = new KryoSerializer();
-
+    private Long lastReadOffset = 0L;
     private final Object lock = new Object();
 
     public File walFile() {
@@ -41,26 +46,6 @@ public class WALOutputAdapter implements WALOutputPort {
                 log.error("Error writing WAL", e);
             }
         }
-    }
-
-    
-    /** Rotación automática del WAL actual si supera el tamaño máximo */
-    private void rotateIfNeeded() {
-        File file = walFile();
-        if (file.exists() && file.length() >= maxFileSize) {
-            File rotated = new File(walfilepath, "wal-" + System.currentTimeMillis() + ".log");
-            boolean ok = file.renameTo(rotated);
-            if (!ok) log.warn("Failed to rotate WAL file");
-        }
-    }
-
-    private byte[] intToBytes(int value) {
-        return new byte[]{
-                (byte) (value >> 24),
-                (byte) (value >> 16),
-                (byte) (value >> 8),
-                (byte) value
-        };
     }
 
     @Override
@@ -104,6 +89,59 @@ public class WALOutputAdapter implements WALOutputPort {
                 log.error("Error during WAL rollback for snapshot " + snapshot, e);
             }
         }
+    }
+    
+    public Map.Entry<List<Long>,List<QueryContextDTO>> getItems() {
+    	List<QueryContextDTO> list = new ArrayList<>();
+    	List<Long> offsets = new ArrayList<>();
+    	try {
+            File walFile = walFile();
+            if (!walFile.exists()) {
+                return null;
+            }
+
+            try (RandomAccessFile raf = new RandomAccessFile(walFile, "r")) {
+                raf.seek(lastReadOffset);
+
+                while (raf.getFilePointer() < raf.length()) {
+                    byte[] intBuffer = new byte[4];
+                    if (raf.read(intBuffer) != 4) break;
+
+                    int size = bytesToInt(intBuffer);
+                    byte[] data = new byte[size];
+                    if (raf.read(data) != size) break;
+
+                    QueryContextDTO dto = kryoSerializer.deserialize(data, QueryContextDTO.class);
+                    lastReadOffset = raf.getFilePointer();
+                    list.add(dto);
+                    offsets.add(lastReadOffset);
+                }
+                return new AbstractMap.SimpleEntry<>(offsets, list);
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+            throw new RuntimeException(e);
+        }
+    }
+    
+    
+    /** Rotación automática del WAL actual si supera el tamaño máximo */
+    private void rotateIfNeeded() {
+        File file = walFile();
+        if (file.exists() && file.length() >= maxFileSize) {
+            File rotated = new File(walfilepath, "wal-" + System.currentTimeMillis() + ".log");
+            boolean ok = file.renameTo(rotated);
+            if (!ok) log.warn("Failed to rotate WAL file");
+        }
+    }
+
+    private byte[] intToBytes(int value) {
+        return new byte[]{
+                (byte) (value >> 24),
+                (byte) (value >> 16),
+                (byte) (value >> 8),
+                (byte) value
+        };
     }
 
     private int bytesToInt(byte[] bytes) {

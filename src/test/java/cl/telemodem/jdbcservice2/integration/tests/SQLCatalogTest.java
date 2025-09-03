@@ -637,4 +637,15 @@ public class SQLCatalogTest extends BaseSQLTest {
         Assertions.assertTrue(result2.next());
         
     }
+    
+    @Test
+    @Tag("basic-tests")
+    @DisplayName("Validación de funcion XPATH erroneo")
+    void validateSQL035() throws Exception {
+        String sql = "SELECT BASE.XPATH('no es un XML','/root/person[1]/name') FROM BASE.TABLES";
+        ResultSet result = this.executeStatement(new String[] {sql},"admin","admin");
+        Assertions.assertTrue(result.next());
+        String value = result.getString("EXPR$0");
+        Assertions.assertNull(value);
+    }
 }

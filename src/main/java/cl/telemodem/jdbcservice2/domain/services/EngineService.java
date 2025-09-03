@@ -381,5 +381,10 @@ public class EngineService implements EnginePort {
 		WAL.rollback(snapshot);
 	}
 
+	@Override
+	public Map.Entry<List<Long>,List<QueryContextDTO>> getItems() {
+		return WAL.getItems();
+	}
+
 	
 }
