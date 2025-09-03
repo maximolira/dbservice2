@@ -106,8 +106,7 @@ public class BPlusTree<K extends Comparable<K>, V> implements Index<K, V> {
 
 	@Override
 	public void setName(String name) {
-		// TODO Auto-generated method stub
-		
+		// sin implementacion, el nombre no se maneja aca.
 	}
 	
 	public List<V> searchRange(K fromKey, K toKey) {
