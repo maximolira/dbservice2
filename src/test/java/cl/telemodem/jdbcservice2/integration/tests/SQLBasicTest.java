@@ -1061,10 +1061,10 @@ public class SQLBasicTest extends BaseSQLTest {
 	        this.executeStatement(new String[] {"INSERT INTO admin.testtable(ID,NAME,AGE) values (2,'test1',30)"},"admin","admin");
 	        
 	        
-	        ResultSet result1 = this.executeStatement(new String[] {"select * from admin.testtable where ID > 1"},"admin","admin");
+	        ResultSet result1 = this.executeStatement(new String[] {"select * from admin.testtable where ID < 2"},"admin","admin");
 	        Assertions.assertTrue(result1.next(), "La tabla no debería estar vacía.");
 	        String valuen = result1.getString("NAME");
-	        Assertions.assertEquals("test1",valuen);   
+	        Assertions.assertEquals("test",valuen);   
 	        
 	        
 	        String sql3 = "drop table admin.testtable";
@@ -1133,10 +1133,10 @@ public class SQLBasicTest extends BaseSQLTest {
 	        this.executeStatement(new String[] {"INSERT INTO admin.testtable(ID,NAME,AGE) values (2,'test1',30)"},"admin","admin");
 	        
 	        
-	        ResultSet result1 = this.executeStatement(new String[] {"select * from admin.testtable where ID > 1"},"admin","admin");
+	        ResultSet result1 = this.executeStatement(new String[] {"select * from admin.testtable where ID < 2"},"admin","admin");
 	        Assertions.assertTrue(result1.next(), "La tabla no debería estar vacía.");
 	        String valuen = result1.getString("NAME");
-	        Assertions.assertEquals("test1",valuen);   
+	        Assertions.assertEquals("test",valuen);   
 	        
 	        
 	        String sql3 = "drop table admin.testtable";
@@ -1145,7 +1145,7 @@ public class SQLBasicTest extends BaseSQLTest {
 	    
 	    @Test
 	    @Tag("collection-tests")
-	    @DisplayName("CREATE INDEX")
+	    @DisplayName("CREATE INDEX con tabla COLUMNAR")
 	    void validateSQL040() throws Exception {
 	        String sql1 = "CREATE TABLE admin.testtable(ID INTEGER,NAME VARCHAR(255),AGE INTEGER) PI=ID type='COLUMNS'";
 	        String sql2 = "select * from admin.testtable";

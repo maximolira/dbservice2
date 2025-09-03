@@ -84,32 +84,7 @@ public class SaveableMutableTable extends MutableTable {
 	    	if(found)
 	    		break;
 	    }
-	    List<Map<String, Object>> rowPointers = new ArrayList<>();
-	    if(indexCondition.getOperator().equals(Condition.Operator.EQ)) {
-	    	log.info("readind table {} result from index {} as equals on column {}",tablename,name,indexCondition.getColumn());
-		    rowPointers = box.get(indexCondition.getColumn()).search(indexCondition.getValue().toString());	
-	    } else if(
-	    		(indexCondition.getOperator().equals(Condition.Operator.GT)) || 
-	    		(indexCondition.getOperator().equals(Condition.Operator.GTE)) ||
-	    		(indexCondition.getOperator().equals(Condition.Operator.LT)) ||
-	    		(indexCondition.getOperator().equals(Condition.Operator.LTE))
-	    		){
-	    	log.info("readind table {} result from index {} as gte on column {}",tablename,name,indexCondition.getColumn());
-	    	var index = box.get(indexCondition.getColumn());
-	    	final String icvalue = indexCondition.getValue().toString();
-	    	List<List<Map<String,Object>>> ls = metricsAspect.runWithMetrics(
-			        () -> {
-			        	return index.searchRange(icvalue, index.getMaxKey());
-			        },
-			        "cl.telemodem.jdbcservice2.domain.index.Index",
-			        "searchRange"
-			);
-		    for (Iterator<List<Map<String, Object>>> iterator = ls.iterator(); iterator.hasNext();) {
-				List<Map<String, Object>> list = iterator.next();
-				rowPointers.addAll(list);
-			}
-	    }
-	    
+	    var rowPointers = indexHandler(indexCondition, name);
 	    for (Map<String, Object> map : rowPointers) {
 	        Integer chunkNumber = (int) map.get("chunk_number");
 	        Integer offsetInChunk = (int) map.get("offset_in_chunk");
@@ -128,6 +103,61 @@ public class SaveableMutableTable extends MutableTable {
 	    return result;
 	}
 
+	private List<Map<String, Object>> indexHandler(Condition indexCondition, String indexName){
+		ApplicationContext appCtx = ApplicationContextUtils.getApplicationContext();
+	    var metricsAspect =  appCtx.getBean("metricsAspect", MetricsAspect.class);
+		if(indexCondition.getOperator().equals(Condition.Operator.EQ)) {
+			log.info("read table {} result from index {} as equals on column {}",tablename,indexName,indexCondition.getColumn());
+			return metricsAspect.runWithMetrics(() -> {
+	        		return box.get(indexCondition.getColumn()).search(indexCondition.getValue().toString());
+		        },
+		        "cl.telemodem.jdbcservice2.domain.index.Index",
+		        "search"
+			);
+		} else if(
+	    		(indexCondition.getOperator().equals(Condition.Operator.GT)) || 
+	    		(indexCondition.getOperator().equals(Condition.Operator.GTE)) 
+	    		){
+			List<Map<String, Object>> rowPointers = new ArrayList<>();
+			log.info("read table {} result from index {} as gte on column {}",tablename,indexName,indexCondition.getColumn());
+	    	var index = box.get(indexCondition.getColumn());
+	    	final String icvalue = indexCondition.getValue().toString();
+	    	List<List<Map<String,Object>>> ls = metricsAspect.runWithMetrics(() -> {
+			        	return index.searchRange(icvalue, index.getMaxKey());
+			        },
+			        "cl.telemodem.jdbcservice2.domain.index.Index",
+			        "searchRange"
+			);
+	    	for (Iterator<List<Map<String, Object>>> iterator = ls.iterator(); iterator.hasNext();) {
+				List<Map<String, Object>> list = iterator.next();
+				rowPointers.addAll(list);
+			}
+	    	return rowPointers;
+		}  else if(
+	    		(indexCondition.getOperator().equals(Condition.Operator.LT)) || 
+	    		(indexCondition.getOperator().equals(Condition.Operator.LTE)) 
+	    		){
+			List<Map<String, Object>> rowPointers = new ArrayList<>();
+			log.info("read table {} result from index {} as gte on column {}",tablename,indexName,indexCondition.getColumn());
+	    	var index = box.get(indexCondition.getColumn());
+	    	final String icvalue = indexCondition.getValue().toString();
+	    	List<List<Map<String,Object>>> ls = metricsAspect.runWithMetrics(() -> {
+			        	return index.searchRange(index.getMinKey(),icvalue );
+			        },
+			        "cl.telemodem.jdbcservice2.domain.index.Index",
+			        "searchRange"
+			);
+	    	for (Iterator<List<Map<String, Object>>> iterator = ls.iterator(); iterator.hasNext();) {
+				List<Map<String, Object>> list = iterator.next();
+				rowPointers.addAll(list);
+			}
+	    	return rowPointers;
+		}
+		return null;
+	}
+	
+	
+	
 	private List<Object[]> converToRetunable(List<String> columns, List<Map<String, Object>> visibleRows) {
 		List<Object[]> result = new ArrayList<>();
 	    for (Map<String, Object> row : visibleRows) {
