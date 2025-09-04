@@ -1214,4 +1214,90 @@ public class SQLBasicTest extends BaseSQLTest {
 	        String sql3 = "drop table admin.testtable";
 	        this.executeStatement(new String[] {sql3},"admin","admin");
 	    }
+	    
+	    
+	    @Test
+	    @Tag("collection-tests")
+	    @DisplayName("Create TRIGGER on INSERT que ejecuta un procedure que INSERTA un registro en otra tabla")
+	    void validateSQL043() throws Exception {
+	        String sql1 = "CREATE TABLE admin.testtable(ID INTEGER,NAME VARCHAR(255),AGE INTEGER) PI=ID type='HASHMAP'";
+	        this.executeStatement(new String[] {sql1},"admin","admin");
+	        
+	        String sql2 = "CREATE TABLE admin.testtable2(ID INTEGER,NAME VARCHAR(255),AGE INTEGER) PI=ID type='HASHMAP'";
+	        this.executeStatement(new String[] {sql2},"admin","admin");
+	        
+	        String sql3 = "CREATE PROCEDURE admin.testing(ID INTEGER) AS BEGIN INSERT INTO admin.testtable2(ID,NAME,AGE) values (@ID,'modificado',99); END";
+	        this.executeStatement(new String[] {sql3},"admin","admin");
+	        
+	        String sql4 = "CREATE TRIGGER testtrigger AFTER INSERT ON admin.testtable EXECUTE PROCEDURE admin.testing(ROW.ID);";
+	        this.executeStatement(new String[] {sql4},"admin","admin");
+	        
+	        this.executeStatement(new String[] {"INSERT INTO admin.testtable(ID,NAME,AGE) values (1,'test',30)"},"admin","admin");
+	        
+	        ResultSet result1 = this.executeStatement(new String[] {"select * from admin.testtable2"},"admin","admin");
+	        Assertions.assertTrue(result1.next(), "el resultado no deberia estar vacío.");
+	        
+	        String sqlf = "drop table admin.testtable";
+	        this.executeStatement(new String[] {sqlf},"admin","admin");
+	        
+	        String sqlf2 = "drop table admin.testtable2";
+	        this.executeStatement(new String[] {sqlf2},"admin","admin");
+	    }
+	    
+	    @Test
+	    @Tag("collection-tests")
+	    @DisplayName("Create TRIGGER on UPDATE que ejecuta un procedure que INSERTA un registro en otra tabla")
+	    void validateSQL044() throws Exception {
+	        String sql1 = "CREATE TABLE admin.testtable(ID INTEGER,NAME VARCHAR(255),AGE INTEGER) PI=ID type='HASHMAP'";
+	        this.executeStatement(new String[] {sql1},"admin","admin");
+	        
+	        String sql2 = "CREATE TABLE admin.testtable2(ID INTEGER,NAME VARCHAR(255),AGE INTEGER) PI=ID type='HASHMAP'";
+	        this.executeStatement(new String[] {sql2},"admin","admin");
+	        
+	        String sql3 = "CREATE PROCEDURE admin.testing(ID INTEGER) AS BEGIN INSERT INTO admin.testtable2(ID,NAME,AGE) values (@ID,'modificado',99); END";
+	        this.executeStatement(new String[] {sql3},"admin","admin");
+	        
+	        String sql4 = "CREATE TRIGGER testtrigger AFTER UPDATE ON admin.testtable EXECUTE PROCEDURE admin.testing(ROW.ID);";
+	        this.executeStatement(new String[] {sql4},"admin","admin");
+	        
+	        this.executeStatement(new String[] {"INSERT INTO admin.testtable(ID,NAME,AGE) values (1,'test',30)"},"admin","admin");
+	        
+	        this.executeStatement(new String[] {"UPDATE admin.testtable SET NAME='MODIFICADO' WHERE ID = 1"},"admin","admin");
+	        
+	        ResultSet result1 = this.executeStatement(new String[] {"select * from admin.testtable2"},"admin","admin");
+	        Assertions.assertTrue(result1.next(), "el resultado no deberia estar vacío.");
+	        
+	        String sqlf = "drop table admin.testtable";
+	        this.executeStatement(new String[] {sqlf},"admin","admin");
+	        String sqlf2 = "drop table admin.testtable2";
+	        this.executeStatement(new String[] {sqlf2},"admin","admin");
+	    }
+	    @Test
+	    @Tag("collection-tests")
+	    @DisplayName("Create TRIGGER on DELETE que ejecuta un procedure que INSERTA un registro en otra tabla")
+	    void validateSQL045() throws Exception {
+	        String sql1 = "CREATE TABLE admin.testtable(ID INTEGER,NAME VARCHAR(255),AGE INTEGER) PI=ID type='HASHMAP'";
+	        this.executeStatement(new String[] {sql1},"admin","admin");
+	        
+	        String sql2 = "CREATE TABLE admin.testtable2(ID INTEGER,NAME VARCHAR(255),AGE INTEGER) PI=ID type='HASHMAP'";
+	        this.executeStatement(new String[] {sql2},"admin","admin");
+	        
+	        String sql3 = "CREATE PROCEDURE admin.testing(ID INTEGER) AS BEGIN INSERT INTO admin.testtable2(ID,NAME,AGE) values (@ID,'modificado',99); END";
+	        this.executeStatement(new String[] {sql3},"admin","admin");
+	        
+	        String sql4 = "CREATE TRIGGER testtrigger AFTER DELETE ON admin.testtable EXECUTE PROCEDURE admin.testing(ROW.ID);";
+	        this.executeStatement(new String[] {sql4},"admin","admin");
+	        
+	        this.executeStatement(new String[] {"INSERT INTO admin.testtable(ID,NAME,AGE) values (1,'test',30)"},"admin","admin");
+	        
+	        this.executeStatement(new String[] {"DELETE FROM admin.testtable WHERE ID = 1"},"admin","admin");
+	        
+	        ResultSet result1 = this.executeStatement(new String[] {"select * from admin.testtable2"},"admin","admin");
+	        Assertions.assertTrue(result1.next(), "el resultado no deberia estar vacío.");
+	        
+	        String sqlf = "drop table admin.testtable";
+	        this.executeStatement(new String[] {sqlf},"admin","admin");
+	        String sqlf2 = "drop table admin.testtable2";
+	        this.executeStatement(new String[] {sqlf2},"admin","admin");
+	    }
 }

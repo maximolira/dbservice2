@@ -1,12 +1,11 @@
 package cl.telemodem.jdbcservice2.domain.statements;
 
-import java.util.Map;
-
 import cl.telemodem.jdbcservice2.domain.core.DroolsGlobal;
 import cl.telemodem.jdbcservice2.domain.core.SqlStatementHandler;
 import cl.telemodem.jdbcservice2.domain.index.Index;
 import cl.telemodem.jdbcservice2.domain.index.bplustree.BPlusTree;
 import cl.telemodem.jdbcservice2.domain.index.clustered.ClusteredColumnIndexLazy;
+import cl.telemodem.jdbcservice2.domain.model.IndexDTO;
 import cl.telemodem.jdbcservice2.domain.model.ProviderStatementDTO;
 import cl.telemodem.jdbcservice2.domain.model.QueryContextDTO;
 import cl.telemodem.jdbcservice2.domain.model.StatementDTO;
@@ -54,7 +53,10 @@ public class CreateIndexStatement extends SqlStatementHandler {
 					indexAlgo = new ClusteredColumnIndexLazy();
 				}
 				indexAlgo.setName(statementDTO.getIndexName().trim().toUpperCase());
-				table.getIndexesList().add(Map.entry(statementDTO.getIndexName().trim().toUpperCase(), statementDTO.getColumname().trim().toUpperCase()));
+				var indexdto = new IndexDTO();
+				indexdto.setKey(statementDTO.getIndexName().trim().toUpperCase());
+				indexdto.setValue(statementDTO.getColumname().trim().toUpperCase());
+				table.getIndexesList().add(indexdto);
 				table.getBox().put(statementDTO.getColumname().trim().toUpperCase(),(Index) indexAlgo );
 	        }
         }

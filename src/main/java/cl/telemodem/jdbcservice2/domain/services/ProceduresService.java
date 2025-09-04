@@ -27,8 +27,6 @@ public class ProceduresService {
 	private void createReplaceProcedure(Map<String, JdbcSchema> schemas,String owner,String name,String body, Map<String,String> params , Long offset) throws NoSuchMethodException, SecurityException {
 		var schema = schemas.get(owner.trim().toUpperCase());
 		if(schema.getLastReadOffset()	< offset) {
-			//var functionMap = schema.getFunctionMap();
-			
 			CustomProcedure procedureInstance = new CustomProcedure();
 			procedureInstance.setOwner(owner);
 			procedureInstance.setName(name);
@@ -36,8 +34,6 @@ public class ProceduresService {
 			procedureInstance.setTypes(params);
 			CustomProcedureWrapper.setInstance(owner.trim().toUpperCase()+"."+name.trim().toUpperCase(),procedureInstance);
 			schema.getProcedures().put(owner.trim().toUpperCase()+"."+name.trim().toUpperCase(), procedureInstance);
-	        //functionMap.put(name.trim().toUpperCase(), ScalarFunctionImpl.create(CustomProcedureWrapper.class, "run"));
-			//schema.setFunctionMap(functionMap);
 			schema.setLastReadOffset(offset);
 			schemas.put(owner.trim().toUpperCase(), schema);
 		}

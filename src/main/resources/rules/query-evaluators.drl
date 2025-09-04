@@ -17,6 +17,7 @@ import cl.telemodem.jdbcservice2.domain.statements.CreateIndexStatement;
 import cl.telemodem.jdbcservice2.domain.statements.CreateViewStatement;
 import cl.telemodem.jdbcservice2.domain.statements.CallStatement;
 import cl.telemodem.jdbcservice2.domain.statements.CreateProcedureStatement;
+import cl.telemodem.jdbcservice2.domain.statements.CreateTriggerStatement;
 
 global CreateUserStatement createUserStatement;
 global DropUserStatement dropUserStatement;
@@ -34,6 +35,7 @@ global CreateProcedureStatement createProcedureStatement;
 global CreateIndexStatement createIndexStatement; 
 global CreateViewStatement createViewStatement;
 global CallStatement callStatement;
+global CreateTriggerStatement createTriggerStatement;
 global java.util.Map output;
 
 /* Sentencias CREATE USER */
@@ -216,3 +218,13 @@ rule "isCreateProcedure"
        createProcedureStatement.execute($queryDTO,$offset);
 end
 
+
+/* Sentencias CREATE TRIGGER */
+rule "isCreateTrigger"
+   agenda-group "query-evaluator"
+   when
+       $queryDTO : QueryContextDTO( query != null, query.trim().toUpperCase().startsWith("CREATE TRIGGER ") )
+       $offset   : Long()
+   then
+       createTriggerStatement.execute($queryDTO,$offset);
+end

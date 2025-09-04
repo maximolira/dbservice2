@@ -9,6 +9,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import cl.telemodem.jdbcservice2.domain.core.CustomTable;
+import cl.telemodem.jdbcservice2.domain.model.IndexDTO;
+
 import org.apache.calcite.schema.Table;
 import org.apache.calcite.sql.type.SqlTypeName;
 import org.springframework.stereotype.Service;
@@ -86,8 +88,7 @@ public class MetadataService {
 		for (Map.Entry<String, Table> entry1 : tables.entrySet()) {
 			if(entry1.getValue() instanceof SaveableMutableTable) {
 				var table = (SaveableMutableTable) entry1.getValue();
-				for (Iterator<Map.Entry<String,String>> iterator = table.getIndexesList().iterator(); iterator.hasNext();) {
-					
+				for (Iterator<IndexDTO> iterator = table.getIndexesList().iterator(); iterator.hasNext();) {
 					Integer pos = 1;
 					for (String colName : table.getColumnSchema().keySet()) {
 					    if (colName.equals(entry1.getValue())) {
@@ -95,9 +96,7 @@ public class MetadataService {
 					    }
 					    pos++;
 					}
-					
-					
-					Map.Entry<String,String> index = iterator.next();
+					IndexDTO index = iterator.next();
 					list.add(new Object[]{
 							false,
 							"BASE",

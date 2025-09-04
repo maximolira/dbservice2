@@ -25,6 +25,7 @@ import cl.telemodem.jdbcservice2.domain.core.MetricsAspect;
 import cl.telemodem.jdbcservice2.domain.index.Index;
 import cl.telemodem.jdbcservice2.domain.index.bplustree.BPlusTree;
 import cl.telemodem.jdbcservice2.domain.index.clustered.ClusteredColumnIndexLazy;
+import cl.telemodem.jdbcservice2.domain.model.IndexDTO;
 import cl.telemodem.jdbcservice2.domain.services.EngineService;
 import cl.telemodem.jdbcservice2.application.output.DataProviderOutputPort;
 
@@ -34,15 +35,14 @@ public class SaveableMutableTable extends MutableTable {
 	private static final long serialVersionUID = 1L;
 	
 	@Getter
-	private final List<Map.Entry<String, String>> indexesList = new ArrayList<>(); 
+	private final List<IndexDTO> indexesList = new ArrayList<>(); 
 	
 	@Getter
 	private transient DataProviderOutputPort provider;
 	
 	@Getter
 	private transient Map<String,Index<String, List<Map<String,Object>>>> box = new HashMap<>();
-	
-	
+
 	@Override
 	public void attach(DataProviderOutputPort provider) {
 		this.provider = provider;
@@ -50,8 +50,8 @@ public class SaveableMutableTable extends MutableTable {
 	
 	@SuppressWarnings({ "rawtypes", "unchecked" })
 	public void reconstructIndexes() {
-		for (Iterator<Map.Entry<String, String>> iterator = indexesList.iterator(); iterator.hasNext();) {
-			Map.Entry<String, String> entry = iterator.next();
+		for (Iterator<IndexDTO> iterator = indexesList.iterator(); iterator.hasNext();) {
+			IndexDTO entry = iterator.next();
 			Index indexAlgo = null;
 			if(( this.provider instanceof BinDataProvider ) || (this.provider instanceof HashMapDataProvider)) {
 				indexAlgo = new BPlusTree<>();
@@ -72,8 +72,8 @@ public class SaveableMutableTable extends MutableTable {
 	    String name = null;
 	    for (Condition c : cond) {
 	        Boolean found = false;
-	    	for (Iterator<Map.Entry<String, String>> iterator = indexesList.iterator(); iterator.hasNext();) {
-	    		Map.Entry<String, String> pair = iterator.next();
+	    	for (Iterator<IndexDTO> iterator = indexesList.iterator(); iterator.hasNext();) {
+	    		IndexDTO pair = iterator.next();
 				if(pair.getValue().equals(c.getColumn())) {
 					found = true;
 					indexCondition = c;
@@ -239,6 +239,7 @@ public class SaveableMutableTable extends MutableTable {
 		                newRow.put("mvcc_valid_to", now);
 		                provider.update(newRow,offset);
 		                updateIndexes(List.of(offset.longValue()), List.of(newRow));
+		                callTrigger("DELETE", List.of(newRow));
 		         }
 		         offset=offset+1;
 		    }	
@@ -255,6 +256,42 @@ public class SaveableMutableTable extends MutableTable {
         }
     }
 	
+	public void callTrigger(String eventName, List<Map<String, Object>> transformedRows) {
+		ApplicationContext appCtx = ApplicationContextUtils.getApplicationContext();
+		var cservice =  appCtx.getBean("engineService", EngineService.class); 
+		var triggerNames = this.triggers.keySet();
+	    for (String triggerName : triggerNames) {
+	        var triggerMap = this.triggers.get(triggerName);
+	        if (triggerMap.get("EVENT").toString().equalsIgnoreCase(eventName)) {
+	        	String owner = triggerMap.get("SCHEMA").toString();
+	            String procName = triggerMap.get("PROCEDURE_NAME").toString();
+	            @SuppressWarnings("unchecked")
+	            List<String> procArgs = (List<String>) triggerMap.get("PROCEDURE_ARGS");
+	            for (Map<String, Object> row : transformedRows) {
+	                List<String> resolvedArgs = new ArrayList<>();
+	                for (String arg : procArgs) {
+	                    if (arg.startsWith("ROW.")) {
+	                        String colName = arg.substring(4); // quitar "ROW."
+	                        Object value = row.get(colName);
+	                        if (value instanceof Number) {
+	                            resolvedArgs.add(value.toString()); // números sin quotes
+	                        } else if (value instanceof String) {
+	                            resolvedArgs.add("'" + value.toString() + "'"); // strings con quotes
+	                        } else {
+	                            resolvedArgs.add("'" + String.valueOf(value) + "'"); // fallback
+	                        }
+	                    } else {
+	                        resolvedArgs.add(arg); // si es un valor literal
+	                    }
+	                }
+	                String sqlReal = "CALL " + procName + "(" + String.join(",", resolvedArgs) + ")";
+	                cservice.raise(sqlReal, owner);
+	            }
+	        }
+	    }
+	}
+
+	
 	public void insert(List<Map<String, Object>> newRows) {
 	     List<Map<String, Object>> transformedRows = new ArrayList<>();
 	     for (Map<String, Object> row : newRows) {
@@ -267,7 +304,7 @@ public class SaveableMutableTable extends MutableTable {
 	     }
 	     List<Long> offsets = provider.addAll(transformedRows);
 	     updateIndexes(offsets, transformedRows);
-	     
+	     callTrigger("INSERT", transformedRows);
 	}
 	
 	private void updateIndexes(List<Long> offsets,List<Map<String, Object>> transformedRows) {
@@ -280,8 +317,8 @@ public class SaveableMutableTable extends MutableTable {
 	         int chunkNumber = (int) (globalOffset / chunkSize);
 	         int offsetInChunk = (int) (globalOffset % chunkSize);
 	         Map<String,Object> rowPointer = Map.of("mvcc_row_id",rowId,"chunk_number",chunkNumber,"offset_in_chunk",offsetInChunk);
-	         for (Iterator<Map.Entry<String, String>> iterator = indexesList.iterator(); iterator.hasNext();) {
-	        	Map.Entry<String, String> fieldIndexed = iterator.next();
+	         for (Iterator<IndexDTO> iterator = indexesList.iterator(); iterator.hasNext();) {
+	        	IndexDTO fieldIndexed = iterator.next();
 				Object indexField = transformedRows.get(i).get(fieldIndexed.getValue());
 				List<Map<String, Object>> rows = box.get(fieldIndexed.getValue()).search(indexField.toString());
 				if(rows != null){
@@ -322,6 +359,7 @@ public class SaveableMutableTable extends MutableTable {
 	    }
 	    List<Long> offsets = provider.addAll(newRows);
 	    updateIndexes(offsets, newRows);
+	    callTrigger("UPDATE", newRows);
 	}
 	
 
@@ -343,6 +381,7 @@ public class SaveableMutableTable extends MutableTable {
 		}
 	    List<Long> offsets = provider.addAll(newRows);
 	    updateIndexes(offsets, newRows);
+	    callTrigger("UPDATE", newRows);
 	}
 
 	
@@ -356,6 +395,7 @@ public class SaveableMutableTable extends MutableTable {
 	    		row.put("mvcc_valid_to", now);
 		        provider.update(row, offset);
 		        updateIndexes(List.of(offset.longValue()), List.of(row));
+		        callTrigger("DELETE", List.of(row));
 		    }
 	    	offset += 1;
 	    }
@@ -434,8 +474,8 @@ public class SaveableMutableTable extends MutableTable {
 	@Override
 	public boolean hasValidIndex(String colName) {
 		Boolean isValid = false;
-		for (Iterator<Map.Entry<String, String>> iterator = indexesList.iterator(); iterator.hasNext();) {
-			Map.Entry<String, String> pair = iterator.next();
+		for (Iterator<IndexDTO> iterator = indexesList.iterator(); iterator.hasNext();) {
+			IndexDTO pair = iterator.next();
 			if(pair.getValue().equals(colName)) {
 				isValid = true;
 				break;

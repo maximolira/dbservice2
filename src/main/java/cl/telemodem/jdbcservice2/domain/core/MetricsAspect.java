@@ -87,7 +87,7 @@ public class MetricsAspect {
 
     @Scheduled(fixedDelay = 60000) // cada 60s después de terminar la tarea anterior
     public void clearStatistics() {
-    	log.info("Flushing statistics...");
+    	log.debug("Flushing statistics...");
     	long cutoff = System.nanoTime() - TimeUnit.HOURS.toNanos(1);
         statistics.removeIf(map -> {
             Object createdAt = map.get("CREATED_AT");
@@ -101,6 +101,6 @@ public class MetricsAspect {
                 return false;
             }
         });
-        log.info("End flushing statistics...");
+        log.debug("End flushing statistics...");
     }
 }

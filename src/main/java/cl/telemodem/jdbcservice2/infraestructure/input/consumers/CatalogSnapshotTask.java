@@ -127,7 +127,7 @@ public class CatalogSnapshotTask {
                 Files.write(zipPath, baos.toByteArray());
             }
 
-            log.info("ZIP {} generado: total={}, creados={}, actualizados={}, conservados={}",
+            log.debug("ZIP {} generado: total={}, creados={}, actualizados={}, conservados={}",
                     zipPath, schemasNow.size(), created, updated, kept);
 
         } catch (Exception e) {

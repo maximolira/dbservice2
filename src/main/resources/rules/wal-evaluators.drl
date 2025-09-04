@@ -19,7 +19,9 @@ import cl.telemodem.jdbcservice2.domain.statements.CreateProcedureStatement;
 import cl.telemodem.jdbcservice2.domain.statements.CallStatement;
 import cl.telemodem.jdbcservice2.domain.statements.CreateIndexStatement;
 import cl.telemodem.jdbcservice2.domain.statements.CreateViewStatement;
+import cl.telemodem.jdbcservice2.domain.statements.CreateTriggerStatement;
 import cl.telemodem.jdbcservice2.domain.model.QueryContextDTO;
+
 
 global EngineService engineService;
 global QueryService queryService;
@@ -40,6 +42,7 @@ global CreateProcedureStatement createProcedureStatement;
 global CallStatement callStatement;
 global CreateViewStatement createViewStatement;
 global CreateIndexStatement createIndexStatement;
+global CreateTriggerStatement createTriggerStatement;
 global java.util.Map output;
 
 /* Sentencias SELECT */
@@ -296,5 +299,18 @@ rule "WALisCreateIndex"
        		engineService.commit($queryDTO);
         } else {
        		throw new IllegalAccessError("Unauthorized: insufficient privileges for CREATE statement");
+       	}
+end
+
+/* Sentencias CREATE TRIGGER */
+rule "WALisCreateTrigger"
+   agenda-group "wal-evaluator"
+   when
+       $queryDTO : QueryContextDTO( query != null, query.trim().toUpperCase().startsWith("CREATE TRIGGER ") )
+   then
+        if (createTriggerStatement.isAbleTo($queryDTO)) {
+       		engineService.commit($queryDTO);
+        } else {
+       		throw new IllegalAccessError("Unauthorized: insufficient privileges for CREATE TRIGGER statement");
        	}
 end

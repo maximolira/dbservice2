@@ -22,6 +22,7 @@ import org.kie.api.runtime.KieSession;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.ApplicationContext;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 
 import cl.telemodem.jdbcservice2.application.input.EnginePort;
@@ -29,6 +30,7 @@ import cl.telemodem.jdbcservice2.application.output.WALOutputPort;
 import cl.telemodem.jdbcservice2.domain.core.DroolsGlobal;
 import cl.telemodem.jdbcservice2.domain.core.GenericConverter;
 import cl.telemodem.jdbcservice2.domain.core.QueryContextConfiguration;
+import cl.telemodem.jdbcservice2.domain.events.EventSQLStatement;
 import cl.telemodem.jdbcservice2.domain.model.QueryContextDTO;
 import cl.telemodem.jdbcservice2.domain.schemas.BaseSchema;
 import cl.telemodem.jdbcservice2.domain.schemas.JdbcSchema;
@@ -89,6 +91,9 @@ public class EngineService implements EnginePort {
 	@Value("${model.file}")
 	private String modelFile;
 
+	@Autowired
+	protected ApplicationEventPublisher eventPublisher;
+	
 	private Map<String, JdbcSchema> schemas;//snapshot
 
 	@Getter
@@ -386,5 +391,7 @@ public class EngineService implements EnginePort {
 		return WAL.getItems();
 	}
 
-	
+	public void raise(String sql, String owner) {
+		eventPublisher.publishEvent(new EventSQLStatement(this, sql,owner));
+	}
 }

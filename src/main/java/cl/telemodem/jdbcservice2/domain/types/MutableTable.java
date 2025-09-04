@@ -102,6 +102,8 @@ public abstract class MutableTable implements ModifiableTable, CustomTable,Filte
 	@Getter
 	protected transient LRUCache<String, List<Map<String, Object>>> cache = new LRUCache<>(1500);
 		
+	@Getter
+	protected final Map<String, Map<String,Object>> triggers = new HashMap<>();
 	
 	public List<Map<String, Object>> handleSelect(List<String> columns, int offset, int chunkSize,Long snapshotId ){
 		ApplicationContext appCtx = ApplicationContextUtils.getApplicationContext();

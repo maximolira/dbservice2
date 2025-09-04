@@ -11,14 +11,20 @@ import org.kie.api.runtime.KieContainer;
 import org.kie.api.runtime.KieSession;
 import org.kie.internal.io.ResourceFactory;
 import org.kie.api.builder.ReleaseId;
-
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 @Configuration
-public class DroolsConfiguration {
-
+public class ServiceConfiguration {
+	@Autowired
+	private ApplicationEventPublisher eventPublisher;
     private final KieServices kieServices = KieServices.Factory.get();
+    @Bean
+	public ApplicationEventPublisher eventPublisher() {
+		return eventPublisher;
+	}
     private KieFileSystem getKieFileSystem() {
         KieFileSystem kieFileSystem = kieServices.newKieFileSystem();
         List<String> rules = Arrays.asList(
@@ -47,4 +53,6 @@ public class DroolsConfiguration {
     public KieSession kieSession() {
         return kieContainer().newKieSession();
     }
+    
+    
 }

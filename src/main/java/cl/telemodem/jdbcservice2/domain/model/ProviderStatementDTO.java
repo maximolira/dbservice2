@@ -41,4 +41,9 @@ public class ProviderStatementDTO {
 	private String viewname;
 	private String viewSQL;
 	private Map<String, String> parameters;
+	private String triggerName;
+	private String tableName;
+	private String triggerEvent;
+	private String procedureName;
+	private List<String> procedureArgs = new ArrayList<>();
 }
