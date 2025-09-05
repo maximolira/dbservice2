@@ -10,6 +10,6 @@ public interface WALOutputPort {
 	public void commit(QueryContextDTO query);
 	public File walFile();
 	public void rollback(Long snapshot);
-	public Map.Entry<List<Long>,List<QueryContextDTO>> getItems();
+	public Map.Entry<List<Long>,List<QueryContextDTO>> getItems(Integer maxBatchSize);
 	
 }

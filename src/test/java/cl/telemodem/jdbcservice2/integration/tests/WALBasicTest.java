@@ -40,4 +40,24 @@ public class WALBasicTest extends BaseWALTest {
         Assertions.assertFalse(result2.next(), "El usuario no se elimino?.");
     }
 	
+
+    @Test
+    @Tag("collection-tests")
+    @DisplayName("Se prueba CREATE PROCEDURE con parametros y su ejecucion.luego ROLLBACK")
+    void validateSQL002() throws Exception {
+    	    	
+        String sqlct = "CREATE TABLE admin.testtable(ID INTEGER,NAME VARCHAR(255),AGE INTEGER) PI=ID type='HASHMAP'";
+        this.executeStatement(new String[] {sqlct},"admin","admin");
+        
+    	String sql1 = "CREATE PROCEDURE admin.PRUEBA(tablename VARCHAR) AS BEGIN INSERT INTO admin.testtable(ID,NAME,AGE) values (1,@tablename,31);INSERT INTO admin.testtable(ID,NAME,AGE) values (uno,'test',31); END";
+    	this.executeStatement(new String[] {sql1},"admin","admin");
+    	
+        String sql3 = "CALL admin.PRUEBA('TABLES')";
+        this.executeStatement(new String[] {sql3},"admin","admin");
+        
+        String sql = "SELECT * FROM admin.testtable";
+    	ResultSet result = this.executeStatement(new String[] {sql},"admin","admin");
+        Assertions.assertFalse(result.next());
+           
+    }
 }

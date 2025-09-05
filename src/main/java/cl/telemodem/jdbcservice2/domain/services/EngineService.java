@@ -232,8 +232,11 @@ public class EngineService implements EnginePort {
             kieSession.getAgenda().getAgendaGroup("query-evaluator").setFocus();
             kieSession.fireAllRules();
             kieSession.dispose();
+            if(queryDTO.getHasError()) {
+            	throw queryDTO.getException();
+            }
         } catch (Exception e) {
-            throw new RuntimeException(e.getMessage(), e);
+        	this.rollback(queryDTO.getSnapshotId());
         }
     }
 
@@ -388,7 +391,7 @@ public class EngineService implements EnginePort {
 
 	@Override
 	public Map.Entry<List<Long>,List<QueryContextDTO>> getItems() {
-		return WAL.getItems();
+		return WAL.getItems(10);
 	}
 
 	public void raise(String sql, String owner) {

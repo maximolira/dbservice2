@@ -45,7 +45,7 @@ public class WALConsumer {
         				index++;
         			}	
                 }	
-			} catch (Throwable e) {
+			} catch (Exception e) {
 				e.printStackTrace();
 			}
         	try {

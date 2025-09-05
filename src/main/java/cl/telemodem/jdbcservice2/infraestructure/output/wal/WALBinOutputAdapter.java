@@ -7,6 +7,8 @@ import cl.telemodem.jdbcservice2.domain.model.QueryContextDTO;
 import cl.telemodem.jdbcservice2.infraestructure.confs.KryoSerializer;
 import lombok.extern.log4j.Log4j2;
 import java.io.*;
+import java.nio.file.Files;
+import java.nio.file.StandardCopyOption;
 import java.util.AbstractMap;
 import java.util.ArrayList;
 import java.util.List;
@@ -61,15 +63,15 @@ public class WALBinOutputAdapter implements WALOutputPort {
                  FileOutputStream fos = new FileOutputStream(tempWal);
                  BufferedOutputStream bos = new BufferedOutputStream(fos)) {
 
-                while (bis.available() > 0) {
+                while (true) {
                     byte[] lenBytes = bis.readNBytes(4);
-                    if (lenBytes.length < 4) break; // archivo corrupto parcial
+                    if (lenBytes.length < 4) break; // EOF o archivo truncado
                     int len = bytesToInt(lenBytes);
 
                     byte[] data = bis.readNBytes(len);
-                    if (data.length < len) break; // archivo corrupto parcial
+                    if (data.length < len) break; // truncado
 
-                    QueryContextDTO query = kryoSerializer.deserialize(data,QueryContextDTO.class);
+                    QueryContextDTO query = kryoSerializer.deserialize(data, QueryContextDTO.class);
 
                     if (!snapshot.equals(query.getSnapshotId())) {
                         byte[] serialized = kryoSerializer.serialize(query);
@@ -80,30 +82,43 @@ public class WALBinOutputAdapter implements WALOutputPort {
                     }
                 }
                 bos.flush();
-
-                // Reemplazar WAL original con el temporal
-                if (!wal.delete()) log.warn("Failed to delete original WAL file");
-                if (!tempWal.renameTo(wal)) log.warn("Failed to rename temp WAL file");
-
             } catch (IOException e) {
-                log.error("Error during WAL rollback for snapshot " + snapshot, e);
+                log.error("Error during WAL rollback (writing temp) for snapshot {}", snapshot, e);
+                return;
+            }
+
+            // Reemplazo atómico
+            try {
+                Files.move(tempWal.toPath(), wal.toPath(),
+                        StandardCopyOption.ATOMIC_MOVE,
+                        StandardCopyOption.REPLACE_EXISTING);
+                log.info("WAL rollback completed, replaced original WAL safely");
+            } catch (IOException e) {
+                log.error("Critical error replacing WAL file atomically", e);
+                // Si falla ATOMIC_MOVE, intentar al menos REPLACE_EXISTING normal
+                try {
+                    Files.move(tempWal.toPath(), wal.toPath(),
+                            StandardCopyOption.REPLACE_EXISTING);
+                    log.warn("WAL replaced without atomic guarantee (FS might not support it)");
+                } catch (IOException ex) {
+                    log.error("Rollback failed, WAL may be inconsistent!", ex);
+                }
             }
         }
     }
+
     
-    public Map.Entry<List<Long>,List<QueryContextDTO>> getItems() {
-    	List<QueryContextDTO> list = new ArrayList<>();
-    	List<Long> offsets = new ArrayList<>();
-    	try {
+    public Map.Entry<List<Long>, List<QueryContextDTO>> getItems(Integer maxBatchSize) {
+        List<QueryContextDTO> list = new ArrayList<>();
+        List<Long> offsets = new ArrayList<>();
+        try {
             File walFile = walFile();
-            if (!walFile.exists()) {
-                return null;
-            }
+            if (!walFile.exists()) return null;
 
             try (RandomAccessFile raf = new RandomAccessFile(walFile, "r")) {
                 raf.seek(lastReadOffset);
 
-                while (raf.getFilePointer() < raf.length()) {
+                while (raf.getFilePointer() < raf.length() && list.size() < maxBatchSize) {
                     byte[] intBuffer = new byte[4];
                     if (raf.read(intBuffer) != 4) break;
 
@@ -116,10 +131,10 @@ public class WALBinOutputAdapter implements WALOutputPort {
                     list.add(dto);
                     offsets.add(lastReadOffset);
                 }
-                return new AbstractMap.SimpleEntry<>(offsets, list);
+
+                return list.isEmpty() ? null : new AbstractMap.SimpleEntry<>(offsets, list);
             }
         } catch (Exception e) {
-            e.printStackTrace();
             throw new RuntimeException(e);
         }
     }
