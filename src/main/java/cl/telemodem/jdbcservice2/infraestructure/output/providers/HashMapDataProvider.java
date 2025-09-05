@@ -5,19 +5,31 @@ import java.util.List;
 import java.util.Map;
 
 import cl.telemodem.jdbcservice2.application.output.DataProviderOutputPort;
+import cl.telemodem.jdbcservice2.domain.model.ProviderInfoDTO;
 
 public class HashMapDataProvider implements DataProviderOutputPort {
 
 	private final List<Map<String,Object>> data = new ArrayList<>();
 	
 	@Override
-	public List<Map<String, Object>> getData(int offset, int chunkSize) {
-		int end = Math.min(offset + chunkSize, data.size());
-        if (offset < 0 || offset >= data.size()) {
-            return new ArrayList<>();
-        }
-        return new ArrayList<>(data.subList(offset, end));
+	public List<ProviderInfoDTO> getData(int offset, int chunkSize) {
+	    int end = Math.min(offset + chunkSize, data.size());
+	    if (offset < 0 || offset >= data.size()) {
+	        return new ArrayList<>();
+	    }
+
+	    List<ProviderInfoDTO> rows = new ArrayList<>();
+	    for (Integer i = offset; i < end; i++) {
+	        Map<String, Object> map = data.get(i);
+	        ProviderInfoDTO dto = new ProviderInfoDTO();
+	        dto.setValue(map);
+	        dto.setKey(i.longValue());
+	        rows.add(dto);
+	    }
+
+	    return rows;
 	}
+
 	
 	@Override
 	public List<Long> addAll(List<Map<String, Object>> newRows) {
@@ -31,9 +43,9 @@ public class HashMapDataProvider implements DataProviderOutputPort {
 	}
 	
 	@Override
-	public void update(Map<String, Object> row, int offset) {
+	public void update(Map<String, Object> row, Long offset) {
 		String rowId = row.get("mvcc_row_id").toString();
-        Map<String, Object> existingRow = data.get(offset);
+        Map<String, Object> existingRow = data.get(offset.intValue());
         if (rowId.equals(existingRow.get("mvcc_row_id").toString())) {
                 existingRow.putAll(row); 
         }

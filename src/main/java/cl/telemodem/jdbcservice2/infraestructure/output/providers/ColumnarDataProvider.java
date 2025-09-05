@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.Map;
 
 import cl.telemodem.jdbcservice2.application.output.DataProviderOutputPort;
+import cl.telemodem.jdbcservice2.domain.model.ProviderInfoDTO;
 
 public class ColumnarDataProvider implements DataProviderOutputPort {
 
@@ -16,11 +17,14 @@ public class ColumnarDataProvider implements DataProviderOutputPort {
     private int rowCount = 0; // número total de filas
 
     @Override
-    public List<Map<String, Object>> getData(int offset, int chunkSize) {
-        List<Map<String, Object>> result = new ArrayList<>();
+    public List<ProviderInfoDTO> getData(int offset, int chunkSize) {
+        List<ProviderInfoDTO> result = new ArrayList<>();
         int end = Math.min(offset + chunkSize, rowCount);
-        for (int row = offset; row < end; row++) {
-            result.add(getData((long) row)); // devolvemos en formato fila
+        for (Integer row = offset; row < end; row++) {
+        	ProviderInfoDTO dto = new ProviderInfoDTO();
+	        dto.setValue(getData(row.longValue()));
+	        dto.setKey(row.longValue());
+        	result.add(dto);
         }
         return result;
     }
@@ -63,7 +67,7 @@ public class ColumnarDataProvider implements DataProviderOutputPort {
     }
 
     @Override
-    public void update(Map<String, Object> row, int offset) {
+    public void update(Map<String, Object> row, Long offset) {
         if (offset < 0 || offset >= rowCount) return;
         for (Map.Entry<String, Object> entry : row.entrySet()) {
             List<Object> colValues = columns.computeIfAbsent(entry.getKey(), k -> {
@@ -71,7 +75,7 @@ public class ColumnarDataProvider implements DataProviderOutputPort {
                 while (list.size() < rowCount) list.add(null);
                 return list;
             });
-            colValues.set(offset, entry.getValue());
+            colValues.set(offset.intValue(), entry.getValue());
         }
     }
 

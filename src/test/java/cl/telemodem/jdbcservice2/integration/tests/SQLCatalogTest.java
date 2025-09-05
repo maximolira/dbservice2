@@ -27,9 +27,7 @@ public class SQLCatalogTest extends BaseSQLTest {
         ResultSet result = this.executeStatement(new String[] {sql},"admin","admin");
         Assertions.assertTrue(result.next());
     }
-    
-    
-    
+
     @Test
     @Tag("basic-tests")
     @DisplayName("Validación de SQL SELECT en BASE.CATALOG")
@@ -644,6 +642,17 @@ public class SQLCatalogTest extends BaseSQLTest {
     void validateSQL035() throws Exception {
         String sql = "SELECT BASE.XPATH('no es un XML','/root/person[1]/name') FROM BASE.TABLES";
         ResultSet result = this.executeStatement(new String[] {sql},"admin","admin");
+        Assertions.assertTrue(result.next());
+        String value = result.getString("EXPR$0");
+        Assertions.assertNull(value);
+    }
+    
+    @Test
+    @Tag("basic-tests")
+    @DisplayName("Validación de funcion JSONPATH vacio")
+    void validateSQL036() throws Exception {
+    	String sql = "SELECT BASE.JSONPATH('','') FROM BASE.TABLES";
+    	ResultSet result = this.executeStatement(new String[] {sql},"admin","admin");
         Assertions.assertTrue(result.next());
         String value = result.getString("EXPR$0");
         Assertions.assertNull(value);

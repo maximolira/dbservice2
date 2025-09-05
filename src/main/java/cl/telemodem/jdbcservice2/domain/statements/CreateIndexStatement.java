@@ -1,5 +1,7 @@
 package cl.telemodem.jdbcservice2.domain.statements;
 
+import org.apache.calcite.schema.Table;
+
 import cl.telemodem.jdbcservice2.domain.core.DroolsGlobal;
 import cl.telemodem.jdbcservice2.domain.core.SqlStatementHandler;
 import cl.telemodem.jdbcservice2.domain.index.Index;
@@ -44,10 +46,10 @@ public class CreateIndexStatement extends SqlStatementHandler {
 	protected void run(StatementDTO query, ProviderStatementDTO statementDTO) throws Exception {
 		var schema = engine.getAllSchemas().get(statementDTO.getSchema().toUpperCase());
         if(schema.getLastReadOffset()	<= query.getOffset()) {        
-	        if(!schema.getTableMap().containsKey(statementDTO.getTable().toUpperCase().trim())) {
+	        if(schema.getTableMap().containsKey(statementDTO.getTable().toUpperCase().trim())) {
 	        	var table = (SaveableMutableTable) schema.getTableMap().get(statementDTO.getTable().toUpperCase().trim());
 	        	Index indexAlgo = null;
-				if((table.getProvider() instanceof BinDataProvider) && ((table.getProvider() instanceof HashMapDataProvider))){
+				if((table.getProvider() instanceof BinDataProvider) || ((table.getProvider() instanceof HashMapDataProvider))){
 					indexAlgo = new BPlusTree<>();
 				} else {
 					indexAlgo = new ClusteredColumnIndexLazy();
@@ -57,7 +59,10 @@ public class CreateIndexStatement extends SqlStatementHandler {
 				indexdto.setKey(statementDTO.getIndexName().trim().toUpperCase());
 				indexdto.setValue(statementDTO.getColumname().trim().toUpperCase());
 				table.getIndexesList().add(indexdto);
+				table.addIndex(indexdto,indexAlgo);
 				table.getBox().put(statementDTO.getColumname().trim().toUpperCase(),(Index) indexAlgo );
+				schema.getTableMap().put(statementDTO.getTable().toUpperCase().trim(), (Table) table);
+				engine.getAllSchemas().put(statementDTO.getSchema().toUpperCase(), schema);
 	        }
         }
 	}

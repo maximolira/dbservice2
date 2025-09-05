@@ -6,7 +6,7 @@ import java.io.RandomAccessFile;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-
+import cl.telemodem.jdbcservice2.domain.model.ProviderInfoDTO;
 import org.springframework.context.ApplicationContext;
 
 import cl.telemodem.jdbcservice2.application.output.DataProviderOutputPort;
@@ -34,11 +34,12 @@ public class BinDataProvider implements DataProviderOutputPort {
 	
 	@Override
 	@SuppressWarnings("unchecked")
-	public List<Map<String, Object>> getData(int offset, int chunkSize) {
-	    List<Map<String, Object>> result = new ArrayList<>();
+	public List<ProviderInfoDTO> getData(int offset, int chunkSize) {
+	    List<ProviderInfoDTO> result = new ArrayList<>();
 	    if (!file.exists() || chunkSize <= 0) return result;
 	    try (RandomAccessFile raf = new RandomAccessFile(file, "r")) {
 	        int validIndex = 0;
+	        Long lastoffset = raf.getFilePointer();
 	        while (raf.getFilePointer() < raf.length() && result.size() < chunkSize) {
 	            byte flag = raf.readByte();
 	            int size = raf.readInt();
@@ -47,7 +48,10 @@ public class BinDataProvider implements DataProviderOutputPort {
 	            if (flag == 1) { // solo registros válidos
 	                if (validIndex >= offset) {
 	                    Map<String, Object> obj = (Map<String, Object>) serializador.deserialize(data, Map.class);
-	                    result.add(obj);
+	    	            var dto = new ProviderInfoDTO();
+	    	            dto.setKey(lastoffset);
+	    	            dto.setValue(obj);
+	                    result.add(dto);
 	                }
 	                validIndex++;
 	            }
@@ -79,9 +83,9 @@ public class BinDataProvider implements DataProviderOutputPort {
 	}
 	
 	@Override
-	public void update(Map<String, Object> row, int offset) {
+	public void update(Map<String, Object> row, Long offset) {
 	    try (RandomAccessFile raf = new RandomAccessFile(file, "rw")) {
-	        int validIndex = 0;
+	        Long validIndex = 0L;
 
 	        while (raf.getFilePointer() < raf.length()) {
 	            long recordStart = raf.getFilePointer();

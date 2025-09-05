@@ -122,8 +122,10 @@ public class CreateTableStatement extends SqlStatementHandler {
 			IndexDTO indexdto = new IndexDTO();
 			indexdto.setKey("PI");
 			indexdto.setValue(columname);
-			table.getIndexesList().add(indexdto);
-			table.getBox().put(columname,(Index) indexAlgo );
+			if(!table.getBox().containsKey(columname)) {
+				table.getIndexesList().add(indexdto);
+				table.getBox().put(columname,(Index) indexAlgo );	
+			}
 		}
 	}
 

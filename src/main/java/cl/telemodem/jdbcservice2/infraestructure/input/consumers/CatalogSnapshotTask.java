@@ -76,11 +76,12 @@ public class CatalogSnapshotTask {
                         JdbcSchema prevSchema = safeDeserialize(data);
                         if (prevSchema != null) {
                             prevOffsets.put(name, prevSchema.getLastReadOffset());
+                            /*
                             prevSchema.getTableMap().values().forEach(table -> { 
                             	if(table instanceof SaveableMutableTable) {
                             		((SaveableMutableTable) table).reconstructIndexes();	
                             	}
-                            });
+                            });*/
                         }
                         //recorrer todas las tablas del esquema y hacer un reconstructIndexes
                         
