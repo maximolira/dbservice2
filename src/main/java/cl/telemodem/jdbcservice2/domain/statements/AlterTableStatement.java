@@ -30,7 +30,7 @@ public class AlterTableStatement extends SqlStatementHandler{
 	}
 
 	@Override
-	protected void run(StatementDTO query, ProviderStatementDTO statementDTO) throws SQLException {
+	protected void run(StatementDTO query, ProviderStatementDTO statementDTO,QueryContextDTO context) throws SQLException {
 		Alter alter = (Alter) statementDTO.getParsedStatement();
 	    JdbcSchema schema = engine.getAllSchemas().get(statementDTO.getSchema());
 	    var table = schema.getTable(statementDTO.getTable());

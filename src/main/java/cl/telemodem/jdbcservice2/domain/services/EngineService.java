@@ -11,6 +11,8 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Properties;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicReference;
 import org.apache.calcite.config.CalciteConnectionProperty;
 import org.apache.calcite.jdbc.CalciteConnection;
@@ -96,6 +98,9 @@ public class EngineService implements EnginePort {
 	
 	private Map<String, JdbcSchema> schemas;//snapshot
 
+	@Getter
+	private final ConcurrentHashMap<String, CompletableFuture<QueryContextDTO>> pending = new ConcurrentHashMap<>();
+	
 	@Getter
 	private AtomicReference<String> owner = new AtomicReference<String>();
 	
@@ -232,9 +237,6 @@ public class EngineService implements EnginePort {
             kieSession.getAgenda().getAgendaGroup("query-evaluator").setFocus();
             kieSession.fireAllRules();
             kieSession.dispose();
-            if(queryDTO.getHasError()) {
-            	throw queryDTO.getException();
-            }
         } catch (Exception e) {
         	this.rollback(queryDTO.getSnapshotId());
         }
@@ -373,7 +375,17 @@ public class EngineService implements EnginePort {
 	
 	public void commit(QueryContextDTO query) {
 		if(walFlag.equals(1)) {
-			WAL.commit(query);	
+			try {
+				CompletableFuture<QueryContextDTO> future = new CompletableFuture<>();
+				pending.put(query.getQueryId(), future);
+				WAL.commit(query);
+				query = future.get();
+				if(query.getHasError()) {
+	            	throw query.getException();
+	            }
+			} catch (Exception e) {
+				this.rollback(query.getSnapshotId());
+			}
 		} else {
 			resolveStatements(query,offsetForTest.longValue());
 			offsetForTest++;

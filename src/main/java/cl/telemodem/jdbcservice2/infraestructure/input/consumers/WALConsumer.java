@@ -9,6 +9,7 @@ import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
 import lombok.extern.log4j.Log4j2;
 import java.util.Iterator;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
@@ -24,6 +25,7 @@ public class WALConsumer {
 	private Integer walFlag;
 	private volatile boolean running = true;
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
+    
 
     @PostConstruct
     public void start() {
@@ -61,6 +63,8 @@ public class WALConsumer {
     private void handleQuery(QueryContextDTO dto, Long lastReadOffset) {
         log.info("Consumed query from WAL offset:: {} dto::{}", lastReadOffset,dto);
         engine.resolveStatements(dto,lastReadOffset);
+        CompletableFuture<QueryContextDTO> future = engine.getPending().remove(dto.getQueryId());
+        if(future != null) future.complete(dto);
     }
     
         

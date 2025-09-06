@@ -43,7 +43,7 @@ public class DeleteStatement extends SqlStatementHandler {
 
 	
 	@Override
-	protected void run(StatementDTO query, ProviderStatementDTO statementDTO) {
+	protected void run(StatementDTO query, ProviderStatementDTO statementDTO,QueryContextDTO context) {
 		JdbcSchema schema = engine.getAllSchemas().get(statementDTO.getSchema());
 		var table1 = (MutableTable) schema.getTableMap().get(statementDTO.getTable());
 		var data = statementDTO.getConditions();

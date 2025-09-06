@@ -30,7 +30,7 @@ public class RevokeStatement extends SqlStatementHandler {
 	}
 
 	@Override
-	protected void run(StatementDTO query, ProviderStatementDTO statementDTO) throws SQLException {
+	protected void run(StatementDTO query, ProviderStatementDTO statementDTO,QueryContextDTO context) throws SQLException {
 		pservice.removePrivilege(statementDTO.getPrivilege().toUpperCase()  ,statementDTO.getObject().toUpperCase(), statementDTO.getGrantee().toUpperCase(),query.getOffset());
 	}
 

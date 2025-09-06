@@ -46,7 +46,7 @@ public class CommentOnStatement extends SqlStatementHandler{
 	}
 
 	@Override
-	protected void run(StatementDTO query, ProviderStatementDTO statementDTO) throws Exception {
+	protected void run(StatementDTO query, ProviderStatementDTO statementDTO,QueryContextDTO context) throws Exception {
 		JdbcSchema schema = engine.getAllSchemas().get(statementDTO.getSchema());
 	    var table = (MutableTable) schema.getTableMap().get(statementDTO.getTable());
 	    if(statementDTO.getObjectType().equals("TABLE")) {

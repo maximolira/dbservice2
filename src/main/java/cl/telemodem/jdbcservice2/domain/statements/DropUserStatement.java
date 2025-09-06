@@ -27,7 +27,7 @@ public class DropUserStatement extends SqlStatementHandler {
 	}
 
 	@Override
-	protected void run(StatementDTO query, ProviderStatementDTO statementDTO) throws Exception {
+	protected void run(StatementDTO query, ProviderStatementDTO statementDTO,QueryContextDTO context) throws Exception {
 		session.dropUser(statementDTO.getUsername(),query.getOffset());
 	}
 

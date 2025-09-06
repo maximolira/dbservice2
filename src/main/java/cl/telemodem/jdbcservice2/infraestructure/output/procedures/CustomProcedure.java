@@ -1,6 +1,7 @@
 package cl.telemodem.jdbcservice2.infraestructure.output.procedures;
 
 import java.util.Map;
+import java.util.concurrent.CompletableFuture;
 import java.util.ArrayList;
 import java.util.Date;
 
@@ -76,6 +77,9 @@ public class CustomProcedure extends ProcedureExecutor {
 	                String placeholder = "@" + paramName;
 	                originalSql = originalSql.replaceAll("(?i)" + java.util.regex.Pattern.quote(placeholder), formattedValue);
 	            }
+	            
+	            CompletableFuture<QueryContextDTO> future = service.getPending().remove(contextq.getQueryId());
+	            if(future != null) future.complete(contextq);
 
 	            List<QueryContextDTO> returnv = service.executeStatements(originalSql, service.getOwner().get(), snapshot);
 	            context.putAll(i, returnv);

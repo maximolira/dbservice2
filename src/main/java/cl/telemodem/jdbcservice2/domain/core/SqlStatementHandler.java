@@ -55,7 +55,7 @@ public abstract class SqlStatementHandler {
 	
 	protected ModelMapper modelMapper = new ModelMapper();
     protected abstract ProviderStatementDTO parse(StatementDTO query) throws Exception;
-    protected abstract void run(StatementDTO query, ProviderStatementDTO statementDTO) throws Exception;
+    protected abstract void run(StatementDTO query, ProviderStatementDTO statementDTO,QueryContextDTO context) throws Exception;
     public abstract Boolean isAbleTo(QueryContextDTO query) throws Exception;
     
     public void execute(QueryContextDTO query,Long offset) {
@@ -63,7 +63,7 @@ public abstract class SqlStatementHandler {
         	StatementDTO dto = modelMapper.map(query, StatementDTO.class);
         	dto.setOffset(offset);
         	var statementDTO = this.parse(dto);
-            this.run(dto,statementDTO);	
+            this.run(dto,statementDTO,query);	
 		} catch (Exception e) {
 			query.setHasError(true);
 			query.setException(e);

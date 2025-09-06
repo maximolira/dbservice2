@@ -43,7 +43,7 @@ public class CreateIndexStatement extends SqlStatementHandler {
 
 	@Override
 	@SuppressWarnings({ "rawtypes", "unchecked" })
-	protected void run(StatementDTO query, ProviderStatementDTO statementDTO) throws Exception {
+	protected void run(StatementDTO query, ProviderStatementDTO statementDTO,QueryContextDTO context) throws Exception {
 		var schema = engine.getAllSchemas().get(statementDTO.getSchema().toUpperCase());
         if(schema.getLastReadOffset()	<= query.getOffset()) {        
 	        if(schema.getTableMap().containsKey(statementDTO.getTable().toUpperCase().trim())) {

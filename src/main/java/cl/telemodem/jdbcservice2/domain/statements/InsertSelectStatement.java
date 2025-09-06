@@ -40,7 +40,7 @@ public class InsertSelectStatement extends SqlStatementHandler {
 	}
 
 	@Override
-	protected void run(StatementDTO query, ProviderStatementDTO statementDTO) throws SQLException {
+	protected void run(StatementDTO query, ProviderStatementDTO statementDTO,QueryContextDTO context) throws SQLException {
 		var list = engine.executeStatements(statementDTO.getRelatedSQL(), query.getOwner().toUpperCase().trim());
 		if(list.isEmpty()) {
 			throw new IllegalArgumentException("select is empty!");

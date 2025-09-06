@@ -3,6 +3,7 @@ package cl.telemodem.jdbcservice2.domain.statements;
 import java.util.HashMap;
 import java.util.Map;
 import cl.telemodem.jdbcservice2.domain.core.DroolsGlobal;
+import cl.telemodem.jdbcservice2.domain.core.QueryResultIterator;
 import cl.telemodem.jdbcservice2.domain.core.SqlStatementHandler;
 import cl.telemodem.jdbcservice2.domain.model.ProviderStatementDTO;
 import cl.telemodem.jdbcservice2.domain.model.QueryContextDTO;
@@ -60,10 +61,14 @@ public class CallStatement extends SqlStatementHandler {
 
 	
 	@Override
-	public void run(StatementDTO query, ProviderStatementDTO statementDTO) throws Exception {
+	public void run(StatementDTO query, ProviderStatementDTO statementDTO,QueryContextDTO context) throws Exception {
 		var schema = engine.getAllSchemas().get(statementDTO.getSchema().toUpperCase());
         if(schema.getLastReadOffset()	<= query.getOffset()) {        
-    		procedures.execute(statementDTO.getSchema(), statementDTO.getProcName(), statementDTO.getParameters());
+        	QueryResultIterator returnable = procedures.execute(statementDTO.getSchema(), statementDTO.getProcName(), statementDTO.getParameters());
+        	if(returnable != null) {
+        		context.setHasResultSet(true);
+        		context.setResultIterator(returnable);	
+    		}	
         }
 	}
 

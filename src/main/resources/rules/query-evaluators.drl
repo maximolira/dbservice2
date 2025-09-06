@@ -68,11 +68,17 @@ rule "isCreateTable"
        createTableStatement.execute($queryDTO,$offset);
 end
 
-/* Sentencias CALL */
+/* Sentencias CALL o EXECUTE*/
 rule "isCall"
    agenda-group "query-evaluator"
    when
-       $queryDTO : QueryContextDTO( query != null, query.trim().toUpperCase().startsWith("CALL ") )
+       $queryDTO : QueryContextDTO(
+           query != null,
+           eval(
+               query.trim().toUpperCase().startsWith("CALL ") ||
+               query.trim().toUpperCase().startsWith("EXECUTE ")
+           )
+       )
        $offset   : Long()
    then
        callStatement.execute($queryDTO,$offset);
