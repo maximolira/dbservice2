@@ -7,8 +7,6 @@ import cl.telemodem.jdbcservice2.domain.model.QueryContextDTO;
 import cl.telemodem.jdbcservice2.infraestructure.confs.KryoSerializer;
 import lombok.extern.log4j.Log4j2;
 import java.io.*;
-import java.nio.file.Files;
-import java.nio.file.StandardCopyOption;
 import java.util.AbstractMap;
 import java.util.ArrayList;
 import java.util.List;
@@ -56,53 +54,49 @@ public class WALBinOutputAdapter implements WALOutputPort {
             File wal = walFile();
             if (!wal.exists()) return;
 
-            File tempWal = new File(walfilepath, "wal-temp-" + System.currentTimeMillis() + ".log");
+            try (RandomAccessFile raf = new RandomAccessFile(wal, "rw")) {
+                long pointer = 0;
 
-            try (FileInputStream fis = new FileInputStream(wal);
-                 BufferedInputStream bis = new BufferedInputStream(fis);
-                 FileOutputStream fos = new FileOutputStream(tempWal);
-                 BufferedOutputStream bos = new BufferedOutputStream(fos)) {
+                while (pointer < raf.length()) {
+                    raf.seek(pointer);
 
-                while (true) {
-                    byte[] lenBytes = bis.readNBytes(4);
-                    if (lenBytes.length < 4) break; // EOF o archivo truncado
+                    // Leer tamaño
+                    byte[] lenBytes = new byte[4];
+                    if (raf.read(lenBytes) != 4) break;
                     int len = bytesToInt(lenBytes);
 
-                    byte[] data = bis.readNBytes(len);
-                    if (data.length < len) break; // truncado
+                    // Leer datos
+                    byte[] data = new byte[len];
+                    if (raf.read(data) != len) break;
 
+                    // Deserializar
                     QueryContextDTO query = kryoSerializer.deserialize(data, QueryContextDTO.class);
 
-                    if (!snapshot.equals(query.getSnapshotId())) {
+                    // Si coincide el snapshot, marcar undone
+                    if (snapshot.equals(query.getSnapshotId()) && (query.getUndone() == null || !query.getUndone())) {
+                        query.setUndone(true);
+
+                        // Re-serializar
                         byte[] serialized = kryoSerializer.serialize(query);
-                        bos.write(intToBytes(serialized.length));
-                        bos.write(serialized);
-                    } else {
+
+                        if (serialized.length != len) {
+                            // Idealmente el tamaño debe ser igual para no romper offsets.
+                            // Si cambia el tamaño, se debería crear un WAL temporal o reservar un padding fijo.
+                            throw new IOException("Rollback cannot modify entry size in-place");
+                        }
+
+                        // Escribir de nuevo en el mismo offset
+                        raf.seek(pointer + 4); // saltar el int que indica tamaño
+                        raf.write(serialized);
+
                         log.debug("Rolled back WAL entry for snapshot {}", snapshot);
                     }
-                }
-                bos.flush();
-            } catch (IOException e) {
-                log.error("Error during WAL rollback (writing temp) for snapshot {}", snapshot, e);
-                return;
-            }
 
-            // Reemplazo atómico
-            try {
-                Files.move(tempWal.toPath(), wal.toPath(),
-                        StandardCopyOption.ATOMIC_MOVE,
-                        StandardCopyOption.REPLACE_EXISTING);
-                log.info("WAL rollback completed, replaced original WAL safely");
-            } catch (IOException e) {
-                log.error("Critical error replacing WAL file atomically", e);
-                // Si falla ATOMIC_MOVE, intentar al menos REPLACE_EXISTING normal
-                try {
-                    Files.move(tempWal.toPath(), wal.toPath(),
-                            StandardCopyOption.REPLACE_EXISTING);
-                    log.warn("WAL replaced without atomic guarantee (FS might not support it)");
-                } catch (IOException ex) {
-                    log.error("Rollback failed, WAL may be inconsistent!", ex);
+                    pointer = raf.getFilePointer();
                 }
+
+            } catch (IOException e) {
+                log.error("Error during WAL rollback for snapshot {}", snapshot, e);
             }
         }
     }

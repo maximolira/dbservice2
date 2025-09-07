@@ -18,6 +18,6 @@ public class QueryContextDTO {
 	private Long snapshotId;
 	private QueryResultIterator resultIterator; 
 	private Boolean hasResultSet;
-		
+	private Boolean undone;
     
 }
