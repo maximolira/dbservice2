@@ -53,4 +53,25 @@ public class SQLMvccTest extends BaseWALTest {
 		this.executeStatement(new String[] {"DROP TABLE admin.testtable"},"admin","admin");
 		Assertions.assertTrue(true);
 	}
+	
+	@Test
+    @Tag("mvcc-tests")
+    @DisplayName("Select, se comprueban cierre de registro al eliminar con MVCC ")
+    void validateSQL003() throws Exception {
+		this.executeStatement(new String[] {"CREATE TABLE admin.testtable(ID INTEGER,NAME VARCHAR(255),AGE INTEGER) PI=ID type='HASHMAP'"},"admin","admin");
+		this.executeStatement(new String[] {"INSERT INTO admin.testtable(ID,NAME,AGE) values (1,'test1',30)"},"admin","admin");
+		this.executeStatement(new String[] {"INSERT INTO admin.testtable(ID,NAME,AGE) values (2,'test1',30)"},"admin","admin");
+		this.executeStatement(new String[] {"delete from admin.testtable WHERE ID = 2"},"admin","admin");
+		
+		ResultSet result = this.executeStatement(new String[] {"select count(*) as cantidad from admin.testtable"},"admin","admin");
+        Assertions.assertTrue(result.next(), "La tabla no debería estar vacía.");
+        Assertions.assertEquals(1,result.getInt("CANTIDAD"));
+        
+        ResultSet result2 = this.executeStatement(new String[] {"select count(*) as cantidad from admin.testtable WITH(NO_MVCC)"},"admin","admin");
+        Assertions.assertTrue(result2.next(), "La tabla no debería estar vacía.");
+        Assertions.assertEquals(2,result2.getInt("CANTIDAD"));
+		
+		this.executeStatement(new String[] {"DROP TABLE admin.testtable"},"admin","admin");
+		Assertions.assertTrue(true);
+	}
 }
