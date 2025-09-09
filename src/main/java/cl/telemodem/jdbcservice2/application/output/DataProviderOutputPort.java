@@ -6,6 +6,7 @@ import cl.telemodem.jdbcservice2.domain.model.ProviderInfoDTO;
 
 public interface DataProviderOutputPort {
 	public Map<String, Object> getData(Long offset);
+	public Integer getPartitionId();
 	//public List<Map<String, Object>> getData(int offset, int chunkSize);
 	public List<ProviderInfoDTO> getData(int offset, int chunkSize);
 	public List<Long> addAll(List<Map<String, Object>> newRows);

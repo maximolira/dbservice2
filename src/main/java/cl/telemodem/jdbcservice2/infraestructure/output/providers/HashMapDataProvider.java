@@ -12,6 +12,11 @@ public class HashMapDataProvider implements DataProviderOutputPort {
 	private final List<Map<String,Object>> data = new ArrayList<>();
 	
 	@Override
+    public Integer getPartitionId() {
+    	return -1;
+    }
+	
+	@Override
 	public List<ProviderInfoDTO> getData(int offset, int chunkSize) {
 	    int end = Math.min(offset + chunkSize, data.size());
 	    if (offset < 0 || offset >= data.size()) {

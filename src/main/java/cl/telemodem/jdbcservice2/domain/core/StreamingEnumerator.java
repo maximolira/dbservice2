@@ -48,7 +48,7 @@ public class StreamingEnumerator implements Enumerator<Object[]> {
         	currentRow = new Object[columns.size()];
             for (int i = 0; i < columns.size(); i++) {
                 String col = columns.get(i).toUpperCase();
-                currentRow[i] = rowMap.get(col);
+                currentRow[i] = rowMap.get(col.toUpperCase().trim());
             }
             return true;
 		} else {

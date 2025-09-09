@@ -23,17 +23,26 @@ public class WALConsumer {
 	
 	@Value("${wal.active}")
 	private Integer walFlag;
+	
+	@Value("${workers.partitions}")
+	private Integer partitions;
+	
 	private volatile boolean running = true;
-    private final ExecutorService executor = Executors.newSingleThreadExecutor();
+    private ExecutorService executor;
     
 
     @PostConstruct
     public void start() {
-    	if(walFlag.equals(1))
-    		executor.submit(this::run);
+        if (walFlag.equals(1)) {
+        	executor = Executors.newFixedThreadPool(partitions); 
+            for (int i = 0; i < partitions; i++) {
+                final int partitionId = i;
+                executor.submit(() -> runWorker(partitionId));
+            }
+        }
     }
 
-    public void run() {
+    public void runWorker(Integer partitionId) {
         while (running) {
             try {
             	var values = engine.getItems();
@@ -43,6 +52,7 @@ public class WALConsumer {
                 	Integer index = 0;
                 	for (Iterator<QueryContextDTO> iterator = listDTO.iterator(); iterator.hasNext();) {
         				QueryContextDTO queryContextDTO = iterator.next();
+        				queryContextDTO.setPartition(partitionId);
         				handleQuery(queryContextDTO,offsets.get(index));
         				index++;
         			}	

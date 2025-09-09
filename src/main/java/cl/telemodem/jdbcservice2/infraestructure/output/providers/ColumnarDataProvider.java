@@ -17,6 +17,11 @@ public class ColumnarDataProvider implements DataProviderOutputPort {
     private int rowCount = 0; // número total de filas
 
     @Override
+    public Integer getPartitionId() {
+    	return -1;
+    }
+    
+    @Override
     public List<ProviderInfoDTO> getData(int offset, int chunkSize) {
         List<ProviderInfoDTO> result = new ArrayList<>();
         int end = Math.min(offset + chunkSize, rowCount);

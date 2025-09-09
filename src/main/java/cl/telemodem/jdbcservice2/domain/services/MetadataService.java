@@ -110,7 +110,7 @@ public class MetadataService {
 							pos,
 							0,
 							null,
-							(table.getProvider() instanceof BinDataProvider) || (table.getProvider() instanceof HashMapDataProvider) ? ((Short) DatabaseMetaData.tableIndexOther).intValue() : ((Short)DatabaseMetaData.tableIndexClustered).intValue(),
+							(table.getProviders().get(0) instanceof BinDataProvider) || (table.getProviders().get(0) instanceof HashMapDataProvider) ? ((Short) DatabaseMetaData.tableIndexOther).intValue() : ((Short)DatabaseMetaData.tableIndexClustered).intValue(),
 					});
 				}	
 			}

@@ -246,7 +246,7 @@ public abstract class MutableTable implements ModifiableTable, CustomTable,Filte
 		RelDataType rowType = this.getRowType(new JavaTypeFactoryImpl());
 		List<String> columns = rowType.getFieldList()
                 .stream()
-                .map(RelDataTypeField::getName)
+                .map(f -> f.getName().toUpperCase())
                 .collect(Collectors.toList());
 		List<Condition> indexesToApply = new ArrayList<>();
 		for (RexNode rex : filters) {
@@ -277,6 +277,8 @@ public abstract class MutableTable implements ModifiableTable, CustomTable,Filte
 		if(!indexesToApply.isEmpty()) {
 			var list1 = metricsAspect.runWithMetrics(
 			        () -> {
+			        	
+			        	
 			        	return this.select(columns, snapshotId, indexesToApply);
 			        },
 			        "cl.telemodem.jdbcservice2.domain.types.SaveableMutableTable",
@@ -320,9 +322,10 @@ public abstract class MutableTable implements ModifiableTable, CustomTable,Filte
         if (table instanceof ModifiableTable) {
             RelDataType rowType = table.getRowType(new JavaTypeFactoryImpl());
             rowType.getFieldList().forEach(field -> 
-                columns.add(field.getName())
+                columns.add(field.getName().toUpperCase().trim())
             );
         }
+        
     	Enumerator<Object[]> streamingEnumerator = getStreamingEnumerator(columns,snapshotId,null);
     	return new AbstractTableQueryable<T>(queryProvider, schema, this,
 		        tableName) {

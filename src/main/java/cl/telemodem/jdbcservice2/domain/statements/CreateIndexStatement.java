@@ -49,7 +49,7 @@ public class CreateIndexStatement extends SqlStatementHandler {
 	        if(schema.getTableMap().containsKey(statementDTO.getTable().toUpperCase().trim())) {
 	        	var table = (SaveableMutableTable) schema.getTableMap().get(statementDTO.getTable().toUpperCase().trim());
 	        	Index indexAlgo = null;
-				if((table.getProvider() instanceof BinDataProvider) || ((table.getProvider() instanceof HashMapDataProvider))){
+				if((table.getProviders().get(0) instanceof BinDataProvider) || ((table.getProviders().get(0) instanceof HashMapDataProvider))){
 					indexAlgo = new BPlusTree<>();
 				} else {
 					indexAlgo = new ClusteredColumnIndexLazy();

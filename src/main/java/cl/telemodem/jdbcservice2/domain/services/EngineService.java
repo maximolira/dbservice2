@@ -48,6 +48,10 @@ public class EngineService implements EnginePort {
 	private Integer walFlag;
 	
 	@Getter
+	@Value("${workers.partitions}")
+	private Integer partitions;
+	
+	@Getter
 	@Value("${chunksize.iterator.cache}")
 	private Integer chunkSize;
 	
@@ -189,27 +193,49 @@ public class EngineService implements EnginePort {
             this.owner.set(owner.toUpperCase());
             String queryId = this.generateRandomString(10);
             Boolean collect = originalSql.toUpperCase().trim().startsWith("DESCRIBE ");
-            if(collect) {
-            	originalSql = originalSql.substring(9);
+            if (collect) {
+                originalSql = originalSql.substring(9);
             }
+            boolean withMvcc = true; // por defecto usamos MVCC
+            String upper = originalSql.toUpperCase().trim();
+            if (upper.matches(".*WITH\\s*\\(.*\\)$")) {
+                int idx = upper.lastIndexOf("WITH");
+                String options = upper.substring(idx + 4).trim(); // "(NO_MVCC)" por ej.
+                originalSql = originalSql.substring(0, idx).trim(); // quitar el WITH(...) del SQL real
+
+                if (options.startsWith("(") && options.endsWith(")")) {
+                    String inside = options.substring(1, options.length() - 1).trim(); 
+                    for (String opt : inside.split(",")) {
+                        if (opt.trim().equalsIgnoreCase("NO_MVCC")) {
+                            withMvcc = false;
+                        }
+                    }
+                }
+            }
+
             var queryDTO = new QueryContextDTO();
+            queryDTO.setWithMvcc(withMvcc);
             queryDTO.setSnapshotId(snapshotId);
             queryDTO.setQueryId(queryId);
             queryDTO.setQuery(originalSql);
             queryDTO.setCollectStatistics(collect);
             queryDTO.setOwner(owner.toUpperCase().trim());
-    		queryDTO.setHasResultSet(false);
-    		queryDTO.setHasError(false);
+            queryDTO.setHasResultSet(false);
+            queryDTO.setHasError(false);
+
             QueryContextConfiguration.setQuery(queryDTO);
+
             KieSession kieSession = kieContainer.newKieSession();
             Map<String, String> salida = new HashMap<>();
             kieSession.setGlobal("output", salida);
             kieSession.setGlobal("engineService", this);
             kieSession.setGlobal("queryService", queryService);
+
             Map<String, Object> droolsGlobals = context.getBeansWithAnnotation(DroolsGlobal.class);
             for (Map.Entry<String, Object> entry : droolsGlobals.entrySet()) {
                 kieSession.setGlobal(entry.getKey(), entry.getValue());
             }
+
             kieSession.insert(queryDTO);
             kieSession.getAgenda().getAgendaGroup("wal-evaluator").setFocus();
             kieSession.fireAllRules();
@@ -219,6 +245,7 @@ public class EngineService implements EnginePort {
             throw new RuntimeException(e.getMessage(), e);
         }
     }
+
 
     @Override
     public void resolveStatements(QueryContextDTO queryDTO,Long lastReadOffset) {

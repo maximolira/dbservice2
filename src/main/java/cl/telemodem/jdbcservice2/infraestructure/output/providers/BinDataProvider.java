@@ -13,16 +13,20 @@ import cl.telemodem.jdbcservice2.application.output.DataProviderOutputPort;
 import cl.telemodem.jdbcservice2.domain.services.EngineService;
 import cl.telemodem.jdbcservice2.infraestructure.confs.ApplicationContextUtils;
 import cl.telemodem.jdbcservice2.infraestructure.confs.KryoSerializer;
+import lombok.Getter;
 
 public class BinDataProvider implements DataProviderOutputPort {
 
 	private KryoSerializer serializador = new KryoSerializer();
 	private File file;
-	public BinDataProvider(String tablename){
+	@Getter
+	private Integer partitionId;
+	public BinDataProvider(String tablename,String owner,Integer partitionId){
+		this.partitionId = partitionId;
 		ApplicationContext appCtx = ApplicationContextUtils.getApplicationContext();
 		var engine =  appCtx.getBean("engineService", EngineService.class);
 		String tablesFilepath = engine.getTablesFilepath();
-		this.file = new File(tablesFilepath+"bin-"+tablename+".data");
+		this.file = new File(tablesFilepath+"bin-"+owner+"-"+tablename+"-"+partitionId+".data");
 		try {
             if (!file.exists()) {
                 file.createNewFile();
