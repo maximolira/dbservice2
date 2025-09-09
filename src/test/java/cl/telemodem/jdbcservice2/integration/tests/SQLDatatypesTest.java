@@ -1,0 +1,86 @@
+package cl.telemodem.jdbcservice2.integration.tests;
+
+import java.sql.ResultSet;
+
+import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.Test;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.test.annotation.DirtiesContext;
+import org.springframework.test.annotation.DirtiesContext.ClassMode;
+import org.springframework.test.context.TestPropertySource;
+
+import cl.telemodem.jdbcservice2.integration.BaseSQLTest;
+
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.DEFINED_PORT)
+@DirtiesContext(classMode = ClassMode.AFTER_CLASS)
+@TestPropertySource(properties = "spring.profiles.active=test")
+public class SQLDatatypesTest extends BaseSQLTest {
+
+	@Test
+    @Tag("datatypes-tests")
+    @DisplayName("Crea tabla con campo como INTEGER y luego lo comprueba")
+    void validateSQL001() throws Exception {
+		this.executeStatement(new String[] {"CREATE TABLE admin.testtable(ID INTEGER) PI=ID type='HASHMAP'"},"admin","admin");
+		this.executeStatement(new String[] {"INSERT INTO admin.testtable(ID) values (1)"},"admin","admin");
+		ResultSet result = this.executeStatement(new String[] {"select * from admin.testtable where ID = 1"},"admin","admin");
+        Assertions.assertTrue(result.next(), "La tabla no debería estar vacía.");
+        Assertions.assertEquals(1,result.getInt("ID"));
+        this.executeStatement(new String[] {"DROP TABLE admin.testtable"},"admin","admin");
+		Assertions.assertTrue(true);
+    }
+	
+	@Test
+    @Tag("datatypes-tests")
+    @DisplayName("Crea tabla con campo como VARCHAR y luego lo comprueba")
+    void validateSQL002() throws Exception {
+		this.executeStatement(new String[] {"CREATE TABLE admin.testtable(ID VARCHAR) PI=ID type='HASHMAP'"},"admin","admin");
+		this.executeStatement(new String[] {"INSERT INTO admin.testtable(ID) values ('testing')"},"admin","admin");
+		ResultSet result = this.executeStatement(new String[] {"select * from admin.testtable where ID = 'testing'"},"admin","admin");
+        Assertions.assertTrue(result.next(), "La tabla no debería estar vacía.");
+        Assertions.assertEquals("testing",result.getString("ID"));
+        this.executeStatement(new String[] {"DROP TABLE admin.testtable"},"admin","admin");
+		Assertions.assertTrue(true);
+    }
+	
+
+	@Test
+    @Tag("datatypes-tests")
+    @DisplayName("Crea tabla con campo como DECIMAL y luego lo comprueba")
+    void validateSQL003() throws Exception {
+		this.executeStatement(new String[] {"CREATE TABLE admin.testtable(ID DECIMAL) PI=ID type='HASHMAP'"},"admin","admin");
+		this.executeStatement(new String[] {"INSERT INTO admin.testtable(ID) values (123)"},"admin","admin");
+		ResultSet result = this.executeStatement(new String[] {"select * from admin.testtable where ID = 123"},"admin","admin");
+        Assertions.assertTrue(result.next(), "La tabla no debería estar vacía.");
+        Assertions.assertEquals(123D,result.getDouble("ID"));
+        this.executeStatement(new String[] {"DROP TABLE admin.testtable"},"admin","admin");
+		Assertions.assertTrue(true);
+    }
+	
+	@Test
+    @Tag("datatypes-tests")
+    @DisplayName("Crea tabla con campo como BOOLEAN y luego lo comprueba")
+    void validateSQL004() throws Exception {
+		this.executeStatement(new String[] {"CREATE TABLE admin.testtable(ID BOOLEAN) PI=ID type='HASHMAP'"},"admin","admin");
+		this.executeStatement(new String[] {"INSERT INTO admin.testtable(ID) values (true)"},"admin","admin");
+		ResultSet result = this.executeStatement(new String[] {"select * from admin.testtable where ID = true"},"admin","admin");
+        Assertions.assertTrue(result.next(), "La tabla no debería estar vacía.");
+        Assertions.assertEquals(true,result.getBoolean("ID"));
+        this.executeStatement(new String[] {"DROP TABLE admin.testtable"},"admin","admin");
+		Assertions.assertTrue(true);
+    }
+	
+	@Test
+    @Tag("datatypes-tests")
+    @DisplayName("Crea tabla con campo como DATE y luego lo comprueba")
+    void validateSQL005() throws Exception {
+		this.executeStatement(new String[] {"CREATE TABLE admin.testtable(ID DATE) PI=ID type='HASHMAP'"},"admin","admin");
+		this.executeStatement(new String[] {"INSERT INTO admin.testtable(ID) values ('2025-09-09')"},"admin","admin");
+		ResultSet result = this.executeStatement(new String[] {"select * from admin.testtable where ID = DATE '2025-09-09';"},"admin","admin");
+        Assertions.assertTrue(result.next(), "La tabla no debería estar vacía.");
+        Assertions.assertEquals(java.sql.Date.valueOf("2025-09-09"),result.getDate("ID"));
+        this.executeStatement(new String[] {"DROP TABLE admin.testtable"},"admin","admin");
+		Assertions.assertTrue(true);
+    }
+}
