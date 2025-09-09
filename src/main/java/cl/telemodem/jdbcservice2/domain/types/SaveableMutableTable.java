@@ -22,6 +22,7 @@ import net.sf.jsqlparser.statement.alter.AlterExpression;
 import net.sf.jsqlparser.statement.alter.AlterExpression.ColumnDataType;
 import cl.telemodem.jdbcservice2.domain.core.Condition;
 import cl.telemodem.jdbcservice2.domain.core.MetricsAspect;
+import cl.telemodem.jdbcservice2.domain.core.QueryContextConfiguration;
 import cl.telemodem.jdbcservice2.domain.index.Index;
 import cl.telemodem.jdbcservice2.domain.index.bplustree.BPlusTree;
 import cl.telemodem.jdbcservice2.domain.index.clustered.ClusteredColumnIndexLazy;
@@ -252,25 +253,33 @@ public class SaveableMutableTable extends MutableTable {
 
 	private List<String> validateMVCCRow(List<String> columns, long snapshot, List<Map<String, Object>> visibleRows,
 			Map<String, Object> row) {
-		log.info("MVCC::{}",row);
-		List<String> rowIds = new ArrayList<>();
-		long validFrom = (long) row.getOrDefault("MVCC_VALID_FROM", 0L);
-		long validTo   = (long) row.getOrDefault("MVCC_VALID_TO", Long.MAX_VALUE);
-		if (validFrom <= snapshot && snapshot < validTo) {
+		Boolean isActiveMVCC = QueryContextConfiguration.getQuery().getWithMvcc();
+		if(isActiveMVCC) {
+			log.info("MVCC::{}",row);
+			List<String> rowIds = new ArrayList<>();
+			long validFrom = (long) row.getOrDefault("MVCC_VALID_FROM", 0L);
+			long validTo   = (long) row.getOrDefault("MVCC_VALID_TO", Long.MAX_VALUE);
+			if (validFrom <= snapshot && snapshot < validTo) {
+				rowIds.add(row.get("MVCC_ROW_ID").toString());
+				if (columns != null && !columns.isEmpty()) {
+			        Map<String, Object> projected = new HashMap<>();
+			        for (String col : columns) {
+			            if (row.containsKey(col)) {
+			                projected.put(col, row.get(col));
+			            }
+			        }
+			        visibleRows.add(projected);
+			    } else {
+			        visibleRows.add(row);
+			    }
+			}
+			return rowIds;
+		} else {
+			List<String> rowIds = new ArrayList<>();
 			rowIds.add(row.get("MVCC_ROW_ID").toString());
-			if (columns != null && !columns.isEmpty()) {
-		        Map<String, Object> projected = new HashMap<>();
-		        for (String col : columns) {
-		            if (row.containsKey(col)) {
-		                projected.put(col, row.get(col));
-		            }
-		        }
-		        visibleRows.add(projected);
-		    } else {
-		        visibleRows.add(row);
-		    }
+			visibleRows.add(row);
+			return rowIds;
 		}
-		return rowIds;
 	}
 
 	@Override
@@ -294,9 +303,9 @@ public class SaveableMutableTable extends MutableTable {
 		    }	
 	}
 	
-	public static String generateRowId(String tableName, long timestamp) {
+	public static String generateRowId(String tableName, String queryId) {
         try {
-            String input = tableName + "|" + timestamp;
+            String input = tableName + "|" + queryId;
             MessageDigest md = MessageDigest.getInstance("MD5");
             byte[] digest = md.digest(input.getBytes());
             return Base64.getUrlEncoder().withoutPadding().encodeToString(digest);
@@ -345,7 +354,11 @@ public class SaveableMutableTable extends MutableTable {
 	     List<Map<String, Object>> transformedRows = new ArrayList<>();
 	     for (Map<String, Object> row : newRows) {
 	        	Map<String, Object> transformedRow = this.convertRow(row);
-	        	String rowId = generateRowId(tablename, System.currentTimeMillis());
+	        	String queryId = QueryContextConfiguration.getQuery().getQueryId();
+	        	String rowId = generateRowId(tablename, queryId);
+	        	if(box.get("MVCC_ROW_ID").search(rowId) != null) {
+	        		continue;
+	        	}    	
 	        	transformedRow.put("MVCC_VALID_FROM", new Date().getTime() );
 	        	transformedRow.put("MVCC_VALID_TO", Long.MAX_VALUE );
 	        	transformedRow.put("MVCC_ROW_ID", rowId );

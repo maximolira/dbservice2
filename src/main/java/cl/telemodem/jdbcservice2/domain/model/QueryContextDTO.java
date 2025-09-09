@@ -19,5 +19,5 @@ public class QueryContextDTO {
 	private QueryResultIterator resultIterator; 
 	private Boolean hasResultSet;
 	private Boolean undone;
-    
+    private Boolean withMvcc;
 }

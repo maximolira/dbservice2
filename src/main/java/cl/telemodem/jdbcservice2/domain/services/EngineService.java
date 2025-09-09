@@ -192,7 +192,24 @@ public class EngineService implements EnginePort {
             if(collect) {
             	originalSql = originalSql.substring(9);
             }
+            boolean withMvcc = true; // por defecto usamos MVCC
+            String upper = originalSql.toUpperCase().trim();
+            if (upper.matches(".*WITH\\s*\\(.*\\)$") && upper.startsWith("SELECT")) {
+                int idx = upper.lastIndexOf("WITH");
+                String options = upper.substring(idx + 4).trim(); // "(NO_MVCC)" por ej.
+                originalSql = originalSql.substring(0, idx).trim(); // quitar el WITH(...) del SQL real
+
+                if (options.startsWith("(") && options.endsWith(")")) {
+                    String inside = options.substring(1, options.length() - 1).trim(); 
+                    for (String opt : inside.split(",")) {
+                        if (opt.trim().equalsIgnoreCase("NO_MVCC")) {
+                            withMvcc = false;
+                        }
+                    }
+                }
+            }
             var queryDTO = new QueryContextDTO();
+            queryDTO.setWithMvcc(withMvcc);
             queryDTO.setSnapshotId(snapshotId);
             queryDTO.setQueryId(queryId);
             queryDTO.setQuery(originalSql);

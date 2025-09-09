@@ -90,22 +90,6 @@ public class BinDataProvider implements DataProviderOutputPort {
 	public void update(Map<String, Object> row, Long offset) {
 	    try (RandomAccessFile raf = new RandomAccessFile(file, "rw")) {
 	        raf.seek(offset);
-	        byte flag = raf.readByte();
-	        int size = raf.readInt();
-	        byte[] data = new byte[size];
-	        raf.readFully(data);
-	        Map<String, Object> oldRow = (Map<String, Object>) serializador.deserialize(data, Map.class);
-	        oldRow.put("MVCC_VALID_TO", row.get("MVCC_VALID_TO"));
-	        byte[] newData = serializador.serialize(oldRow);
-	        if (newData.length <= size) {
-	        	raf.seek(offset + 1 + 4); // saltar flag + size
-                raf.write(newData);
-	        } else {
-	        	raf.seek(offset);
-                raf.writeByte(0); // marcar inválido
-                addAll(List.of(oldRow)); // guardar versión cerrada
-                addAll(List.of(row));  
-	        }
             raf.writeByte(0);
 	        addAll(List.of(row));
 	    } catch (IOException e) {

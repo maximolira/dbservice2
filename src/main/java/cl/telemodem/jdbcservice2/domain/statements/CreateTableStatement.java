@@ -89,6 +89,7 @@ public class CreateTableStatement extends SqlStatementHandler {
 		table.setColumnSchema(statementDTO.getColumnSchema());
 		table.setProtoRowType(new SerializableProtoRowType(statementDTO.getColumnSchema()));
 		table.attach(new BinDataProvider(tablename));
+		createIndexes(new HashMap<>(),table,"BIN");
 		return table;
 	}
 
@@ -111,26 +112,35 @@ public class CreateTableStatement extends SqlStatementHandler {
 		return table;
 	}
 	
-	@SuppressWarnings({ "unchecked", "rawtypes" })
-	private void createIndexes(Map<String, String> optionsMap, SaveableMutableTable table, String tableType) {
-		if(optionsMap.containsKey("PI")) {
-			String columname = optionsMap.get("PI");
-			Index indexAlgo = null;
-			if(tableType.equals("HASHMAP") || tableType.equals("BIN")) {
-				indexAlgo = new BPlusTree<>();
-			} else {
-				indexAlgo = new ClusteredColumnIndexLazy();
-			}
-			indexAlgo.setName("PI");
-			IndexDTO indexdto = new IndexDTO();
-			indexdto.setKey("PI");
-			indexdto.setValue(columname);
-			if(!table.getBox().containsKey(columname)) {
-				table.getIndexesList().add(indexdto);
-				table.getBox().put(columname,(Index) indexAlgo );	
-			}
-		}
-	}
+	 @SuppressWarnings({ "unchecked", "rawtypes" })
+	    private void createIndexes(Map<String, String> optionsMap, SaveableMutableTable table, String tableType) {
+	    	Index indexAlgoRowId = (tableType.equals("HASHMAP") || tableType.equals("BIN"))
+	                ? new BPlusTree<>()
+	                : new ClusteredColumnIndexLazy();
+
+	    	indexAlgoRowId.setName("MVCC_ROW_ID_INDEX");
+	        IndexDTO indexdtoRowId = new IndexDTO();
+	        indexdtoRowId.setKey("MVCC_ROW_ID_INDEX");
+	        indexdtoRowId.setValue("MVCC_ROW_ID");
+	        table.getIndexesList().add(indexdtoRowId);
+	        table.getBox().put("MVCC_ROW_ID", indexAlgoRowId);
+	        
+	    	if (optionsMap.containsKey("PI")) {
+	            String columname = optionsMap.get("PI");
+	            Index indexAlgo = (tableType.equals("HASHMAP") || tableType.equals("BIN"))
+	                    ? new BPlusTree<>()
+	                    : new ClusteredColumnIndexLazy();
+	            indexAlgo.setName("PI");
+	            IndexDTO indexdto = new IndexDTO();
+	            indexdto.setKey("PI");
+	            indexdto.setValue(columname);
+
+	            if (!table.getBox().containsKey(columname)) {
+	                table.getIndexesList().add(indexdto);
+	                table.getBox().put(columname, indexAlgo);
+	            }
+	        }
+	    }
 
 	@Override
 	public Boolean isAbleTo(QueryContextDTO query) throws JSQLParserException {
