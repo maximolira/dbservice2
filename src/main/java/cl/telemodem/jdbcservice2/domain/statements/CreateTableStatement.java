@@ -47,6 +47,9 @@ public class CreateTableStatement extends SqlStatementHandler {
 	                var datatypeObj = this.mapSqlTypeToCalciteType(datatype.toUpperCase());
 	                columnSchema.put(name, datatypeObj);
 	            }	
+	        	columnSchema.put("MVCC_VALID_TO", SqlTypeName.DECIMAL);
+	            columnSchema.put("MVCC_VALID_FROM", SqlTypeName.DECIMAL);
+	            columnSchema.put("MVCC_ROW_ID", SqlTypeName.VARCHAR);
 	        } 
 	        String tablename = create.getTable().getFullyQualifiedName().split("\\.")[1];
 	        String owner1 = create.getTable().getFullyQualifiedName().split("\\.")[0];

@@ -254,10 +254,10 @@ public class SaveableMutableTable extends MutableTable {
 			Map<String, Object> row) {
 		log.info("MVCC::{}",row);
 		List<String> rowIds = new ArrayList<>();
-		long validFrom = (long) row.getOrDefault("mvcc_valid_from", 0L);
-		long validTo   = (long) row.getOrDefault("mvcc_valid_to", Long.MAX_VALUE);
+		long validFrom = (long) row.getOrDefault("MVCC_VALID_FROM", 0L);
+		long validTo   = (long) row.getOrDefault("MVCC_VALID_TO", Long.MAX_VALUE);
 		if (validFrom <= snapshot && snapshot < validTo) {
-			rowIds.add(row.get("mvcc_row_id").toString());
+			rowIds.add(row.get("MVCC_ROW_ID").toString());
 			if (columns != null && !columns.isEmpty()) {
 		        Map<String, Object> projected = new HashMap<>();
 		        for (String col : columns) {
@@ -286,7 +286,7 @@ public class SaveableMutableTable extends MutableTable {
 				Map<String, Object> row = info.getValue();
 		         if (row != null && this.matches(row, conditions)) {
 		                var newRow = new HashMap<>(row);
-		                newRow.put("mvcc_valid_to", now);
+		                newRow.put("MVCC_VALID_TO", now);
 		                provider.update(newRow,info.getKey());
 		                updateIndexes(List.of(info.getKey()), List.of(newRow));
 		                callTrigger("DELETE", List.of(newRow));
@@ -346,9 +346,9 @@ public class SaveableMutableTable extends MutableTable {
 	     for (Map<String, Object> row : newRows) {
 	        	Map<String, Object> transformedRow = this.convertRow(row);
 	        	String rowId = generateRowId(tablename, System.currentTimeMillis());
-	        	transformedRow.put("mvcc_valid_from", new Date().getTime() );
-	        	transformedRow.put("mvcc_valid_to", Long.MAX_VALUE );
-	        	transformedRow.put("mvcc_row_id", rowId );
+	        	transformedRow.put("MVCC_VALID_FROM", new Date().getTime() );
+	        	transformedRow.put("MVCC_VALID_TO", Long.MAX_VALUE );
+	        	transformedRow.put("MVCC_ROW_ID", rowId );
 	            transformedRows.add(transformedRow);
 	     }
 	     List<Long> offsets = provider.addAll(transformedRows);
@@ -358,7 +358,7 @@ public class SaveableMutableTable extends MutableTable {
 	
 	private void updateIndexes(List<Long> offsets,List<Map<String, Object>> transformedRows) {
 		for (int i = 0; i < transformedRows.size(); i++) {
-	         String rowId = (String) transformedRows.get(i).get("mvcc_row_id");
+	         String rowId = (String) transformedRows.get(i).get("MVCC_ROW_ID");
 	         long globalOffset = offsets.get(i);
 	         Map<String,Object> rowPointer = Map.of("mvcc_row_id",rowId,"offset",globalOffset);
 	         for (Iterator<IndexDTO> iterator = indexesList.iterator(); iterator.hasNext();) {
@@ -392,10 +392,10 @@ public class SaveableMutableTable extends MutableTable {
 	    	if (matches(row, conditions)) {
 	    		var newRow1 = new HashMap<>(row);
 		        var newRow = new HashMap<>(row);
-		        newRow1.put("mvcc_valid_to", now);
+		        newRow1.put("MVCC_VALID_TO", now);
 		        provider.update(newRow1, info.getKey());
-		        newRow.put("mvcc_valid_from", now);
-		        newRow.put("mvcc_valid_to", Long.MAX_VALUE);
+		        newRow.put("MVCC_VALID_FROM", now);
+		        newRow.put("MVCC_VALID_TO", Long.MAX_VALUE);
 		        updateRow(newRow, updatedDatas.get(0), new ArrayList<>(updatedColumns));
 		        newRows.add(newRow);
 		    }
@@ -415,10 +415,10 @@ public class SaveableMutableTable extends MutableTable {
 			Map<String, Object> row = info.getValue();
 			var newRow1 = new HashMap<>(row);
 		    var newRow = new HashMap<>(row);
-		    newRow1.put("mvcc_valid_to", now);
+		    newRow1.put("MVCC_VALID_TO", now);
 		    provider.update(newRow1, info.getKey());
-		    newRow.put("mvcc_valid_from", now);
-		    newRow.put("mvcc_valid_to", Long.MAX_VALUE);
+		    newRow.put("MVCC_VALID_FROM", now);
+		    newRow.put("MVCC_VALID_TO", Long.MAX_VALUE);
 		    updateRow(newRow, updatedDatas.get(0), new ArrayList<>(updatedColumns));
 		    newRows.add(newRow);
 		}
@@ -435,7 +435,7 @@ public class SaveableMutableTable extends MutableTable {
         for (ProviderInfoDTO info : chunk) {
 			Map<String, Object> row = info.getValue();
 	    	if (row != null) {
-	    		row.put("mvcc_valid_to", now);
+	    		row.put("MVCC_VALID_TO", now);
 		        provider.update(row, info.getKey());
 		        updateIndexes(List.of(info.getKey()), List.of(row));
 		        callTrigger("DELETE", List.of(row));

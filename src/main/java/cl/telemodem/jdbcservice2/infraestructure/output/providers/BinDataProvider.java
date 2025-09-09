@@ -37,20 +37,24 @@ public class BinDataProvider implements DataProviderOutputPort {
 	public List<ProviderInfoDTO> getData(int offset, int chunkSize) {
 	    List<ProviderInfoDTO> result = new ArrayList<>();
 	    if (!file.exists() || chunkSize <= 0) return result;
+
 	    try (RandomAccessFile raf = new RandomAccessFile(file, "r")) {
 	        int validIndex = 0;
-	        Long lastoffset = raf.getFilePointer();
+
 	        while (raf.getFilePointer() < raf.length() && result.size() < chunkSize) {
+	            long recordStart = raf.getFilePointer(); // <-- offset real del registro
+
 	            byte flag = raf.readByte();
 	            int size = raf.readInt();
 	            byte[] data = new byte[size];
 	            raf.readFully(data);
+
 	            if (flag == 1) { // solo registros válidos
 	                if (validIndex >= offset) {
 	                    Map<String, Object> obj = (Map<String, Object>) serializador.deserialize(data, Map.class);
-	    	            var dto = new ProviderInfoDTO();
-	    	            dto.setKey(lastoffset);
-	    	            dto.setValue(obj);
+	                    var dto = new ProviderInfoDTO();
+	                    dto.setKey(recordStart); 
+	                    dto.setValue(obj);
 	                    result.add(dto);
 	                }
 	                validIndex++;
@@ -85,29 +89,25 @@ public class BinDataProvider implements DataProviderOutputPort {
 	@Override
 	public void update(Map<String, Object> row, Long offset) {
 	    try (RandomAccessFile raf = new RandomAccessFile(file, "rw")) {
-	        Long validIndex = 0L;
-
-	        while (raf.getFilePointer() < raf.length()) {
-	            long recordStart = raf.getFilePointer();
-
-	            byte flag = raf.readByte();
-	            int size = raf.readInt();
-	            raf.seek(raf.getFilePointer() + size);
-
-	            if (flag == 1) { // solo contamos válidos
-	                if (validIndex == offset) {
-	                    // marcar como inválido
-	                    raf.seek(recordStart);
-	                    raf.writeByte(0);
-	                    break;
-	                }
-	                validIndex++;
-	            }
+	        raf.seek(offset);
+	        byte flag = raf.readByte();
+	        int size = raf.readInt();
+	        byte[] data = new byte[size];
+	        raf.readFully(data);
+	        Map<String, Object> oldRow = (Map<String, Object>) serializador.deserialize(data, Map.class);
+	        oldRow.put("MVCC_VALID_TO", row.get("MVCC_VALID_TO"));
+	        byte[] newData = serializador.serialize(oldRow);
+	        if (newData.length <= size) {
+	        	raf.seek(offset + 1 + 4); // saltar flag + size
+                raf.write(newData);
+	        } else {
+	        	raf.seek(offset);
+                raf.writeByte(0); // marcar inválido
+                addAll(List.of(oldRow)); // guardar versión cerrada
+                addAll(List.of(row));  
 	        }
-
-	        // append del nuevo registro
+            raf.writeByte(0);
 	        addAll(List.of(row));
-
 	    } catch (IOException e) {
 	        throw new RuntimeException("Error updating record", e);
 	    }

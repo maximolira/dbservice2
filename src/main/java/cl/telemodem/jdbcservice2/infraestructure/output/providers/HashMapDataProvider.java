@@ -44,9 +44,9 @@ public class HashMapDataProvider implements DataProviderOutputPort {
 	
 	@Override
 	public void update(Map<String, Object> row, Long offset) {
-		String rowId = row.get("mvcc_row_id").toString();
+		String rowId = row.get("MVCC_ROW_ID").toString();
         Map<String, Object> existingRow = data.get(offset.intValue());
-        if (rowId.equals(existingRow.get("mvcc_row_id").toString())) {
+        if (rowId.equals(existingRow.get("MVCC_ROW_ID").toString())) {
                 existingRow.putAll(row); 
         }
 	}
