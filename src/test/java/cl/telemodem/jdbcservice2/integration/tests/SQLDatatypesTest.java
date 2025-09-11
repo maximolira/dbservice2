@@ -83,4 +83,17 @@ public class SQLDatatypesTest extends BaseSQLTest {
         this.executeStatement(new String[] {"DROP TABLE admin.testtable"},"admin","admin");
 		Assertions.assertTrue(true);
     }
+	
+	@Test
+    @Tag("datatypes-tests")
+    @DisplayName("Crea tabla con campo como TIMESTAMP y luego lo comprueba")
+    void validateSQL006() throws Exception {
+		this.executeStatement(new String[] {"CREATE TABLE admin.testtable(ID TIMESTAMP) PI=ID type='HASHMAP'"},"admin","admin");
+		this.executeStatement(new String[] {"INSERT INTO admin.testtable(ID) values (Cast('2025-09-11 11:20:00' as TIMESTAMP))"},"admin","admin");
+		ResultSet result = this.executeStatement(new String[] {"select * from admin.testtable;"},"admin","admin");
+        Assertions.assertTrue(result.next(), "La tabla no debería estar vacía.");
+        Assertions.assertEquals(java.sql.Timestamp.valueOf("2025-09-11 11:20:00"),result.getTimestamp("ID"));
+        this.executeStatement(new String[] {"DROP TABLE admin.testtable"},"admin","admin");
+		Assertions.assertTrue(true);
+    }
 }

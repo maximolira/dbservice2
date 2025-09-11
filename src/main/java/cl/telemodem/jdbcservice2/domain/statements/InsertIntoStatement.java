@@ -1,5 +1,9 @@
 package cl.telemodem.jdbcservice2.domain.statements;
 
+import java.time.Instant;
+import java.time.LocalDateTime;
+import java.time.ZoneOffset;
+import java.time.format.DateTimeFormatter;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -72,6 +76,10 @@ public class InsertIntoStatement extends SqlStatementHandler {
 	        String literal = cast1.getLeftExpression().toString().replace("'", "");   // ej: '2025-01-01'
 	        if(targetType1.equals("DATE")) {
 	        	return java.sql.Date.valueOf(literal);	
+	        } else if(targetType1.equals("TIMESTAMP")) {
+	        	LocalDateTime ldt = LocalDateTime.parse(literal, DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"));
+	            Instant instant = ldt.toInstant(ZoneOffset.UTC); // forzar UTC
+	            return java.sql.Timestamp.from(instant);
 	        } else {
 	        	throw new RuntimeException("unsupported cast");
 	        }
