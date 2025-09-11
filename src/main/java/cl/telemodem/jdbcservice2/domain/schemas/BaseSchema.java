@@ -15,6 +15,8 @@ import cl.telemodem.jdbcservice2.domain.catalog.ServicesTable;
 import cl.telemodem.jdbcservice2.domain.catalog.StatisticsTable;
 import cl.telemodem.jdbcservice2.domain.catalog.TablesTable;
 import cl.telemodem.jdbcservice2.domain.procedures.functions.JSONPathFunction;
+import cl.telemodem.jdbcservice2.domain.procedures.functions.ToDateFunction;
+import cl.telemodem.jdbcservice2.domain.procedures.functions.ToTimestampFunction;
 import cl.telemodem.jdbcservice2.domain.procedures.functions.XPathFunction;
 import cl.telemodem.jdbcservice2.domain.procedures.sp.CompactProcedure;
 import cl.telemodem.jdbcservice2.domain.procedures.sp.CreateApiKeyProcedure;
@@ -57,7 +59,9 @@ public class BaseSchema extends JdbcSchema {
 		procedures.put("BASE.CREATE_API_KEY", new CreateApiKeyProcedure());
 		procedures.put("BASE.DELETE_API_KEY", new DeleteApiKeyProcedure());
 		functionMap.put("JSONPATH", ScalarFunctionImpl.create(JSONPathFunction.class, "run"));
-		functionMap.put("XPATH", ScalarFunctionImpl.create(XPathFunction.class, "run"));		
+		functionMap.put("XPATH", ScalarFunctionImpl.create(XPathFunction.class, "run"));
+		functionMap.put("TO_DATE", ScalarFunctionImpl.create(ToDateFunction.class, "run"));
+		functionMap.put("TO_TIMESTAMP", ScalarFunctionImpl.create(ToTimestampFunction.class, "run"));
 	} 
 	
 	

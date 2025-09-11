@@ -658,5 +658,25 @@ public class SQLCatalogTest extends BaseSQLTest {
         Assertions.assertNull(value);
     }
     
-    
+    @Test
+    @Tag("basic-tests")
+    @DisplayName("Validación de function TO_DATE")
+    void validateSQL037() throws Exception {
+        String sql = "SELECT BASE.TO_DATE('2025-09-11', 'yyyy-MM-dd')";
+        ResultSet result = this.executeStatement(new String[] {sql},"admin","admin");
+        Assertions.assertTrue(result.next());
+        String value = result.getString("EXPR$0");
+        Assertions.assertNotNull(value);   
+    }
+
+    @Test
+    @Tag("basic-tests")
+    @DisplayName("Validación de function TO_TIMESTAMP")
+    void validateSQL038() throws Exception {
+        String sql = "SELECT BASE.TO_TIMESTAMP('2025-09-11 15:30:45', 'yyyy-MM-dd HH:mm:ss')";
+        ResultSet result = this.executeStatement(new String[] {sql},"admin","admin");
+        Assertions.assertTrue(result.next());
+        String value = result.getString("EXPR$0");
+        Assertions.assertNotNull(value);   
+    }
 }
