@@ -5,11 +5,14 @@ import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
 import java.util.Base64;
 import java.util.Date;
+import java.util.GregorianCalendar;
 import java.util.List;
 import java.util.Map;
 import java.util.HashMap;
 import java.util.Iterator;
 import java.util.Set;
+import java.util.TimeZone;
+
 import org.apache.calcite.sql.type.SqlTypeName;
 import org.springframework.context.ApplicationContext;
 import com.google.common.collect.Multimap;
@@ -156,7 +159,26 @@ public class SaveableMutableTable extends MutableTable {
 		if(indexCondition.getOperator().equals(Condition.Operator.EQ)) {
 			log.info("read table {} result from index {} as equals on column {}",tablename,indexName,indexCondition.getColumn());
 			return metricsAspect.runWithMetrics(() -> {
-	        		return box.get(indexCondition.getColumn()).search(indexCondition.getValue().toString());
+				if(indexCondition.getValue() instanceof GregorianCalendar) {
+					GregorianCalendar cal = (GregorianCalendar) indexCondition.getValue();
+				    cal.setTimeZone(TimeZone.getTimeZone("UTC"));
+				    var index = box.get(indexCondition.getColumn());
+				    if(index.getDatatype().equals(SqlTypeName.DATE)) {
+				    	Long days = cal.toZonedDateTime()
+				                .toLocalDate()
+				                .toEpochDay();				
+				    	Integer daysEpoch = days.intValue();
+				    	return box.get(indexCondition.getColumn()).search(daysEpoch.toString());	
+				    } else {
+				    	Long millis = cal.toZonedDateTime()
+				                 .toInstant()
+				                 .toEpochMilli();				
+				    	return box.get(indexCondition.getColumn()).search(millis.toString());
+				    }
+				} else {
+					return box.get(indexCondition.getColumn()).search(indexCondition.getValue().toString());
+				}
+				
 		        },
 		        "cl.telemodem.jdbcservice2.domain.index.Index",
 		        "search"

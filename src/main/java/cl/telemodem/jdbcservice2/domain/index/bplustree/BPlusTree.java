@@ -3,6 +3,7 @@ package cl.telemodem.jdbcservice2.domain.index.bplustree;
 import java.util.ArrayList;
 import java.util.List;
 
+import org.apache.calcite.sql.type.SqlTypeName;
 import org.springframework.context.ApplicationContext;
 
 import cl.telemodem.jdbcservice2.domain.index.Index;
@@ -20,6 +21,10 @@ public class BPlusTree<K extends Comparable<K>, V> implements Index<K, V> {
     @Setter
     private String name;
 
+    @Setter
+    @Getter
+    private SqlTypeName datatype;
+    
     public BPlusTree() {
         ApplicationContext appCtx = ApplicationContextUtils.getApplicationContext();
         var cservice = appCtx.getBean("engineService", EngineService.class);

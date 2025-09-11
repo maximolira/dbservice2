@@ -70,6 +70,7 @@ public class WALConsumer {
         
     @PreDestroy
     public void stop() {
+        running = false;  
         executor.shutdown();
         try {
             if (!executor.awaitTermination(3, TimeUnit.SECONDS)) {

@@ -119,6 +119,7 @@ public class CreateTableStatement extends SqlStatementHandler {
 	                : new ClusteredColumnIndexLazy();
 
 	    	indexAlgoRowId.setName("MVCC_ROW_ID_INDEX");
+	    	indexAlgoRowId.setDatatype(SqlTypeName.VARCHAR);
 	        IndexDTO indexdtoRowId = new IndexDTO();
 	        indexdtoRowId.setKey("MVCC_ROW_ID_INDEX");
 	        indexdtoRowId.setValue("MVCC_ROW_ID");
@@ -127,10 +128,12 @@ public class CreateTableStatement extends SqlStatementHandler {
 	        
 	    	if (optionsMap.containsKey("PI")) {
 	            String columname = optionsMap.get("PI");
+	            var dtype = table.getColumnSchema().get(columname);
 	            Index indexAlgo = (tableType.equals("HASHMAP") || tableType.equals("BIN"))
 	                    ? new BPlusTree<>()
 	                    : new ClusteredColumnIndexLazy();
 	            indexAlgo.setName("PI");
+	            indexAlgo.setDatatype(dtype);
 	            IndexDTO indexdto = new IndexDTO();
 	            indexdto.setKey("PI");
 	            indexdto.setValue(columname);

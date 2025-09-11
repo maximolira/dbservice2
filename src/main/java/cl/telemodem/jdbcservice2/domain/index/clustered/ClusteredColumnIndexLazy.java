@@ -5,12 +5,18 @@ import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
 
+import org.apache.calcite.sql.type.SqlTypeName;
+
 import cl.telemodem.jdbcservice2.domain.index.Index;
 import lombok.Getter;
 import lombok.Setter;
 
 public class ClusteredColumnIndexLazy<K extends Comparable<K>, V> implements Index<K, List<V>> {
 
+	@Setter
+	@Getter
+    private SqlTypeName datatype;
+	
     @Getter @Setter
     private String name;
 

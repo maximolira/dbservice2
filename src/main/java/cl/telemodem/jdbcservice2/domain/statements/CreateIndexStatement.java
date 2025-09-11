@@ -58,6 +58,8 @@ public class CreateIndexStatement extends SqlStatementHandler {
 				var indexdto = new IndexDTO();
 				indexdto.setKey(statementDTO.getIndexName().trim().toUpperCase());
 				indexdto.setValue(statementDTO.getColumname().trim().toUpperCase());
+				var dtype = table.getColumnSchema().get(statementDTO.getColumname().trim().toUpperCase());
+				indexAlgo.setDatatype(dtype);
 				table.getIndexesList().add(indexdto);
 				table.addIndex(indexdto,indexAlgo);
 				table.getBox().put(statementDTO.getColumname().trim().toUpperCase(),(Index) indexAlgo );

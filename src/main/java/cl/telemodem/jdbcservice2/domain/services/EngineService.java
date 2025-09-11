@@ -310,7 +310,7 @@ public class EngineService implements EnginePort {
             "precision", 0,
             "calciteType", SqlTypeName.DATE.toString(),
             "expressionClass", net.sf.jsqlparser.expression.DateValue.class,
-            "javaClass", java.sql.Date.class,
+            "javaClass", Integer.class,
             "converter", new GenericConverter(java.sql.Date.class)
         ));
 
@@ -320,7 +320,7 @@ public class EngineService implements EnginePort {
             "precision", 0,
             "calciteType", SqlTypeName.TIMESTAMP.toString(),
             "expressionClass", net.sf.jsqlparser.expression.TimestampValue.class,
-            "javaClass", java.sql.Timestamp.class,
+            "javaClass", Long.class,
             "converter", new GenericConverter(java.sql.Timestamp.class)
         ));
 

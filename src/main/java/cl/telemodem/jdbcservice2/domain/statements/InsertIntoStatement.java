@@ -75,11 +75,13 @@ public class InsertIntoStatement extends SqlStatementHandler {
 	        String targetType1 = cast1.getColDataType().toString();   // ej: DATE
 	        String literal = cast1.getLeftExpression().toString().replace("'", "");   // ej: '2025-01-01'
 	        if(targetType1.equals("DATE")) {
-	        	return java.sql.Date.valueOf(literal);	
+	        	var dateObj = java.sql.Date.valueOf(literal);
+	        	Long days = dateObj.toLocalDate().toEpochDay();
+	        	return days.intValue();
 	        } else if(targetType1.equals("TIMESTAMP")) {
 	        	LocalDateTime ldt = LocalDateTime.parse(literal, DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"));
 	            Instant instant = ldt.toInstant(ZoneOffset.UTC); // forzar UTC
-	            return java.sql.Timestamp.from(instant);
+	            return Long.valueOf(instant.toEpochMilli());
 	        } else {
 	        	throw new RuntimeException("unsupported cast");
 	        }
