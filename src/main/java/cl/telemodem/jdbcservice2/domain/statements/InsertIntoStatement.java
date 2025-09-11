@@ -12,6 +12,7 @@ import cl.telemodem.jdbcservice2.domain.model.StatementDTO;
 import cl.telemodem.jdbcservice2.domain.schemas.JdbcSchema;
 import cl.telemodem.jdbcservice2.domain.types.MutableTable;
 import net.sf.jsqlparser.JSQLParserException;
+import net.sf.jsqlparser.expression.CastExpression;
 import net.sf.jsqlparser.expression.Expression;
 import net.sf.jsqlparser.expression.operators.relational.ExpressionList;
 import net.sf.jsqlparser.expression.operators.relational.ParenthesedExpressionList;
@@ -65,7 +66,16 @@ public class InsertIntoStatement extends SqlStatementHandler {
 	private Object toJavaValue(Expression e) throws JSQLParserException {
 	    if (e instanceof net.sf.jsqlparser.expression.NullValue) return null;
 	    if (e instanceof net.sf.jsqlparser.expression.JdbcParameter) return "?";
-
+	    if (e instanceof CastExpression) {
+	    	CastExpression cast1 = (CastExpression) e;
+	        String targetType1 = cast1.getColDataType().toString();   // ej: DATE
+	        String literal = cast1.getLeftExpression().toString().replace("'", "");   // ej: '2025-01-01'
+	        if(targetType1.equals("DATE")) {
+	        	return java.sql.Date.valueOf(literal);	
+	        } else {
+	        	throw new RuntimeException("unsupported cast");
+	        }
+	    }
 	    for (Map<String, Object> typeDef : engine.supportedDataTypes()) {
 	        Class<?> exprClass = (Class<?>) typeDef.get("expressionClass");
 	        if (exprClass.isInstance(e)) {

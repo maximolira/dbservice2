@@ -351,6 +351,7 @@ public class SaveableMutableTable extends MutableTable {
 
 	
 	public void insert(List<Map<String, Object>> newRows) {
+		
 	     List<Map<String, Object>> transformedRows = new ArrayList<>();
 	     for (Map<String, Object> row : newRows) {
 	        	Map<String, Object> transformedRow = this.convertRow(row);

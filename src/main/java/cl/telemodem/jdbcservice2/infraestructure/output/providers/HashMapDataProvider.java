@@ -6,7 +6,9 @@ import java.util.Map;
 
 import cl.telemodem.jdbcservice2.application.output.DataProviderOutputPort;
 import cl.telemodem.jdbcservice2.domain.model.ProviderInfoDTO;
+import lombok.extern.log4j.Log4j2;
 
+@Log4j2
 public class HashMapDataProvider implements DataProviderOutputPort {
 
 	private final List<Map<String,Object>> data = new ArrayList<>();

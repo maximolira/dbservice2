@@ -52,7 +52,7 @@ public class StreamingEnumerator implements Enumerator<Object[]> {
             }
             return true;
 		} else {
-			return moveNext();
+			return false;
 		}
         
         

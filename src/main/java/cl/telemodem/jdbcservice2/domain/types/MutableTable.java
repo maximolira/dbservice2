@@ -65,8 +65,10 @@ import cl.telemodem.jdbcservice2.application.output.DataProviderOutputPort;
 import cl.telemodem.jdbcservice2.domain.core.Condition;
 import lombok.Getter;
 import lombok.Setter;
+import lombok.extern.log4j.Log4j2;
 import net.sf.jsqlparser.statement.alter.AlterExpression;
 
+@Log4j2
 public abstract class MutableTable implements ModifiableTable, CustomTable,FilterableTable, Serializable {
 
 
@@ -125,7 +127,7 @@ public abstract class MutableTable implements ModifiableTable, CustomTable,Filte
 	    //var result = this.select(columns,  offset, chunkSize,snapshotId);
 	    if(engine.getCacheLruActive())
 	    	cache.put(cacheKey, result);
-        return result;
+	    return result;
 	}
 	
 	

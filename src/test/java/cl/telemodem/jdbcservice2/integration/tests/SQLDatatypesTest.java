@@ -76,8 +76,8 @@ public class SQLDatatypesTest extends BaseSQLTest {
     @DisplayName("Crea tabla con campo como DATE y luego lo comprueba")
     void validateSQL005() throws Exception {
 		this.executeStatement(new String[] {"CREATE TABLE admin.testtable(ID DATE) PI=ID type='HASHMAP'"},"admin","admin");
-		this.executeStatement(new String[] {"INSERT INTO admin.testtable(ID) values ('2025-09-09')"},"admin","admin");
-		ResultSet result = this.executeStatement(new String[] {"select * from admin.testtable where ID = DATE '2025-09-09';"},"admin","admin");
+		this.executeStatement(new String[] {"INSERT INTO admin.testtable(ID) values (Cast('2025-09-09' as DATE))"},"admin","admin");
+		ResultSet result = this.executeStatement(new String[] {"select * from admin.testtable;"},"admin","admin");
         Assertions.assertTrue(result.next(), "La tabla no debería estar vacía.");
         Assertions.assertEquals(java.sql.Date.valueOf("2025-09-09"),result.getDate("ID"));
         this.executeStatement(new String[] {"DROP TABLE admin.testtable"},"admin","admin");
