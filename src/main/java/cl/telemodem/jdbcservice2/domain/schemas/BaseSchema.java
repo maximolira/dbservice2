@@ -15,6 +15,8 @@ import cl.telemodem.jdbcservice2.domain.catalog.ServicesTable;
 import cl.telemodem.jdbcservice2.domain.catalog.StatisticsTable;
 import cl.telemodem.jdbcservice2.domain.catalog.TablesTable;
 import cl.telemodem.jdbcservice2.domain.procedures.functions.JSONPathFunction;
+import cl.telemodem.jdbcservice2.domain.procedures.functions.ToCharDateFunction;
+import cl.telemodem.jdbcservice2.domain.procedures.functions.ToCharTimestampFunction;
 import cl.telemodem.jdbcservice2.domain.procedures.functions.ToDateFunction;
 import cl.telemodem.jdbcservice2.domain.procedures.functions.ToTimestampFunction;
 import cl.telemodem.jdbcservice2.domain.procedures.functions.XPathFunction;
@@ -62,6 +64,8 @@ public class BaseSchema extends JdbcSchema {
 		functionMap.put("XPATH", ScalarFunctionImpl.create(XPathFunction.class, "run"));
 		functionMap.put("TO_DATE", ScalarFunctionImpl.create(ToDateFunction.class, "run"));
 		functionMap.put("TO_TIMESTAMP", ScalarFunctionImpl.create(ToTimestampFunction.class, "run"));
+		functionMap.put("TO_CHAR",ScalarFunctionImpl.create(ToCharDateFunction.class, "run"));
+		functionMap.put("TO_CHAR",ScalarFunctionImpl.create(ToCharTimestampFunction.class, "run"));
 	} 
 	
 	

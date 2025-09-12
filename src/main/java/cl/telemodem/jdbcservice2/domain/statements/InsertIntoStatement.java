@@ -1,5 +1,7 @@
 package cl.telemodem.jdbcservice2.domain.statements;
 
+import java.sql.SQLException;
+import java.text.SimpleDateFormat;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
@@ -7,7 +9,11 @@ import java.time.format.DateTimeFormatter;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+
+import org.springframework.beans.factory.annotation.Autowired;
+
 import net.sf.jsqlparser.statement.select.Values;
+import cl.telemodem.jdbcservice2.application.output.ResponseOutputPort;
 import cl.telemodem.jdbcservice2.domain.core.DroolsGlobal;
 import cl.telemodem.jdbcservice2.domain.core.SqlStatementHandler;
 import cl.telemodem.jdbcservice2.domain.model.ProviderStatementDTO;
@@ -16,8 +22,16 @@ import cl.telemodem.jdbcservice2.domain.model.StatementDTO;
 import cl.telemodem.jdbcservice2.domain.schemas.JdbcSchema;
 import cl.telemodem.jdbcservice2.domain.types.MutableTable;
 import net.sf.jsqlparser.JSQLParserException;
+import net.sf.jsqlparser.expression.BooleanValue;
 import net.sf.jsqlparser.expression.CastExpression;
+import net.sf.jsqlparser.expression.DateValue;
+import net.sf.jsqlparser.expression.DoubleValue;
 import net.sf.jsqlparser.expression.Expression;
+import net.sf.jsqlparser.expression.Function;
+import net.sf.jsqlparser.expression.LongValue;
+import net.sf.jsqlparser.expression.NullValue;
+import net.sf.jsqlparser.expression.StringValue;
+import net.sf.jsqlparser.expression.TimestampValue;
 import net.sf.jsqlparser.expression.operators.relational.ExpressionList;
 import net.sf.jsqlparser.expression.operators.relational.ParenthesedExpressionList;
 import net.sf.jsqlparser.parser.CCJSqlParserUtil;
@@ -27,8 +41,11 @@ import net.sf.jsqlparser.statement.insert.Insert;
 @DroolsGlobal
 public class InsertIntoStatement extends SqlStatementHandler {
 
+	@Autowired
+	private ResponseOutputPort serializer;
+	
 	@Override
-	protected ProviderStatementDTO parse(StatementDTO query) throws JSQLParserException {
+	protected ProviderStatementDTO parse(StatementDTO query) throws JSQLParserException, SQLException {
 	    ProviderStatementDTO dto = new ProviderStatementDTO();
 	    net.sf.jsqlparser.statement.Statement st = CCJSqlParserUtil.parse(query.getQuery());
 	    Insert ct = (Insert) st;
@@ -60,14 +77,61 @@ public class InsertIntoStatement extends SqlStatementHandler {
 	    for (int i = 0; i < n; i++) {
 	        Column c = cols.get(i);
 	        Expression e = (Expression) row.get(i);
-	        valuesParsed.put(c.getColumnName().trim().toUpperCase(), toJavaValue(e));
+	        if(e instanceof Function) {
+	        	String sql = "select "+e.toString();
+	        	var list = engine.executeStatements(sql, engine.getOwner().get()); 
+	        	var resultarr = serializer.getResultArray(list.get(0).getResultIterator(),list.get(0).getHasResultSet());
+	        	var value = resultarr.get(0).get("EXPR$0");
+	        	valuesParsed.put(c.getColumnName().trim().toUpperCase(), toJavaValue(toExpression(value.toString())));
+	        } else {
+	        	valuesParsed.put(c.getColumnName().trim().toUpperCase(), toJavaValue(e));	
+	        }
+	        
 	    }
 	    dto.setValues(valuesParsed);
 	    return dto;
 	}
-	
 
-	private Object toJavaValue(Expression e) throws JSQLParserException {
+	private Expression toExpression(String input) {
+	    if (input == null) {
+	        return new NullValue();
+	    }
+
+	    // Boolean
+	    if ("true".equalsIgnoreCase(input) || "false".equalsIgnoreCase(input)) {
+	        return new BooleanValue(input);
+	    }
+
+	    // Long (Integer)
+	    try {
+	        long l = Long.parseLong(input);
+	        return new LongValue(l);
+	    } catch (NumberFormatException ignore) {}
+
+	    // Double
+	    try {
+	        double d = Double.parseDouble(input);
+	        return new DoubleValue(Double.toString(d));
+	    } catch (NumberFormatException ignore) {}
+
+	    // Date (formato yyyy-MM-dd)
+	    try {
+	        new SimpleDateFormat("yyyy-MM-dd").parse(input);
+	        return new DateValue("'" + input + "'");
+	    } catch (java.text.ParseException ignore) {}
+
+	    // Timestamp (formato yyyy-MM-dd HH:mm:ss)
+	    try {
+	        new SimpleDateFormat("yyyy-MM-dd HH:mm:ss").parse(input);
+	        return new TimestampValue("'" + input + "'");
+	    } catch ( java.text.ParseException ignore) {}
+
+	    // Default: String literal
+	    return new StringValue("'" + input + "'");
+	}
+
+
+	private Object toJavaValue(Object e) throws JSQLParserException {
 	    if (e instanceof net.sf.jsqlparser.expression.NullValue) return null;
 	    if (e instanceof net.sf.jsqlparser.expression.JdbcParameter) return "?";
 	    if (e instanceof CastExpression) {
@@ -90,7 +154,6 @@ public class InsertIntoStatement extends SqlStatementHandler {
 	        Class<?> exprClass = (Class<?>) typeDef.get("expressionClass");
 	        if (exprClass.isInstance(e)) {
 	            try {
-	                // Busca un método getValue() y lo invoca
 	                return exprClass.getMethod("getValue").invoke(e);
 	            } catch (Exception ex) {
 	                return e.toString();
