@@ -16,19 +16,8 @@ public class CreateTriggerStatement extends SqlStatementHandler {
 	@Override
 	protected ProviderStatementDTO parse(StatementDTO query) throws Exception {
 	    String sql = query.getQuery().trim();
-	    
-	    // Normalizar espacios y mayúsculas
 	    sql = sql.replaceAll("\\s+", " ").trim();
-
-	    // Ejemplo esperado:
-	    // CREATE TRIGGER trg_update_users
-	    // AFTER UPDATE ON testuser.USERS
-	    // FOR EACH ROW
-	    // EXECUTE PROCEDURE testuser.AUDIT_UPDATE(NEW.name, OLD.age);
-
 	    ProviderStatementDTO dto = new ProviderStatementDTO();
-
-	    // 1. Extraer nombre del trigger
 	    String triggerNameRegex = "(?i)^CREATE TRIGGER ([a-zA-Z0-9_]+) ";
 	    java.util.regex.Matcher m = java.util.regex.Pattern.compile(triggerNameRegex).matcher(sql);
 	    if (m.find()) {
@@ -36,8 +25,6 @@ public class CreateTriggerStatement extends SqlStatementHandler {
 	    } else {
 	        throw new Exception("No se pudo parsear el nombre del trigger");
 	    }
-
-	    // 2. Extraer evento y tabla
 	    String eventRegex = "(?i)(AFTER|BEFORE)\\s+(INSERT|UPDATE|DELETE)\\s+ON\\s+([a-zA-Z0-9_\\.]+)";
 	    m = java.util.regex.Pattern.compile(eventRegex).matcher(sql);
 	    if (m.find()) {
@@ -50,8 +37,6 @@ public class CreateTriggerStatement extends SqlStatementHandler {
 	    } else {
 	        throw new Exception("No se pudo parsear evento o tabla del trigger");
 	    }
-
-	    // 3. Extraer procedimiento y columnas
 	    String procRegex = "(?i)EXECUTE PROCEDURE\\s+([a-zA-Z0-9_\\.]+)\\((.*)\\)";
 	    m = java.util.regex.Pattern.compile(procRegex).matcher(sql);
 	    if (m.find()) {
@@ -82,6 +67,7 @@ public class CreateTriggerStatement extends SqlStatementHandler {
 	        	trigger.put("SCHEMA", statementDTO.getSchema());
 	        	var table = (SaveableMutableTable) schema.getTableMap().get(statementDTO.getTableName().toUpperCase().trim());
 	        	if(!table.getTriggers().containsKey(statementDTO.getTriggerName())) {
+	        		schema.setLastReadOffset(query.getOffset());
 	        		table.getTriggers().put(statementDTO.getTriggerName().trim().toUpperCase(), trigger);	
 	        	} else {
 	        		throw new IllegalArgumentException("trigger already exists");	

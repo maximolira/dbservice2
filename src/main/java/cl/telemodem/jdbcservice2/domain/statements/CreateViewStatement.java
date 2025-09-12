@@ -54,6 +54,7 @@ public class CreateViewStatement extends SqlStatementHandler  {
 	        			statementDTO.getViewname().toUpperCase().trim(), 
 	        			connectionInfo.get("URL"), connectionInfo.get("USER"), connectionInfo.get("PWD"), statementDTO.getViewSQL());
         		schema.getTableMap().put(statementDTO.getViewname().toUpperCase().trim(), table);
+        		schema.setLastReadOffset(query.getOffset());
         		engine.getAllSchemas().put(statementDTO.getSchema().toUpperCase(), schema);
 	        }
         }

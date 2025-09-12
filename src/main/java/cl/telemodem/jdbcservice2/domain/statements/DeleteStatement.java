@@ -50,6 +50,7 @@ public class DeleteStatement extends SqlStatementHandler {
 		table1.getCache().clear();
 		table1.delete(data);
 		schema.getTableMap().put(statementDTO.getTable(), table1);
+		schema.setLastReadOffset(query.getOffset());
 		engine.getAllSchemas().put(statementDTO.getSchema(), schema);
 	}
 

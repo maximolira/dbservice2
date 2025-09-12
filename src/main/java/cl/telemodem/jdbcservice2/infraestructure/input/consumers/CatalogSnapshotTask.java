@@ -19,6 +19,7 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import cl.telemodem.jdbcservice2.application.input.EnginePort;
 import cl.telemodem.jdbcservice2.domain.schemas.JdbcSchema;
+import cl.telemodem.jdbcservice2.domain.types.SaveableMutableTable;
 import cl.telemodem.jdbcservice2.infraestructure.confs.KryoSerializer;
 import jakarta.annotation.PostConstruct;
 import lombok.extern.log4j.Log4j2;
@@ -43,17 +44,22 @@ public class CatalogSnapshotTask {
         executor.submit(this::execute);
     }
 
-    @Scheduled(fixedRate = 300000)
+    @Scheduled(fixedRateString = "${catalog.snapshot.fixedRate}")
     public void runEveryMinute() {
         execute();
     }
 
     private void execute() {
-        if (!running.compareAndSet(false, true)) {
+        createSnapshot();
+    }
+
+	private void createSnapshot() {
+		if (!running.compareAndSet(false, true)) {
             log.warn("Snapshot anterior aún en ejecución; se omite este ciclo.");
             return;
         }
         try {
+        	log.info("ejecutando el snapshot del catalogo.");
             final var schemasNow = engine.getAllSchemas(); // Map<String, JdbcSchema>
             final Path zipPath = Paths.get(filepath, "catalog-snapshots.zip");
             Files.createDirectories(zipPath.getParent());
@@ -73,15 +79,7 @@ public class CatalogSnapshotTask {
                         JdbcSchema prevSchema = safeDeserialize(data);
                         if (prevSchema != null) {
                             prevOffsets.put(name, prevSchema.getLastReadOffset());
-                            /*
-                            prevSchema.getTableMap().values().forEach(table -> { 
-                            	if(table instanceof SaveableMutableTable) {
-                            		((SaveableMutableTable) table).reconstructIndexes();	
-                            	}
-                            });*/
                         }
-                        //recorrer todas las tablas del esquema y hacer un reconstructIndexes
-                        
                         zis.closeEntry();
                     }
                 } catch (Exception ex) {
@@ -133,7 +131,7 @@ public class CatalogSnapshotTask {
         } finally {
             running.set(false);
         }
-    }
+	}
 
     private JdbcSchema safeDeserialize(byte[] data) {
         try {

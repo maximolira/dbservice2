@@ -73,6 +73,7 @@ public class UpdateStatement extends SqlStatementHandler {
         table.getCache().clear();
         table.update(statementDTO.getConditions(),statementDTO.getRowsToUpdate());
         schema.getTableMap().put(statementDTO.getTable(), table);
+        schema.setLastReadOffset(query.getOffset());
         engine.getAllSchemas().put(statementDTO.getSchema(), schema);
     }
 

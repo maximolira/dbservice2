@@ -171,6 +171,7 @@ public class InsertIntoStatement extends SqlStatementHandler {
 		var row = statementDTO.getValues();
 		table.insert(List.of(row));
 		schema.getTableMap().put(statementDTO.getTable(), table);
+		schema.setLastReadOffset(query.getOffset());
 		engine.getAllSchemas().put(statementDTO.getSchema(), schema);
 	}
 

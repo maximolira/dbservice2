@@ -50,7 +50,8 @@ public class CommentOnStatement extends SqlStatementHandler{
 		JdbcSchema schema = engine.getAllSchemas().get(statementDTO.getSchema());
 	    var table = (MutableTable) schema.getTableMap().get(statementDTO.getTable());
 	    if(statementDTO.getObjectType().equals("TABLE")) {
-	    	table.setTableComments(statementDTO.getComment());	
+	    	table.setTableComments(statementDTO.getComment());
+	    	schema.setLastReadOffset(query.getOffset());
 	    	schema.getTableMap().put(statementDTO.getTable(), (Table) table);
 	    } else {
 	    	schema.getColumnComments().put(statementDTO.getTable()+"."+statementDTO.getColumname(),statementDTO.getComment());

@@ -64,6 +64,7 @@ public class CallStatement extends SqlStatementHandler {
 	public void run(StatementDTO query, ProviderStatementDTO statementDTO,QueryContextDTO context) throws Exception {
 		var schema = engine.getAllSchemas().get(statementDTO.getSchema().toUpperCase());
         if(schema.getLastReadOffset()	<= query.getOffset()) {        
+        	schema.setLastReadOffset(query.getOffset());
         	QueryResultIterator returnable = procedures.execute(statementDTO.getSchema(), statementDTO.getProcName(), statementDTO.getParameters());
         	if(returnable != null) {
         		context.setHasResultSet(true);

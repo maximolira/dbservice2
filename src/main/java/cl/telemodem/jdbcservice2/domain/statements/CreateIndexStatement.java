@@ -64,6 +64,7 @@ public class CreateIndexStatement extends SqlStatementHandler {
 				table.addIndex(indexdto,indexAlgo);
 				table.getBox().put(statementDTO.getColumname().trim().toUpperCase(),(Index) indexAlgo );
 				schema.getTableMap().put(statementDTO.getTable().toUpperCase().trim(), (Table) table);
+				schema.setLastReadOffset(query.getOffset());
 				engine.getAllSchemas().put(statementDTO.getSchema().toUpperCase(), schema);
 	        }
         }

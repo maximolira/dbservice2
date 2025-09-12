@@ -53,6 +53,7 @@ public class InsertSelectStatement extends SqlStatementHandler {
 		log.info("size of insert...select  bulk: {}",resultarr.size());
 		table.insert(resultarr);
 		schema.getTableMap().put(statementDTO.getTable(), table);
+		schema.setLastReadOffset(query.getOffset());
 		engine.getAllSchemas().put(statementDTO.getSchema(), schema);
 	}
 

@@ -21,6 +21,7 @@ public class BaseSQLTest {
 		try {
 			tempDir = Files.createTempDirectory("bin_table_test_");
 			System.setProperty("TABLES_FILEPATH",tempDir.toString());
+			System.setProperty("CATALOG_SNAPSHOT_TIME","30000");
 		} catch (IOException e) {
 			e.printStackTrace();
 		}
