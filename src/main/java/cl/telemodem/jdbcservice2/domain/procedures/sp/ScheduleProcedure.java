@@ -30,7 +30,7 @@ public class ScheduleProcedure extends ProcedureExecutor {
 	}
 
 	@Override
-	public QueryResultIterator run(QueryContextDTO contextq, Map<String, Object> params) {
+	public QueryResultIterator run(QueryContextDTO contextq, Map<String, Object> params,Long snapshot) {
 		String name = params.get("NAME").toString();
 		String sqlStr = params.get("SQLSTR").toString();
 		String cronStr = params.get("CRONSTR").toString();

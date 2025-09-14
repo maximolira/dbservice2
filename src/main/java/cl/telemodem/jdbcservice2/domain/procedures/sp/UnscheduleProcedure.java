@@ -28,7 +28,7 @@ public class UnscheduleProcedure extends ProcedureExecutor {
 	}
 
 	@Override
-	public QueryResultIterator run(QueryContextDTO contextq, Map<String, Object> params) {
+	public QueryResultIterator run(QueryContextDTO contextq, Map<String, Object> params,Long snapshot) {
 		String name = params.get("NAME").toString();
 		if(this.hasPrivileges("SCHEDULE", "BASE")) {
         	ApplicationContext appCtx = ApplicationContextUtils.getApplicationContext();

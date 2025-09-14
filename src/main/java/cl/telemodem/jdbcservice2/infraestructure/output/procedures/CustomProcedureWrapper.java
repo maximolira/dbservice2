@@ -22,11 +22,11 @@ public class CustomProcedureWrapper {
     	instances.remove(key);
     }
     
-    public static QueryResultIterator run(String prockey,Map<String,Object> finalParams) {
+    public static QueryResultIterator run(String prockey,Map<String,Object> finalParams, Long snapshot) {
     	var instance = instances.get(prockey);
         if (instance == null) {
             throw new IllegalStateException("CustomProcedure instance not found");
         }
-        return instance.run(QueryContextConfiguration.getQuery(),finalParams);  // Llama al método de instancia
+        return instance.run(QueryContextConfiguration.getQuery(),finalParams,snapshot);  // Llama al método de instancia
     }
 }

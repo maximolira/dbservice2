@@ -65,7 +65,7 @@ public class CallStatement extends SqlStatementHandler {
 		var schema = engine.getAllSchemas().get(statementDTO.getSchema().toUpperCase());
         if(schema.getLastReadOffset()	<= query.getOffset()) {        
         	schema.setLastReadOffset(query.getOffset());
-        	QueryResultIterator returnable = procedures.execute(statementDTO.getSchema(), statementDTO.getProcName(), statementDTO.getParameters());
+        	QueryResultIterator returnable = procedures.execute(statementDTO.getSchema(), statementDTO.getProcName(), statementDTO.getParameters(),context.getSnapshotId());
         	if(returnable != null) {
         		context.setHasResultSet(true);
         		context.setResultIterator(returnable);	
@@ -84,7 +84,7 @@ public class CallStatement extends SqlStatementHandler {
 	public void call(QueryContextDTO query) throws Exception {
 		StatementDTO dto = modelMapper.map(query, StatementDTO.class);
     	var statementDTO = this.parse(dto);
-		var returnable = procedures.execute(statementDTO.getSchema(), statementDTO.getProcName(), statementDTO.getParameters());
+		var returnable = procedures.execute(statementDTO.getSchema(), statementDTO.getProcName(), statementDTO.getParameters(),query.getSnapshotId());
 		if(returnable != null) {
 			query.setHasResultSet(true);
 			query.setResultIterator(returnable);	

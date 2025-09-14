@@ -13,6 +13,7 @@ import java.util.Map;
 import java.util.Properties;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
 import org.apache.calcite.config.CalciteConnectionProperty;
 import org.apache.calcite.jdbc.CalciteConnection;
@@ -165,18 +166,18 @@ public class EngineService implements EnginePort {
     
     @Override
     public List<QueryContextDTO> executeStatements(String originalSql, String owner) {
-    	return this.executeStatements(originalSql, owner, new Date().getTime());
+    	return this.executeStatements(originalSql, owner, new Date().getTime(),false);
     }
     
-    public List<QueryContextDTO> executeStatements(String originalSql, String owner, Long snapshot) {
+    public List<QueryContextDTO> executeStatements(String originalSql, String owner, Long snapshot, Boolean isBg) {
     	List<QueryContextDTO> list = new ArrayList<>();
     	if(originalSql.startsWith("CREATE PROCEDURE") || originalSql.startsWith("REPLACE PROCEDURE")) {
-    		QueryContextDTO queryDTO = resolveToWal(originalSql,owner,snapshot);
+    		QueryContextDTO queryDTO = resolveToWal(originalSql,owner,snapshot,isBg);
     		list.add(queryDTO);
     	} else {
     		String[] sqlStatements = originalSql.split(";");
             for (String sql : sqlStatements) {
-            	var item = this.resolveToWal(sql, owner,snapshot);
+            	var item = this.resolveToWal(sql, owner,snapshot,isBg);
             	list.add(item);
             }	
     	}
@@ -184,7 +185,7 @@ public class EngineService implements EnginePort {
     }
     
     
-    private QueryContextDTO resolveToWal(String originalSql, String owner, Long snapshotId) {
+    private QueryContextDTO resolveToWal(String originalSql, String owner, Long snapshotId, Boolean isBg) {
         try {
             this.owner.set(owner.toUpperCase());
             String queryId = this.generateRandomString(10);
@@ -213,6 +214,8 @@ public class EngineService implements EnginePort {
             queryDTO.setSnapshotId(snapshotId);
             queryDTO.setQueryId(queryId);
             queryDTO.setQuery(originalSql);
+            queryDTO.setUndone(false);
+            queryDTO.setBackground(isBg);
             queryDTO.setCollectStatistics(collect);
             queryDTO.setOwner(owner.toUpperCase().trim());
     		queryDTO.setHasResultSet(false);
@@ -254,7 +257,11 @@ public class EngineService implements EnginePort {
             kieSession.getAgenda().getAgendaGroup("query-evaluator").setFocus();
             kieSession.fireAllRules();
             kieSession.dispose();
+            if(queryDTO.getHasError()) {
+            	throw queryDTO.getException();	
+            }
         } catch (Exception e) {
+        	e.printStackTrace();
         	this.rollback(queryDTO.getSnapshotId());
         }
     }
@@ -393,14 +400,18 @@ public class EngineService implements EnginePort {
 	public void commit(QueryContextDTO query) {
 		if(walFlag.equals(1)) {
 			try {
+				log.info("comiteando al WAL:{}",query);
 				CompletableFuture<QueryContextDTO> future = new CompletableFuture<>();
 				pending.put(query.getQueryId(), future);
 				WAL.commit(query);
-				query = future.get();
+				if(!query.getBackground()) {
+					query = future.get();	
+				}
 				if(query.getHasError()) {
 	            	throw query.getException();
 	            }
 			} catch (Exception e) {
+				e.printStackTrace();
 				this.rollback(query.getSnapshotId());
 			}
 		} else {

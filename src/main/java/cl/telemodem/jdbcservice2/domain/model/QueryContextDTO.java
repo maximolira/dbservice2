@@ -20,4 +20,5 @@ public class QueryContextDTO {
 	private Boolean hasResultSet;
 	private Boolean undone;
     private Boolean withMvcc;
+    private Boolean background;
 }

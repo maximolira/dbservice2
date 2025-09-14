@@ -28,7 +28,7 @@ public class GetPropProcedure extends ProcedureExecutor {
 	}
 
 	@Override
-	public QueryResultIterator run(QueryContextDTO contextq, Map<String, Object> params) {
+	public QueryResultIterator run(QueryContextDTO contextq, Map<String, Object> params,Long snapshot) {
 		Properties properties = new Properties();
         try (InputStream internalStream = getClass().getClassLoader().getResourceAsStream("application.properties")) {
             if (internalStream == null) {

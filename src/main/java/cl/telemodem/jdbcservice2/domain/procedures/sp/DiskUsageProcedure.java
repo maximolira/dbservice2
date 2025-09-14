@@ -29,7 +29,7 @@ public class DiskUsageProcedure extends ProcedureExecutor {
 	}
 
 	@Override
-	public QueryResultIterator run(QueryContextDTO contextq, Map<String, Object> params) {
+	public QueryResultIterator run(QueryContextDTO contextq, Map<String, Object> params,Long snapshot) {
 	    try {
 	    	ApplicationContext appCtx = ApplicationContextUtils.getApplicationContext();
 			var cservice =  appCtx.getBean("engineService", EngineService.class);

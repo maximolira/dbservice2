@@ -32,7 +32,7 @@ public class CompactProcedure extends ProcedureExecutor {
 	}
 
 	@Override
-	public QueryResultIterator run(QueryContextDTO contextq, Map<String, Object> params) {
+	public QueryResultIterator run(QueryContextDTO contextq, Map<String, Object> params,Long snapshot) {
 		String schema = params.get("SCHEMA").toString();
 		String tablename = params.get("TABLENAME").toString();
 		if(this.hasPrivileges("COMPACT", "BASE")) {

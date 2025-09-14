@@ -30,7 +30,7 @@ public class DeleteProcedure  extends ProcedureExecutor  {
 	}
 
 	@Override
-	public QueryResultIterator run(QueryContextDTO contextq, Map<String, Object> params) {
+	public QueryResultIterator run(QueryContextDTO contextq, Map<String, Object> params,Long snapshot) {
 		String owner = params.get("OWNER").toString();
 		String procedureName = params.get("PROCEDURENAME").toString();
 		if(this.hasPrivileges("DROP_PROCEDURE", owner.trim().toUpperCase())) {

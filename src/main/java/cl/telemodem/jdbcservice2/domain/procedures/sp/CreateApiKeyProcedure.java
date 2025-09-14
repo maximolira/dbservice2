@@ -31,7 +31,7 @@ public class CreateApiKeyProcedure extends ProcedureExecutor {
 	}
 
 	@Override
-	public QueryResultIterator run(QueryContextDTO contextq, Map<String, Object> params) {
+	public QueryResultIterator run(QueryContextDTO contextq, Map<String, Object> params,Long snapshot) {
 		String name = params.get("NAME").toString();
 		String schemaName = params.get("SCHEMA").toString();
 		if(this.hasPrivileges("CREATE_API_KEY", "BASE")) {

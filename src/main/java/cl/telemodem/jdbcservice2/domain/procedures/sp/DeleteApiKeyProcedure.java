@@ -29,7 +29,7 @@ public class DeleteApiKeyProcedure extends ProcedureExecutor {
 	}
 
 	@Override
-	public QueryResultIterator run(QueryContextDTO contextq, Map<String, Object> params) {
+	public QueryResultIterator run(QueryContextDTO contextq, Map<String, Object> params,Long snapshot) {
 		String name = params.get("NAME").toString();
 		if(this.hasPrivileges("CREATE_API_KEY", "BASE")) {
 			ApplicationContext appCtx = ApplicationContextUtils.getApplicationContext();

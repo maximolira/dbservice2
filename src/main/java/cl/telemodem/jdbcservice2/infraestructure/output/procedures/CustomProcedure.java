@@ -21,6 +21,7 @@ import cl.telemodem.jdbcservice2.domain.model.QueryContextDTO;
 import cl.telemodem.jdbcservice2.domain.services.EngineService;
 import cl.telemodem.jdbcservice2.domain.types.ProcedureExecutor;
 import cl.telemodem.jdbcservice2.infraestructure.confs.ApplicationContextUtils;
+import cl.telemodem.jdbcservice2.infraestructure.input.consumers.WALConsumer;
 import lombok.Getter;
 import lombok.Setter;
 import lombok.extern.log4j.Log4j2;
@@ -42,20 +43,22 @@ public class CustomProcedure extends ProcedureExecutor {
 	private LinkedHashMap<String, SqlTypeName> params = new LinkedHashMap<>();
 	
 	private String comment;
+	
+	private transient WALConsumer consumer;
 
 	@Override
-	public QueryResultIterator run(QueryContextDTO contextq, Map<String,Object> params) {
+	public QueryResultIterator run(QueryContextDTO contextq, Map<String,Object> params,Long snapshot) {
 	    log.info("Executing stored procedure {}.{}", owner, name);
 	    ApplicationContext appCtx = ApplicationContextUtils.getApplicationContext();
 	    var service = appCtx.getBean("engineService", EngineService.class);
-
+	    consumer = appCtx.getBean("walConsumer",WALConsumer.class);
 	    if (!this.hasPrivileges("EXECUTE", this.owner.trim().toUpperCase())) {
 	        throw new IllegalArgumentException("Not authorized");
 	    }
 
 	    var sqlStatements = service.parseSQLStatements(body);
 	    Multimap<Integer, QueryContextDTO> context = ArrayListMultimap.create();
-	    Long snapshot = new Date().getTime(); // snapshot = unidad de transacción
+	 
 	    var supportedTypes = service.supportedDataTypes();
 
 	    try {
@@ -78,13 +81,18 @@ public class CustomProcedure extends ProcedureExecutor {
 	                originalSql = originalSql.replaceAll("(?i)" + java.util.regex.Pattern.quote(placeholder), formattedValue);
 	            }
 	            
-	            CompletableFuture<QueryContextDTO> future = service.getPending().remove(contextq.getQueryId());
+	            /*CompletableFuture<QueryContextDTO> future = service.getPending().get(contextq.getQueryId());
 	            if(future != null) future.complete(contextq);
 
-	            List<QueryContextDTO> returnv = service.executeStatements(originalSql, service.getOwner().get(), snapshot);
+	            CompletableFuture<QueryContextDTO> future2 = new CompletableFuture<>();
+	            service.getPending().put(contextq.getQueryId(), future2);*/
+	            
+	            List<QueryContextDTO> returnv = service.executeStatements(originalSql, service.getOwner().get(), snapshot,true);
+	            consumer.runOnly();
 	            context.putAll(i, returnv);
 	        }
 	    } catch (Exception e) {
+	    	e.printStackTrace();
 	        service.rollback(snapshot);  // deshacer todo lo hecho en este snapshot
 	        throw e;
 	    }

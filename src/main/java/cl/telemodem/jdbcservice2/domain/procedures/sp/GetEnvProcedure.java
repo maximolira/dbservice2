@@ -26,7 +26,7 @@ public class GetEnvProcedure extends ProcedureExecutor {
 	}
 
 	@Override
-	public QueryResultIterator run(QueryContextDTO contextq, Map<String, Object> params) {
+	public QueryResultIterator run(QueryContextDTO contextq, Map<String, Object> params,Long snapshot) {
 		try {
 			String envname = params.get("ENVNAME").toString();
 			String value = System.getenv().get(envname);

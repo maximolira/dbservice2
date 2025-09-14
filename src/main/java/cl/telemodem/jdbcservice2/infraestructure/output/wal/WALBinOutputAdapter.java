@@ -73,7 +73,7 @@ public class WALBinOutputAdapter implements WALOutputPort {
                     QueryContextDTO query = kryoSerializer.deserialize(data, QueryContextDTO.class);
 
                     // Si coincide el snapshot, marcar undone
-                    if (snapshot.equals(query.getSnapshotId()) && (query.getUndone() == null || !query.getUndone())) {
+                    if (snapshot.equals(query.getSnapshotId()) && (!query.getUndone())) {
                         query.setUndone(true);
 
                         // Re-serializar
@@ -89,7 +89,7 @@ public class WALBinOutputAdapter implements WALOutputPort {
                         raf.seek(pointer + 4); // saltar el int que indica tamaño
                         raf.write(serialized);
 
-                        log.debug("Rolled back WAL entry for snapshot {}", snapshot);
+                        log.info("Rolled back WAL entry for snapshot {}", snapshot);
                     }
 
                     pointer = raf.getFilePointer();

@@ -22,7 +22,7 @@ public abstract class ProcedureExecutor {
 	public abstract String getComments();
 	public abstract LinkedHashMap<String,SqlTypeName> getTypes();
 
-	public abstract QueryResultIterator run(QueryContextDTO contextq, Map<String,Object> params);
+	public abstract QueryResultIterator run(QueryContextDTO contextq, Map<String,Object> params,Long snapshot);
 	
 	public Boolean hasPrivileges(String privilege,String schema) {
 		ApplicationContext appCtx = ApplicationContextUtils.getApplicationContext();

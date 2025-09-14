@@ -15,7 +15,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 
 @Log4j2
-@Service
+@Service("walConsumer")
 public class WALConsumer {
 	
 	@Autowired
@@ -35,35 +35,42 @@ public class WALConsumer {
 
     public void run() {
         while (running) {
-            try {
-            	var values = engine.getItems();
-                if(values != null) {
-                	var offsets = values.getKey();
-                	var listDTO = values.getValue();
-                	Integer index = 0;
-                	for (Iterator<QueryContextDTO> iterator = listDTO.iterator(); iterator.hasNext();) {
-        				QueryContextDTO queryContextDTO = iterator.next();
-        				handleQuery(queryContextDTO,offsets.get(index));
-        				index++;
-        			}	
-                }	
-			} catch (Exception e) {
-				e.printStackTrace();
-			}
-        	try {
-                TimeUnit.MILLISECONDS.sleep(50); // Polling
-            } catch (InterruptedException e) {
-                Thread.currentThread().interrupt();
-            }
+            runOnly();
         }
     }
+
+	public void runOnly() {
+		try {
+			var values = engine.getItems();
+		    if(values != null) {
+		    	var offsets = values.getKey();
+		    	var listDTO = values.getValue();
+		    	Integer index = 0;
+		    	for (Iterator<QueryContextDTO> iterator = listDTO.iterator(); iterator.hasNext();) {
+					QueryContextDTO queryContextDTO = iterator.next();
+					if(!queryContextDTO.getUndone()) {
+						handleQuery(queryContextDTO,offsets.get(index));
+						index++;	
+					}
+					
+				}	
+		    }	
+		} catch (Exception e) {
+			e.printStackTrace();
+		}
+		try {
+		    TimeUnit.MILLISECONDS.sleep(50); // Polling
+		} catch (InterruptedException e) {
+		    Thread.currentThread().interrupt();
+		}
+	}
 
 
     /** Manejo del QueryContextDTO leído del WAL */
     private void handleQuery(QueryContextDTO dto, Long lastReadOffset) {
         log.info("Consumed query from WAL offset:: {} dto::{}", lastReadOffset,dto);
         engine.resolveStatements(dto,lastReadOffset);
-        CompletableFuture<QueryContextDTO> future = engine.getPending().remove(dto.getQueryId());
+        CompletableFuture<QueryContextDTO> future = engine.getPending().get(dto.getQueryId());
         if(future != null) future.complete(dto);
     }
     

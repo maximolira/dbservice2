@@ -25,7 +25,7 @@ public class MemoryUsageProcedure extends ProcedureExecutor {
 	}
 
 	@Override
-	public QueryResultIterator run(QueryContextDTO contextq, Map<String, Object> params) {
+	public QueryResultIterator run(QueryContextDTO contextq, Map<String, Object> params,Long snapshot) {
 		try {
 			Runtime runtime = Runtime.getRuntime();
 	        long totalMemory = runtime.totalMemory();     // memoria total asignada a la JVM

@@ -70,7 +70,7 @@ public class ProceduresService {
 		CustomProcedureWrapper.removeInstance(schemaName.trim().toUpperCase()+"."+procedureName.trim().toUpperCase());
 	}
 	
-	public QueryResultIterator execute(String schemaName, String procname, Map<String,String> params) {
+	public QueryResultIterator execute(String schemaName, String procname, Map<String,String> params, Long snapshot) {
 	    JdbcSchema schema = engine.getAllSchemas().get(schemaName.toUpperCase().trim());
 	    var prockey = schemaName.toUpperCase().trim() + "." + procname.trim().toUpperCase();
 	    ProcedureExecutor customproc = schema.getProcedures().get(prockey);
@@ -103,7 +103,7 @@ public class ProceduresService {
 	        i++;
 	    }
 	    CustomProcedureWrapper.setInstance(prockey, customproc);
-		return CustomProcedureWrapper.run(prockey,finalParams);	
+		return CustomProcedureWrapper.run(prockey,finalParams,snapshot);	
 	    
 	}
 }

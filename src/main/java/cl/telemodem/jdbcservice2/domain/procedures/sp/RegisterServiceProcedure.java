@@ -32,7 +32,7 @@ public class RegisterServiceProcedure extends ProcedureExecutor {
 	}
 
 	@Override
-	public QueryResultIterator run(QueryContextDTO contextq, Map<String, Object> params) {
+	public QueryResultIterator run(QueryContextDTO contextq, Map<String, Object> params,Long snapshot) {
 		String name = params.get("NAME").toString();
 		String jdbcUrl = params.get("URL").toString();
 		String jdbcUser = params.get("USERNAME").toString();
