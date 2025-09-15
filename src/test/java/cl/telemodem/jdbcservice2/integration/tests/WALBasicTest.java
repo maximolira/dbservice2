@@ -1,5 +1,8 @@
 package cl.telemodem.jdbcservice2.integration.tests;
 
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.sql.ResultSet;
 
 import org.junit.jupiter.api.Assertions;
@@ -73,5 +76,39 @@ public class WALBasicTest extends BaseWALTest {
         ResultSet result = this.executeStatement(new String[] {sql2},"admin","admin");
         Assertions.assertFalse(result.next());
     }
+    
+    
+    @Test
+    @Tag("collection-tests")
+    @DisplayName("Se prueba a exportar un snapshot.")
+    void validateSQL004() throws Exception {
+    	this.executeStatement(new String[] {"CREATE TABLE admin.testtable(ID INTEGER,NAME VARCHAR(255),AGE INTEGER) PI=ID type='HASHMAP'"},"admin","admin");
+    	
+    	this.executeStatement(new String[] {"INSERT INTO admin.testtable(ID,NAME,AGE) values (1,'test1',30)"},"admin","admin");
+    	this.executeStatement(new String[] {"INSERT INTO admin.testtable(ID,NAME,AGE) values (2,'test1',30)"},"admin","admin");
+    	this.executeStatement(new String[] {"INSERT INTO admin.testtable(ID,NAME,AGE) values (3,'test1',30)"},"admin","admin");
+    	
+    	this.executeStatement(new String[] {"EXECUTE BASE.SAVE_SNAPSHOT('c:\\\\tmp\\\\catalog-snapshots-testing.zip')"},"admin","admin");
+    	Path snapshotFile = Paths.get("c:\\\\tmp\\\\catalog-snapshots-testing.zip");
+        Assertions.assertTrue(Files.exists(snapshotFile),"El archivo de snapshot no fue generado en la ruta esperada: " + snapshotFile);
+    }
+    
+    
+    @Test
+    @Tag("collection-tests")
+    @DisplayName("Se prueba a exportar un snapshot.")
+    void validateSQL005() throws Exception {
+    	this.executeStatement(new String[] {"CREATE TABLE admin.testtable(ID INTEGER,NAME VARCHAR(255),AGE INTEGER) PI=ID type='HASHMAP'"},"admin","admin");
+    	
+    	this.executeStatement(new String[] {"INSERT INTO admin.testtable(ID,NAME,AGE) values (1,'test1',30)"},"admin","admin");
+    	this.executeStatement(new String[] {"INSERT INTO admin.testtable(ID,NAME,AGE) values (2,'test1',30)"},"admin","admin");
+    	this.executeStatement(new String[] {"INSERT INTO admin.testtable(ID,NAME,AGE) values (3,'test1',30)"},"admin","admin");
+    	
+    	this.executeStatement(new String[] {"EXECUTE BASE.SAVE_SNAPSHOT('c:\\\\tmp\\\\catalog-snapshots-testing.zip')"},"admin","admin");
+    	Path snapshotFile = Paths.get("c:\\\\tmp\\\\catalog-snapshots-testing.zip");
+        Assertions.assertTrue(Files.exists(snapshotFile),"El archivo de snapshot no fue generado en la ruta esperada: " + snapshotFile);
+    }
+    
+    
     
 }
