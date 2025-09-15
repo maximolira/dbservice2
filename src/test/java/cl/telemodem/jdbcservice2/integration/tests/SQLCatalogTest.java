@@ -679,4 +679,7 @@ public class SQLCatalogTest extends BaseSQLTest {
         String value = result.getString("EXPR$0");
         Assertions.assertNotNull(value);   
     }
+    
+  
+    
 }

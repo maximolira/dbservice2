@@ -65,8 +65,8 @@ public class CreateTableStatement extends SqlStatementHandler {
 	@Override
 	protected void run(StatementDTO query, ProviderStatementDTO statementDTO,QueryContextDTO context) {
         var schema = engine.getAllSchemas().get(statementDTO.getSchema().toUpperCase());
-        if(schema.getLastReadOffset()	<= query.getOffset()) {        
-	        if(!schema.getTableMap().containsKey(statementDTO.getTable().toUpperCase().trim())) {
+               
+	    if(!schema.getTableMap().containsKey(statementDTO.getTable().toUpperCase().trim())) {
 	        	if(statementDTO.getOptions() == null) {
 	        		var table = createDefaultTable(statementDTO, statementDTO.getTable().toUpperCase().trim(), statementDTO.getSchema().toUpperCase());
 	        		schema.getTableMap().put(statementDTO.getTable().toUpperCase().trim(), table);
@@ -80,7 +80,7 @@ public class CreateTableStatement extends SqlStatementHandler {
 	        } else {
 	        	throw new IllegalArgumentException("table already exists!");
 	        }
-        }
+        
     }
 
 	private SaveableMutableTable createDefaultTable(ProviderStatementDTO statementDTO, String tablename,
