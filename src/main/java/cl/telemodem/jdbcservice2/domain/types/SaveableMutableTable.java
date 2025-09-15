@@ -373,7 +373,7 @@ public class SaveableMutableTable extends MutableTable {
 
 	
 	public void insert(List<Map<String, Object>> newRows) {
-		
+		 String sourceQueId = QueryContextConfiguration.getQuery().getQueryId();
 	     List<Map<String, Object>> transformedRows = new ArrayList<>();
 	     for (Map<String, Object> row : newRows) {
 	        	Map<String, Object> transformedRow = this.convertRow(row);
@@ -385,6 +385,7 @@ public class SaveableMutableTable extends MutableTable {
 	        	transformedRow.put("MVCC_VALID_FROM", new Date().getTime() );
 	        	transformedRow.put("MVCC_VALID_TO", Long.MAX_VALUE );
 	        	transformedRow.put("MVCC_ROW_ID", rowId );
+	        	transformedRow.put("MVCC_SOURCE", sourceQueId );
 	            transformedRows.add(transformedRow);
 	     }
 	     List<Long> offsets = provider.addAll(transformedRows);
@@ -421,7 +422,7 @@ public class SaveableMutableTable extends MutableTable {
 	    }
 	    long now = System.currentTimeMillis();
 	    List<Map<String, Object>> newRows = new ArrayList<>();
-	    
+	    String sourceQueId = QueryContextConfiguration.getQuery().getQueryId();
 	    List<ProviderInfoDTO> chunk = provider.getData(0, Integer.MAX_VALUE);
         for (ProviderInfoDTO info : chunk) {
 			Map<String, Object> row = info.getValue();
@@ -432,6 +433,7 @@ public class SaveableMutableTable extends MutableTable {
 		        provider.update(newRow1, info.getKey());
 		        newRow.put("MVCC_VALID_FROM", now);
 		        newRow.put("MVCC_VALID_TO", Long.MAX_VALUE);
+		        newRow.put("MVCC_SOURCE", sourceQueId );
 		        updateRow(newRow, updatedDatas.get(0), new ArrayList<>(updatedColumns));
 		        newRows.add(newRow);
 		    }
@@ -441,11 +443,25 @@ public class SaveableMutableTable extends MutableTable {
 	    callTrigger("UPDATE", newRows);
 	}
 	
+	public void rollback(List<String> queryIds) {
+		for (Iterator<String> iterator = queryIds.iterator(); iterator.hasNext();) {
+			String queryIdstr = iterator.next();
+			var finded = this.box.get("MVCC_SOURCE").search(queryIdstr);
+			if(finded != null) {
+				for (Iterator iterator2 = finded.iterator(); iterator2.hasNext();) {
+					Map<String, Object> map = (Map<String, Object>) iterator2.next();
+					var row = provider.getData((Long)map.get("offset"));
+					provider.rollback((Long)map.get("offset"));
+				}
+			}
+		}
+		
+	}
 
 	private void updateAll(List<Map<String, Object>> updatedDatas, Set<String> updatedColumns) {
 		List<Map<String, Object>> newRows = new ArrayList<>();
 		long now = System.currentTimeMillis();
-		
+		String sourceQueId = QueryContextConfiguration.getQuery().getQueryId();
 		List<ProviderInfoDTO> chunk = provider.getData(0, Integer.MAX_VALUE);
         for (ProviderInfoDTO info : chunk) {
 			Map<String, Object> row = info.getValue();
@@ -455,6 +471,7 @@ public class SaveableMutableTable extends MutableTable {
 		    provider.update(newRow1, info.getKey());
 		    newRow.put("MVCC_VALID_FROM", now);
 		    newRow.put("MVCC_VALID_TO", Long.MAX_VALUE);
+		    newRow.put("MVCC_SOURCE", sourceQueId );
 		    updateRow(newRow, updatedDatas.get(0), new ArrayList<>(updatedColumns));
 		    newRows.add(newRow);
 		}

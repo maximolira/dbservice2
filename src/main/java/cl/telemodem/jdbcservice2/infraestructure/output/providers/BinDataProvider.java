@@ -160,4 +160,14 @@ public class BinDataProvider implements DataProviderOutputPort {
 		 }
 	}
 
+	@Override
+	public void rollback(Long offset) {
+		try (RandomAccessFile raf = new RandomAccessFile(file, "rw")) {
+	        raf.seek(offset);
+            raf.writeByte(0);
+	    } catch (IOException e) {
+	        throw new RuntimeException("Error updating record", e);
+	    }
+	}
+
 }

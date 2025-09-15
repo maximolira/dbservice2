@@ -13,4 +13,5 @@ public interface DataProviderOutputPort {
 	public void update(Map<String, Object> row, Long offset);
 	public void close();
 	public void compact();
+	public void rollback(Long object);
 }

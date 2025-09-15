@@ -50,6 +50,8 @@ public class CreateTableStatement extends SqlStatementHandler {
 	        	columnSchema.put("MVCC_VALID_TO", SqlTypeName.DECIMAL);
 	            columnSchema.put("MVCC_VALID_FROM", SqlTypeName.DECIMAL);
 	            columnSchema.put("MVCC_ROW_ID", SqlTypeName.VARCHAR);
+	            columnSchema.put("MVCC_SOURCE", SqlTypeName.VARCHAR);
+	            
 	        } 
 	        String tablename = create.getTable().getFullyQualifiedName().split("\\.")[1];
 	        String owner1 = create.getTable().getFullyQualifiedName().split("\\.")[0];
@@ -113,37 +115,32 @@ public class CreateTableStatement extends SqlStatementHandler {
 	}
 	
 	 @SuppressWarnings({ "unchecked", "rawtypes" })
-	    private void createIndexes(Map<String, String> optionsMap, SaveableMutableTable table, String tableType) {
-	    	Index indexAlgoRowId = (tableType.equals("HASHMAP") || tableType.equals("BIN"))
+	    
+	 private void createIndex(String tableType,String name,String colname, SqlTypeName type, SaveableMutableTable table) {
+		Index indexAlgoRowId = (tableType.equals("HASHMAP") || tableType.equals("BIN"))
 	                ? new BPlusTree<>()
 	                : new ClusteredColumnIndexLazy();
-
-	    	indexAlgoRowId.setName("MVCC_ROW_ID_INDEX");
-	    	indexAlgoRowId.setDatatype(SqlTypeName.VARCHAR);
-	        IndexDTO indexdtoRowId = new IndexDTO();
-	        indexdtoRowId.setKey("MVCC_ROW_ID_INDEX");
-	        indexdtoRowId.setValue("MVCC_ROW_ID");
-	        table.getIndexesList().add(indexdtoRowId);
-	        table.getBox().put("MVCC_ROW_ID", indexAlgoRowId);
-	        
-	    	if (optionsMap.containsKey("PI")) {
-	            String columname = optionsMap.get("PI");
+		indexAlgoRowId.setName(name);
+	    indexAlgoRowId.setDatatype(type);
+	    IndexDTO indexdtoRowId = new IndexDTO();
+        indexdtoRowId.setKey(name);
+        indexdtoRowId.setValue(colname);
+        if (!table.getBox().containsKey(colname)) {
+        	table.getIndexesList().add(indexdtoRowId);
+        	table.getBox().put(colname, indexAlgoRowId);    
+        }
+	 }
+	 
+	 
+	 private void createIndexes(Map<String, String> optionsMap, SaveableMutableTable table, String tableType) {
+	    this.createIndex(tableType, "MVCC_ROW_ID_INDEX", "MVCC_ROW_ID", SqlTypeName.VARCHAR, table);
+	    this.createIndex(tableType, "MVCC_SOURCE_INDEX", "MVCC_SOURCE", SqlTypeName.VARCHAR, table);
+		if (optionsMap.containsKey("PI")) {
+				String columname = optionsMap.get("PI");
 	            var dtype = table.getColumnSchema().get(columname);
-	            Index indexAlgo = (tableType.equals("HASHMAP") || tableType.equals("BIN"))
-	                    ? new BPlusTree<>()
-	                    : new ClusteredColumnIndexLazy();
-	            indexAlgo.setName("PI");
-	            indexAlgo.setDatatype(dtype);
-	            IndexDTO indexdto = new IndexDTO();
-	            indexdto.setKey("PI");
-	            indexdto.setValue(columname);
-
-	            if (!table.getBox().containsKey(columname)) {
-	                table.getIndexesList().add(indexdto);
-	                table.getBox().put(columname, indexAlgo);
-	            }
-	        }
+	            this.createIndex(tableType, "PI", columname, dtype, table);
 	    }
+	}
 
 	@Override
 	public Boolean isAbleTo(QueryContextDTO query) throws JSQLParserException {

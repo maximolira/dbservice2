@@ -76,4 +76,10 @@ public class HashMapDataProvider implements DataProviderOutputPort {
 	    }
 	    return (long) (data.size() - 1);
 	}
+
+
+	@Override
+	public void rollback(Long offset) {
+		data.remove(offset.intValue());
+	}
 }

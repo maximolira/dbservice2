@@ -93,4 +93,16 @@ public class ColumnarDataProvider implements DataProviderOutputPort {
     public void compact() {
         // Podrías limpiar valores obsoletos si aplicas MVCC aquí
     }
+
+    @Override
+    public void rollback(Long offset) {
+        int row = offset.intValue();
+        if (row < 0 || row >= rowCount) return;
+        for (List<Object> colValues : columns.values()) {
+            if (row < colValues.size()) {
+                colValues.remove(row);
+            }
+        }
+        rowCount--;
+    }
 }

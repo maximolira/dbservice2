@@ -9,7 +9,7 @@ import cl.telemodem.jdbcservice2.domain.model.QueryContextDTO;
 public interface WALOutputPort {
 	public void commit(QueryContextDTO query);
 	public File walFile();
-	public void rollback(Long snapshot);
+	public List<String> rollback(Long snapshot);
 	public Map.Entry<List<Long>,List<QueryContextDTO>> getItems(Integer maxBatchSize);
 	
 }

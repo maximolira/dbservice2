@@ -49,10 +49,11 @@ public class WALBinOutputAdapter implements WALOutputPort {
     }
 
     @Override
-    public void rollback(Long snapshot) {
+    public List<String> rollback(Long snapshot) {
+    	List<String> queryIds = new ArrayList<>();
         synchronized (lock) {
             File wal = walFile();
-            if (!wal.exists()) return;
+            if (!wal.exists()) return null;
 
             try (RandomAccessFile raf = new RandomAccessFile(wal, "rw")) {
                 long pointer = 0;
@@ -75,8 +76,7 @@ public class WALBinOutputAdapter implements WALOutputPort {
                     // Si coincide el snapshot, marcar undone
                     if (snapshot.equals(query.getSnapshotId()) && (!query.getUndone())) {
                         query.setUndone(true);
-
-                        // Re-serializar
+                        queryIds.add(query.getQueryId());
                         byte[] serialized = kryoSerializer.serialize(query);
 
                         if (serialized.length != len) {
@@ -99,6 +99,7 @@ public class WALBinOutputAdapter implements WALOutputPort {
                 log.error("Error during WAL rollback for snapshot {}", snapshot, e);
             }
         }
+		return queryIds;
     }
 
     
@@ -108,24 +109,19 @@ public class WALBinOutputAdapter implements WALOutputPort {
         try {
             File walFile = walFile();
             if (!walFile.exists()) return null;
-
             try (RandomAccessFile raf = new RandomAccessFile(walFile, "r")) {
                 raf.seek(lastReadOffset);
-
                 while (raf.getFilePointer() < raf.length() && list.size() < maxBatchSize) {
                     byte[] intBuffer = new byte[4];
                     if (raf.read(intBuffer) != 4) break;
-
                     int size = bytesToInt(intBuffer);
                     byte[] data = new byte[size];
                     if (raf.read(data) != size) break;
-
                     QueryContextDTO dto = kryoSerializer.deserialize(data, QueryContextDTO.class);
                     lastReadOffset = raf.getFilePointer();
                     list.add(dto);
                     offsets.add(lastReadOffset);
                 }
-
                 return list.isEmpty() ? null : new AbstractMap.SimpleEntry<>(offsets, list);
             }
         } catch (Exception e) {

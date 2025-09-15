@@ -8,6 +8,7 @@ import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.HashMap;
+import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.Properties;
@@ -37,6 +38,7 @@ import cl.telemodem.jdbcservice2.domain.events.EventSQLStatement;
 import cl.telemodem.jdbcservice2.domain.model.QueryContextDTO;
 import cl.telemodem.jdbcservice2.domain.schemas.BaseSchema;
 import cl.telemodem.jdbcservice2.domain.schemas.JdbcSchema;
+import cl.telemodem.jdbcservice2.domain.types.SaveableMutableTable;
 import jakarta.annotation.PostConstruct;
 import lombok.Getter;
 import lombok.extern.log4j.Log4j2;
@@ -426,7 +428,25 @@ public class EngineService implements EnginePort {
 	}
 
 	public void rollback(Long snapshot) {
-		WAL.rollback(snapshot);
+		var ids = WAL.rollback(snapshot);
+		var schemas = this.getAllSchemas();
+		var schemaNames = schemas.keySet();
+		for (Iterator<String> iterator = schemaNames.iterator(); iterator.hasNext();) {
+			String schemaName = iterator.next();
+			JdbcSchema schema = schemas.get(schemaName);
+			var tableMap = schema.getTableMap();
+			var tableNames = tableMap.keySet();
+			for (Iterator<String> iterator2 = tableNames.iterator(); iterator2.hasNext();) {
+				String tableName = iterator2.next();
+				var table = tableMap.get(tableName);
+				if(table instanceof SaveableMutableTable) {
+					var satable = (SaveableMutableTable) table;
+					satable.rollback(ids);
+					schema.getTableMap().put(tableName, satable);
+					getAllSchemas().put(schemaName, schema);
+				}
+			}
+		}
 	}
 
 	@Override
