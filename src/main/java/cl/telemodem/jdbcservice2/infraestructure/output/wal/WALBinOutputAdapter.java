@@ -5,6 +5,8 @@ import org.springframework.stereotype.Service;
 import cl.telemodem.jdbcservice2.application.output.WALOutputPort;
 import cl.telemodem.jdbcservice2.domain.model.QueryContextDTO;
 import cl.telemodem.jdbcservice2.infraestructure.confs.KryoSerializer;
+import lombok.Getter;
+import lombok.Setter;
 import lombok.extern.log4j.Log4j2;
 import java.io.*;
 import java.util.AbstractMap;
@@ -14,7 +16,7 @@ import java.util.Map;
 
 
 @Log4j2
-@Service
+@Service("wALBinOutputAdapter")
 public class WALBinOutputAdapter implements WALOutputPort {
 
     @Value("${wal.filepath}")
@@ -24,6 +26,9 @@ public class WALBinOutputAdapter implements WALOutputPort {
     private long maxFileSize;
 
     private KryoSerializer kryoSerializer = new KryoSerializer();
+    
+    @Getter
+    @Setter
     private Long lastReadOffset = 0L;
     private final Object lock = new Object();
 

@@ -3,7 +3,7 @@ package cl.telemodem.jdbcservice2.domain.procedures.sp;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-
+import cl.telemodem.jdbcservice2.domain.procedures.VolatileProcedure;
 import org.apache.calcite.sql.type.SqlTypeName;
 import org.springframework.context.ApplicationContext;
 
@@ -15,7 +15,7 @@ import cl.telemodem.jdbcservice2.domain.types.ProcedureExecutor;
 import cl.telemodem.jdbcservice2.domain.types.SaveableMutableTable;
 import cl.telemodem.jdbcservice2.infraestructure.confs.ApplicationContextUtils;
 
-public class CompactProcedure extends ProcedureExecutor {
+public class CompactProcedure extends ProcedureExecutor implements VolatileProcedure {
 	
 
 	@Override

@@ -72,6 +72,6 @@ public class WALBasicTest extends BaseWALTest {
     	String sql2 = "select * from admin.testtable2";
         ResultSet result = this.executeStatement(new String[] {sql2},"admin","admin");
         Assertions.assertFalse(result.next());
-
     }
+    
 }

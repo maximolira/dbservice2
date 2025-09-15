@@ -27,8 +27,10 @@ import cl.telemodem.jdbcservice2.domain.procedures.sp.DeleteProcedure;
 import cl.telemodem.jdbcservice2.domain.procedures.sp.DiskUsageProcedure;
 import cl.telemodem.jdbcservice2.domain.procedures.sp.GetEnvProcedure;
 import cl.telemodem.jdbcservice2.domain.procedures.sp.GetPropProcedure;
+import cl.telemodem.jdbcservice2.domain.procedures.sp.LoadSnapshotProcedure;
 import cl.telemodem.jdbcservice2.domain.procedures.sp.MemoryUsageProcedure;
 import cl.telemodem.jdbcservice2.domain.procedures.sp.RegisterServiceProcedure;
+import cl.telemodem.jdbcservice2.domain.procedures.sp.SaveSnapshotProcedure;
 import cl.telemodem.jdbcservice2.domain.procedures.sp.ScheduleProcedure;
 import cl.telemodem.jdbcservice2.domain.procedures.sp.ShowProcedure;
 import cl.telemodem.jdbcservice2.domain.procedures.sp.UnscheduleProcedure;
@@ -60,12 +62,15 @@ public class BaseSchema extends JdbcSchema {
 		procedures.put("BASE.REGISTER_SERVICE", new RegisterServiceProcedure());
 		procedures.put("BASE.CREATE_API_KEY", new CreateApiKeyProcedure());
 		procedures.put("BASE.DELETE_API_KEY", new DeleteApiKeyProcedure());
+		procedures.put("BASE.SAVE_SNAPSHOT", new SaveSnapshotProcedure());
+		procedures.put("BASE.LOAD_SNAPSHOT", new LoadSnapshotProcedure());
 		functionMap.put("JSONPATH", ScalarFunctionImpl.create(JSONPathFunction.class, "run"));
 		functionMap.put("XPATH", ScalarFunctionImpl.create(XPathFunction.class, "run"));
 		functionMap.put("TO_DATE", ScalarFunctionImpl.create(ToDateFunction.class, "run"));
 		functionMap.put("TO_TIMESTAMP", ScalarFunctionImpl.create(ToTimestampFunction.class, "run"));
 		functionMap.put("TO_CHAR",ScalarFunctionImpl.create(ToCharDateFunction.class, "run"));
 		functionMap.put("TO_CHAR",ScalarFunctionImpl.create(ToCharTimestampFunction.class, "run"));
+		
 	} 
 	
 	

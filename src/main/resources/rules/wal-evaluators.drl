@@ -268,12 +268,11 @@ rule "WALisExecute"
    	   $queryDTO : QueryContextDTO( query != null, query.trim().toUpperCase().startsWith("EXECUTE ") )
    then
         if (callStatement.isAbleTo($queryDTO)) {
-        	engineService.commit($queryDTO);
+        	callStatement.execute($queryDTO, 0L);
         } else {
        		throw new IllegalAccessError("Unauthorized: insufficient privileges for CALL statement");
         }
 end
-
 
 /* Sentencias CALL */
 rule "WALisCall"
@@ -287,6 +286,8 @@ rule "WALisCall"
        		throw new IllegalAccessError("Unauthorized: insufficient privileges for CALL statement");
         }
 end
+
+
 
 /* Sentencias CREATE INDEX */
 rule "WALisCreateIndex"

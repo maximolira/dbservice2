@@ -9,11 +9,15 @@ import com.google.common.collect.Multimap;
 
 import cl.telemodem.jdbcservice2.domain.core.GenericConverter;
 import cl.telemodem.jdbcservice2.domain.core.QueryResultIterator;
+import cl.telemodem.jdbcservice2.domain.procedures.LogeableProcedure;
+import cl.telemodem.jdbcservice2.domain.procedures.VolatileProcedure;
 import cl.telemodem.jdbcservice2.domain.schemas.JdbcSchema;
 import cl.telemodem.jdbcservice2.domain.types.ProcedureExecutor;
 import cl.telemodem.jdbcservice2.infraestructure.output.procedures.CustomProcedure;
 import cl.telemodem.jdbcservice2.infraestructure.output.procedures.CustomProcedureWrapper;
+import lombok.extern.log4j.Log4j2;
 
+@Log4j2
 @Service
 public class ProceduresService {
 
@@ -70,10 +74,15 @@ public class ProceduresService {
 		CustomProcedureWrapper.removeInstance(schemaName.trim().toUpperCase()+"."+procedureName.trim().toUpperCase());
 	}
 	
-	public QueryResultIterator execute(String schemaName, String procname, Map<String,String> params, Long snapshot) {
+	public QueryResultIterator execute(String schemaName, String procname, Map<String,String> params, Long snapshot, Long offset) {
 	    JdbcSchema schema = engine.getAllSchemas().get(schemaName.toUpperCase().trim());
 	    var prockey = schemaName.toUpperCase().trim() + "." + procname.trim().toUpperCase();
-	    ProcedureExecutor customproc = schema.getProcedures().get(prockey);
+	    ProcedureExecutor customproc = schema.getProcedures().get(prockey);	    
+	    if(customproc instanceof VolatileProcedure && !offset.equals(0L)) {
+	    	throw new RuntimeException("Volatile "+customproc+" pero se llamo mediante CALL");
+	    } else if(customproc instanceof LogeableProcedure && offset.equals(0L)) {
+	    	throw new RuntimeException("Logeable "+customproc+" se llamo mediante EXECUTE");
+	    }
 	    var mapsOriginal = customproc.getTypes(); // {TableName=VARCHAR, Count=INTEGER}
 	    var soportados = engine.supportedDataTypes();
 	    Map<String,Object> finalParams = new java.util.HashMap<>();

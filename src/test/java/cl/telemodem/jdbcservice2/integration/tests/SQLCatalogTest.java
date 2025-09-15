@@ -289,7 +289,7 @@ public class SQLCatalogTest extends BaseSQLTest {
         Assertions.assertTrue(result.next());
         String procedureName = result.getString("PROCEDURE_NAME");
         Assertions.assertNotNull(procedureName);
-        String sql3 = "EXECUTE testuser.PRUEBA()";
+        String sql3 = "CALL testuser.PRUEBA()";
         ResultSet result1 = this.executeStatement(new String[] {sql3},"admin","admin");
         Assertions.assertTrue(result1.next());
         String value = result1.getString("COLUMN_NAME");
@@ -581,7 +581,7 @@ public class SQLCatalogTest extends BaseSQLTest {
         Assertions.assertTrue(result.next());
         String procedureName = result.getString("PROCEDURE_NAME");
         Assertions.assertNotNull(procedureName);
-        String sql3 = "EXECUTE testuser.PRUEBA('TABLES')";
+        String sql3 = "CALL testuser.PRUEBA('TABLES')";
         ResultSet result1 = this.executeStatement(new String[] {sql3},"admin","admin");
         Assertions.assertTrue(result1.next());
         String value = result1.getString("TABLE_NAME");

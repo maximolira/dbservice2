@@ -7,6 +7,7 @@ import org.apache.calcite.sql.type.SqlTypeName;
 import org.springframework.context.ApplicationContext;
 import cl.telemodem.jdbcservice2.domain.core.QueryResultIterator;
 import cl.telemodem.jdbcservice2.domain.model.QueryContextDTO;
+import cl.telemodem.jdbcservice2.domain.procedures.VolatileProcedure;
 import cl.telemodem.jdbcservice2.domain.services.EngineService;
 import cl.telemodem.jdbcservice2.domain.services.ProceduresService;
 import cl.telemodem.jdbcservice2.domain.types.ProcedureExecutor;
@@ -14,7 +15,7 @@ import cl.telemodem.jdbcservice2.infraestructure.confs.ApplicationContextUtils;
 
 
 
-public class ShowProcedure  extends ProcedureExecutor  {
+public class ShowProcedure  extends ProcedureExecutor implements VolatileProcedure {
 	
 	@Override
 	public String getComments() {

@@ -18,6 +18,7 @@ import com.google.common.collect.Multimap;
 
 import cl.telemodem.jdbcservice2.domain.core.QueryResultIterator;
 import cl.telemodem.jdbcservice2.domain.model.QueryContextDTO;
+import cl.telemodem.jdbcservice2.domain.procedures.LogeableProcedure;
 import cl.telemodem.jdbcservice2.domain.services.EngineService;
 import cl.telemodem.jdbcservice2.domain.types.ProcedureExecutor;
 import cl.telemodem.jdbcservice2.infraestructure.confs.ApplicationContextUtils;
@@ -27,7 +28,7 @@ import lombok.Setter;
 import lombok.extern.log4j.Log4j2;
 
 @Log4j2
-public class CustomProcedure extends ProcedureExecutor {
+public class CustomProcedure extends ProcedureExecutor implements LogeableProcedure {
 
 	@Getter
 	@Setter

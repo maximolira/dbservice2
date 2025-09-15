@@ -9,11 +9,12 @@ import org.springframework.context.ApplicationContext;
 
 import cl.telemodem.jdbcservice2.domain.core.QueryResultIterator;
 import cl.telemodem.jdbcservice2.domain.model.QueryContextDTO;
+import cl.telemodem.jdbcservice2.domain.procedures.LogeableProcedure;
 import cl.telemodem.jdbcservice2.domain.services.SchedulerService;
 import cl.telemodem.jdbcservice2.domain.types.ProcedureExecutor;
 import cl.telemodem.jdbcservice2.infraestructure.confs.ApplicationContextUtils;
 
-public class UnscheduleProcedure extends ProcedureExecutor {
+public class UnscheduleProcedure extends ProcedureExecutor implements LogeableProcedure {
 
 	@Override
 	public String getComments() {

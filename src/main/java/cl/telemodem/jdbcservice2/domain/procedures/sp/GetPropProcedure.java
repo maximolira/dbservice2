@@ -9,10 +9,11 @@ import java.util.Properties;
 import org.apache.calcite.sql.type.SqlTypeName;
 import cl.telemodem.jdbcservice2.domain.core.QueryResultIterator;
 import cl.telemodem.jdbcservice2.domain.model.QueryContextDTO;
+import cl.telemodem.jdbcservice2.domain.procedures.VolatileProcedure;
 import cl.telemodem.jdbcservice2.domain.types.ProcedureExecutor;
 
 
-public class GetPropProcedure extends ProcedureExecutor {
+public class GetPropProcedure extends ProcedureExecutor implements VolatileProcedure {
     
 	@Override
 	public String getComments() {

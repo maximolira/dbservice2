@@ -21,6 +21,7 @@ public class BaseWALTest {
 			tempDir = Files.createTempDirectory("wal_test_");
 			System.setProperty("WAL_ACTIVE", "1");
 		    System.setProperty("WAL_FILEPATH",tempDir.toString());
+		    System.setProperty("CATALOG_FILEPATH",tempDir.toString());
 		} catch (IOException e) {
 			e.printStackTrace();
 		}
