@@ -36,7 +36,7 @@ public class WALBinOutputAdapter implements WALOutputPort {
         return new File(walfilepath, "wal.log");
     }
     /** Commit de un query al WAL, thread-safe */
-    public void commit(QueryContextDTO query) {
+    public byte[] commit(QueryContextDTO query) {
         synchronized (lock) {
             try {
                 rotateIfNeeded();
@@ -46,9 +46,10 @@ public class WALBinOutputAdapter implements WALOutputPort {
                     bos.write(intToBytes(data.length));
                     bos.write(data);
                     bos.flush();
+                    return data;
                 }
             } catch (IOException e) {
-                log.error("Error writing WAL", e);
+                throw new RuntimeException(e);
             }
         }
     }
@@ -160,5 +161,22 @@ public class WALBinOutputAdapter implements WALOutputPort {
              | ((bytes[2] & 0xFF) << 8)
              | (bytes[3] & 0xFF);
     }
+	@Override
+	public void save(QueryContextDTO dto) {
+		synchronized (lock) {
+            try {
+                rotateIfNeeded();
+                try (FileOutputStream fos = new FileOutputStream(walFile(), true);
+                     BufferedOutputStream bos = new BufferedOutputStream(fos)) {
+                    byte[] data = kryoSerializer.serialize(dto);
+                    bos.write(intToBytes(data.length));
+                    bos.write(data);
+                    bos.flush();
+                }
+            } catch (IOException e) {
+                throw new RuntimeException(e);
+            }
+        }
+	}
 
 }

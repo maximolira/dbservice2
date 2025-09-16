@@ -37,6 +37,7 @@ import cl.telemodem.jdbcservice2.domain.model.QueryContextDTO;
 import cl.telemodem.jdbcservice2.domain.schemas.BaseSchema;
 import cl.telemodem.jdbcservice2.domain.schemas.JdbcSchema;
 import cl.telemodem.jdbcservice2.domain.types.SaveableMutableTable;
+import cl.telemodem.jdbcservice2.infraestructure.output.publishers.StompPublisher;
 import jakarta.annotation.PostConstruct;
 import lombok.Getter;
 import lombok.extern.log4j.Log4j2;
@@ -94,6 +95,10 @@ public class EngineService implements EnginePort {
 	@Value("${model.file}")
 	private String modelFile;
 
+	@Getter
+	@Value("${cluster.clusterID}")
+	private String clusterID;
+	
 	@Autowired
 	protected ApplicationEventPublisher eventPublisher;
 	
@@ -107,6 +112,9 @@ public class EngineService implements EnginePort {
 	
 	@Autowired
 	private ApplicationContext context;
+	
+	@Autowired
+	private StompPublisher stompPublisher;
 	
 	@Getter
 	private CalciteConnection calciteConnection;
@@ -403,7 +411,8 @@ public class EngineService implements EnginePort {
 				log.info("comiteando al WAL:{}",query);
 				CompletableFuture<QueryContextDTO> future = new CompletableFuture<>();
 				pending.put(query.getQueryId(), future);
-				WAL.commit(query);
+				byte[] serializado = WAL.commit(query);
+				stompPublisher.sendMessage("/app/wal", serializado);
 				if(!query.getBackground()) {
 					query = future.get();	
 				}
@@ -455,4 +464,10 @@ public class EngineService implements EnginePort {
 	public void raise(String sql, String owner) {
 		eventPublisher.publishEvent(new EventSQLStatement(this, sql,owner));
 	}
+
+	@Override
+	public void handleWalCommit(QueryContextDTO dto) {
+		WAL.save(dto);
+	}
+	
 }

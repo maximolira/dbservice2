@@ -15,6 +15,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.messaging.converter.ByteArrayMessageConverter;
+import org.springframework.messaging.converter.MessageConverter;
 
 @Configuration
 public class ServiceConfiguration {
@@ -54,5 +56,8 @@ public class ServiceConfiguration {
         return kieContainer().newKieSession();
     }
     
-    
+    @Bean
+    public MessageConverter messageConverter() {
+        return new ByteArrayMessageConverter();
+    }
 }

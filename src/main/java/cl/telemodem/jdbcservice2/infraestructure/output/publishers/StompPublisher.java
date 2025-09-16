@@ -1,0 +1,82 @@
+package cl.telemodem.jdbcservice2.infraestructure.output.publishers;
+
+import jakarta.annotation.PreDestroy;
+import lombok.extern.log4j.Log4j2;
+import org.springframework.context.event.EventListener;
+import org.springframework.messaging.simp.stomp.*;
+import org.springframework.stereotype.Service;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.context.event.ApplicationReadyEvent;
+import org.springframework.util.concurrent.ListenableFuture;
+import org.springframework.web.socket.client.standard.StandardWebSocketClient;
+import org.springframework.web.socket.messaging.WebSocketStompClient;
+
+import cl.telemodem.jdbcservice2.domain.services.EngineService;
+
+import java.lang.reflect.Type;
+import java.util.concurrent.TimeUnit;
+
+@Log4j2
+@Service
+public class StompPublisher {
+
+	@Autowired
+	private EngineService engine;
+	
+    private StompSession stompSession;
+    private WebSocketStompClient stompClient;
+
+    @EventListener(ApplicationReadyEvent.class)
+    public void connect() {
+        try {
+            stompClient = new WebSocketStompClient(new StandardWebSocketClient());
+            stompClient.setMessageConverter(new org.springframework.messaging.converter.ByteArrayMessageConverter());
+
+            ListenableFuture<StompSession> future = stompClient.connect(
+                    "ws://localhost:8080/ws/wal",
+                    new StompSessionHandlerAdapter() {
+                        @Override
+                        public void afterConnected(StompSession session, StompHeaders connectedHeaders) {
+                            log.info("✅ Conectado al WebSocket STOMP en /ws/wal");
+                        }
+
+                        @Override
+                        public void handleTransportError(StompSession session, Throwable exception) {
+                            log.error("❌ Error en transporte STOMP", exception);
+                        }
+
+                        @Override
+                        public Type getPayloadType(StompHeaders headers) {
+                            return byte[].class;
+                        }
+                    }
+            );
+
+            this.stompSession = future.get(5, TimeUnit.SECONDS);
+
+        } catch (Exception e) {
+            log.error("❌ No se pudo conectar al WebSocket STOMP", e);
+        }
+    }
+
+    public void sendMessage(String destination, byte[] msg) {
+    	if (stompSession != null && stompSession.isConnected()) {
+            StompHeaders headers = new StompHeaders();
+            headers.setDestination(destination);
+            headers.add("clusterID", engine.getClusterID()); // 👈 Header custom
+
+            stompSession.send(headers, msg);
+            log.info("📤 Mensaje enviado a {} con clusterId={} ({} bytes)",
+                     destination, engine.getClusterID(), msg.length);
+        } else {
+            log.warn("⚠️ No hay sesión STOMP activa, mensaje no enviado");
+        }
+    }
+
+    @PreDestroy
+    public void shutdown() {
+        if (stompClient != null) {
+            stompClient.stop();
+        }
+    }
+}

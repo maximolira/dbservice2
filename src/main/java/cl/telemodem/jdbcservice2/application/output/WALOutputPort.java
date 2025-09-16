@@ -7,8 +7,9 @@ import java.util.Map;
 import cl.telemodem.jdbcservice2.domain.model.QueryContextDTO;
 
 public interface WALOutputPort {
-	public void commit(QueryContextDTO query);
+	public byte[] commit(QueryContextDTO query);
 	public File walFile();
 	public List<String> rollback(Long snapshot);
-	public Map.Entry<List<Long>,List<QueryContextDTO>> getItems(Integer maxBatchSize);	
+	public Map.Entry<List<Long>,List<QueryContextDTO>> getItems(Integer maxBatchSize);
+	public void save(QueryContextDTO dto);	
 }

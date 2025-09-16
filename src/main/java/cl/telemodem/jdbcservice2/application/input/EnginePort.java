@@ -16,4 +16,6 @@ public interface EnginePort {
 	public Map.Entry<List<Long>,List<QueryContextDTO>> getItems();
 	public ConcurrentHashMap<String, CompletableFuture<QueryContextDTO>> getPending();
 	public void resolveStatements(QueryContextDTO queryDTO, Long lastReadOffset);
+	public void handleWalCommit(QueryContextDTO dto);
+	public String getClusterID();
 }
