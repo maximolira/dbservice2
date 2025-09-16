@@ -25,7 +25,7 @@ public class WALStompController {
 	
     @MessageMapping("/wal")
     @SendTo("/topic/wal")
-    public void receiveWal(@Payload byte[] payload, @Header(name = "clusterID", required = false) String clusterID) {
+    public byte[] receiveWal(@Payload byte[] payload, @Header(name = "clusterID", required = false) String clusterID) {
         log.info("msg received");
     	try {
         	if(engine.getClusterID().equals(clusterID)) {
@@ -33,8 +33,9 @@ public class WALStompController {
             	engine.handleWalCommit(dto);
                 log.info("Follower recibió y aplicó commit con id: {} " , dto.getQueryId());	
         	}
+        	return payload;
         } catch (Exception e) {
-            e.printStackTrace();
+            throw new RuntimeException("hubo un problema en el controlador STOMP");
         }
     }
 }
