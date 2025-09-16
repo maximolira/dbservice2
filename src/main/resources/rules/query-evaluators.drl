@@ -18,6 +18,7 @@ import cl.telemodem.jdbcservice2.domain.statements.CreateViewStatement;
 import cl.telemodem.jdbcservice2.domain.statements.CallStatement;
 import cl.telemodem.jdbcservice2.domain.statements.CreateProcedureStatement;
 import cl.telemodem.jdbcservice2.domain.statements.CreateTriggerStatement;
+import cl.telemodem.jdbcservice2.domain.statements.DropProcedureStatement;
 
 global CreateUserStatement createUserStatement;
 global DropUserStatement dropUserStatement;
@@ -36,6 +37,7 @@ global CreateIndexStatement createIndexStatement;
 global CreateViewStatement createViewStatement;
 global CallStatement callStatement;
 global CreateTriggerStatement createTriggerStatement;
+global DropProcedureStatement dropProcedureStatement;
 global java.util.Map output;
 
 /* Sentencias CREATE USER */
@@ -227,4 +229,15 @@ rule "isCreateTrigger"
        $offset   : Long()
    then
        createTriggerStatement.execute($queryDTO,$offset);
+end
+
+
+/* Sentencias DROP PROCEDURE */
+rule "isDropProcedure"
+   agenda-group "query-evaluator"
+   when
+       $queryDTO : QueryContextDTO( query != null, query.trim().toUpperCase().startsWith("DROP PROCEDURE ") )
+       $offset   : Long()
+   then
+       dropProcedureStatement.execute($queryDTO,$offset);
 end

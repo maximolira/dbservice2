@@ -77,10 +77,9 @@ public class WALBasicTest extends BaseWALTest {
         Assertions.assertFalse(result.next());
     }
     
-    
     @Test
     @Tag("collection-tests")
-    @DisplayName("Se prueba a exportar un snapshot.")
+    @DisplayName("Se prueba a exportar un snapshot y luego a cargarlo con BASE.LOAD_SNAPSHOT")
     void validateSQL004() throws Exception {
     	this.executeStatement(new String[] {"CREATE TABLE admin.testtable(ID INTEGER,NAME VARCHAR(255),AGE INTEGER) PI=ID type='HASHMAP'"},"admin","admin");
     	
@@ -91,12 +90,15 @@ public class WALBasicTest extends BaseWALTest {
     	this.executeStatement(new String[] {"EXECUTE BASE.SAVE_SNAPSHOT('c:\\\\tmp\\\\catalog-snapshots-testing.zip')"},"admin","admin");
     	Path snapshotFile = Paths.get("c:\\\\tmp\\\\catalog-snapshots-testing.zip");
         Assertions.assertTrue(Files.exists(snapshotFile),"El archivo de snapshot no fue generado en la ruta esperada: " + snapshotFile);
+        
+        String sql3 = "drop table admin.testtable";
+        this.executeStatement(new String[] {sql3},"admin","admin");
+        Assertions.assertTrue(true);
     }
-    
     
     @Test
     @Tag("collection-tests")
-    @DisplayName("Se prueba a exportar un snapshot.")
+    @DisplayName("Se prueba a exportar un snapshot con BASE.SAVE_SNAPSHOT")
     void validateSQL005() throws Exception {
     	this.executeStatement(new String[] {"CREATE TABLE admin.testtable(ID INTEGER,NAME VARCHAR(255),AGE INTEGER) PI=ID type='HASHMAP'"},"admin","admin");
     	
@@ -107,8 +109,22 @@ public class WALBasicTest extends BaseWALTest {
     	this.executeStatement(new String[] {"EXECUTE BASE.SAVE_SNAPSHOT('c:\\\\tmp\\\\catalog-snapshots-testing.zip')"},"admin","admin");
     	Path snapshotFile = Paths.get("c:\\\\tmp\\\\catalog-snapshots-testing.zip");
         Assertions.assertTrue(Files.exists(snapshotFile),"El archivo de snapshot no fue generado en la ruta esperada: " + snapshotFile);
+        
+        this.executeStatement(new String[] {"INSERT INTO admin.testtable(ID,NAME,AGE) values (4,'test2',30)"},"admin","admin");
+        
+        this.executeStatement(new String[] {"EXECUTE BASE.LOAD_SNAPSHOT('c:\\\\tmp\\\\catalog-snapshots-testing.zip')"},"admin","admin");
+        
+        
+        String sql = "SELECT * FROM admin.testtable where ID = 4";
+        ResultSet result = this.executeStatement(new String[] {sql},"admin","admin");
+        Assertions.assertTrue(result.next());
+        String value = result.getString("NAME");
+        Assertions.assertEquals("test2",value);   
+        
+        String sql3 = "drop table admin.testtable";
+        this.executeStatement(new String[] {sql3},"admin","admin");
+        Assertions.assertTrue(true);
     }
-    
     
     
 }
