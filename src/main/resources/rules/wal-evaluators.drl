@@ -21,6 +21,7 @@ import cl.telemodem.jdbcservice2.domain.statements.CreateIndexStatement;
 import cl.telemodem.jdbcservice2.domain.statements.CreateViewStatement;
 import cl.telemodem.jdbcservice2.domain.statements.CreateTriggerStatement;
 import cl.telemodem.jdbcservice2.domain.statements.DropProcedureStatement;
+import cl.telemodem.jdbcservice2.domain.statements.DropIndexStatement;
 import cl.telemodem.jdbcservice2.domain.model.QueryContextDTO;
 
 
@@ -45,6 +46,7 @@ global CreateViewStatement createViewStatement;
 global CreateIndexStatement createIndexStatement;
 global CreateTriggerStatement createTriggerStatement;
 global DropProcedureStatement dropProcedureStatement;
+global DropIndexStatement dropIndexStatement;
 global java.util.Map output;
 
 /* Sentencias SELECT */
@@ -327,5 +329,18 @@ rule "WALisDropProcedure"
        		engineService.commit($queryDTO);
         } else {
        		throw new IllegalAccessError("Unauthorized: insufficient privileges for DROP PROCEDURE statement");
+       	}
+end
+
+/* Sentencias DROP INDEX */
+rule "WALisDropIndex"
+   agenda-group "wal-evaluator"
+   when
+       $queryDTO : QueryContextDTO( query != null, query.trim().toUpperCase().startsWith("DROP INDEX ") )
+   then
+        if (dropIndexStatement.isAbleTo($queryDTO)) {
+       		engineService.commit($queryDTO);
+        } else {
+       		throw new IllegalAccessError("Unauthorized: insufficient privileges for DROP INDEX statement");
        	}
 end

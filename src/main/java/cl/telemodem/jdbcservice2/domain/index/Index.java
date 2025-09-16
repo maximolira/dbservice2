@@ -10,6 +10,7 @@ public interface Index<K, V> {
     public K getMinKey();
     public K getMaxKey();
     public void insert(K key, V value);
+    public String getName();
     public void setName(String name);
     public void setDatatype(SqlTypeName type);
     public SqlTypeName getDatatype();

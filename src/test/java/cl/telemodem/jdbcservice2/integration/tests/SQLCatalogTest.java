@@ -743,4 +743,6 @@ public class SQLCatalogTest extends BaseSQLTest {
         String sqlu6 = "drop user testuser";
         this.executeStatement(new String[] {sqlu6},"admin","admin");
     }
+    
+    
 }
