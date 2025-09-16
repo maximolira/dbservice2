@@ -448,9 +448,8 @@ public class SaveableMutableTable extends MutableTable {
 			String queryIdstr = iterator.next();
 			var finded = this.box.get("MVCC_SOURCE").search(queryIdstr);
 			if(finded != null) {
-				for (Iterator iterator2 = finded.iterator(); iterator2.hasNext();) {
-					Map<String, Object> map = (Map<String, Object>) iterator2.next();
-					var row = provider.getData((Long)map.get("offset"));
+				for (Iterator<Map<String, Object>> iterator2 = finded.iterator(); iterator2.hasNext();) {
+					Map<String, Object> map = iterator2.next();
 					provider.rollback((Long)map.get("offset"));
 				}
 			}

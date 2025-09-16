@@ -10,7 +10,6 @@ import org.springframework.context.ApplicationContext;
 import cl.telemodem.jdbcservice2.domain.core.QueryResultIterator;
 import cl.telemodem.jdbcservice2.domain.model.QueryContextDTO;
 import cl.telemodem.jdbcservice2.domain.procedures.LogeableProcedure;
-import cl.telemodem.jdbcservice2.domain.procedures.VolatileProcedure;
 import cl.telemodem.jdbcservice2.domain.services.EngineService;
 import cl.telemodem.jdbcservice2.domain.services.ExternalService;
 import cl.telemodem.jdbcservice2.domain.types.ProcedureExecutor;
