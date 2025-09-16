@@ -467,7 +467,8 @@ public class EngineService implements EnginePort {
 
 	@Override
 	public void handleWalCommit(QueryContextDTO dto) {
-		WAL.save(dto);
+		//hay que esperar a la implementacion con atomix aqui para ver bien
+		//WAL.save(dto);
 	}
 	
 }
