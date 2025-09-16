@@ -20,6 +20,7 @@ import cl.telemodem.jdbcservice2.domain.statements.CreateProcedureStatement;
 import cl.telemodem.jdbcservice2.domain.statements.CreateTriggerStatement;
 import cl.telemodem.jdbcservice2.domain.statements.DropProcedureStatement;
 import cl.telemodem.jdbcservice2.domain.statements.DropIndexStatement;
+import cl.telemodem.jdbcservice2.domain.statements.DropViewStatement;
 
 global CreateUserStatement createUserStatement;
 global DropUserStatement dropUserStatement;
@@ -40,6 +41,7 @@ global CallStatement callStatement;
 global CreateTriggerStatement createTriggerStatement;
 global DropProcedureStatement dropProcedureStatement;
 global DropIndexStatement dropIndexStatement;
+global DropViewStatement dropViewStatement;
 global java.util.Map output;
 
 /* Sentencias CREATE USER */
@@ -252,4 +254,14 @@ rule "isDropIndex"
        $offset   : Long()
    then
        dropIndexStatement.execute($queryDTO,$offset);
+end
+
+/* Sentencias DROP VIEW */
+rule "isDropView"
+   agenda-group "query-evaluator"
+   when
+       $queryDTO : QueryContextDTO( query != null, query.trim().toUpperCase().startsWith("DROP VIEW ") )
+       $offset   : Long()
+   then
+       dropViewStatement.execute($queryDTO,$offset);
 end

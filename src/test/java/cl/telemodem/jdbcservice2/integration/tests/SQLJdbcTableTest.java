@@ -101,4 +101,41 @@ public class SQLJdbcTableTest extends BaseSQLTest {
         Assertions.assertNotNull(value2);    
         
     }
+    
+    @Test
+    @Tag("jdbc-tests")
+    @DisplayName("Se registra nuevo datasource y se comprueba desde el catalogo. Luego se hace un DROP VIEW")
+    void validateSQL003() throws Exception {
+       
+        String dbTestpath = getClass().getClassLoader().getResource("test_sqlite.db").getPath();
+        if (dbTestpath.startsWith("/")) {
+        	dbTestpath = dbTestpath.substring(1);
+        }
+        String sql1 = String.format("CALL BASE.REGISTER_SERVICE('test','%s','sa','admin');","jdbc:sqlite:"+dbTestpath);
+    	this.executeStatement(new String[] {sql1},"admin","admin");
+    	
+    	String sql4 = "select * from BASE.SERVICES";
+        ResultSet result = this.executeStatement(new String[] {sql4 },"admin","admin");
+        Assertions.assertTrue(result.next());
+        String value = result.getString("NAME");
+        Assertions.assertNotNull(value);    	
+        
+        String sql5 = "CREATE VIEW ADMIN.EXTERNA as SELECT * FROM productos WITH(test)";
+        this.executeStatement(new String[] {sql5},"admin","admin");
+        
+        
+        String sql6 = "select * from ADMIN.EXTERNA";
+        ResultSet result2 = this.executeStatement(new String[] {sql6 },"admin","admin");
+        Assertions.assertTrue(result2.next());
+        String value2 = result2.getString("SKU");
+        Assertions.assertNotNull(value2);    
+        
+        String sql7 = "DROP VIEW ADMIN.EXTERNA;";
+        this.executeStatement(new String[] {sql7																																																														},"admin","admin");
+        
+        String sql8 = "select * from BASE.TABLES where TABLE_NAME = 'EXTERNA'";
+        ResultSet result3 = this.executeStatement(new String[] {sql8 },"admin","admin");
+        Assertions.assertFalse(result3.next());
+           
+    }
 }
