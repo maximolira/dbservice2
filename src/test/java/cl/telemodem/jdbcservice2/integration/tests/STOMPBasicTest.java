@@ -20,6 +20,8 @@ import org.springframework.test.annotation.DirtiesContext.ClassMode;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.web.socket.client.standard.StandardWebSocketClient;
 import org.springframework.web.socket.messaging.WebSocketStompClient;
+import org.springframework.http.HttpHeaders;
+import org.springframework.web.socket.WebSocketHttpHeaders;
 
 import cl.telemodem.jdbcservice2.domain.model.QueryContextDTO;
 import cl.telemodem.jdbcservice2.infraestructure.confs.KryoSerializer;
@@ -45,10 +47,18 @@ public class STOMPBasicTest extends BaseWALTest {
         WebSocketStompClient stompClient = new WebSocketStompClient(new StandardWebSocketClient());
         stompClient.setMessageConverter(new ByteArrayMessageConverter());
 
-        // 4️⃣ Conectarse al endpoint STOMP
-        StompSession session = stompClient
-                .connect("ws://localhost:8080/ws/wal", new StompSessionHandlerAdapter() {})
-                .get(5, TimeUnit.SECONDS);
+        // 4️⃣ Conectarse al endpoint STOMP (versión sin deprecated)
+        WebSocketHttpHeaders handshakeHeaders = new WebSocketHttpHeaders(new HttpHeaders());
+        StompHeaders connectHeaders = new StompHeaders();
+        // aquí podrías agregar headers custom si lo necesitas, ej:
+        // connectHeaders.add("clusterID", "testCluster");
+
+        StompSession session = stompClient.connectAsync(
+                "ws://localhost:8080/ws/wal",
+                handshakeHeaders,
+                connectHeaders,
+                new StompSessionHandlerAdapter() {}
+        ).get(5, TimeUnit.SECONDS);
 
         // 5️⃣ Suscribirse al topic
         session.subscribe("/topic/wal", new StompFrameHandler() {
