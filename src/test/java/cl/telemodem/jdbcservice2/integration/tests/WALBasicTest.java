@@ -45,7 +45,7 @@ public class WALBasicTest extends BaseWALTest {
 	
 
     @Test
-    @Tag("collection-tests")
+    @Tag("wal-tests")
     @DisplayName("Se prueba CREATE PROCEDURE con parametros y su ejecucion.luego ROLLBACK")
     void validateSQL002() throws Exception {
     	    	
@@ -65,7 +65,7 @@ public class WALBasicTest extends BaseWALTest {
     }
     
     @Test
-    @Tag("collection-tests")
+    @Tag("wal-tests")
     @DisplayName("Se prueba CREATE PROCEDURE con parametros y su ejecucion con Error y se comprueba ROLLBACK.")
     void validateSQL003() throws Exception {
     	this.executeStatement(new String[] {"CREATE TABLE admin.testtable2(ID INTEGER,NAME VARCHAR(255),AGE INTEGER) PI=ID type='HASHMAP'"},"admin","admin");
@@ -78,7 +78,7 @@ public class WALBasicTest extends BaseWALTest {
     }
     
     @Test
-    @Tag("collection-tests")
+    @Tag("wal-tests")
     @DisplayName("Se prueba a exportar un snapshot y luego a cargarlo con BASE.LOAD_SNAPSHOT")
     void validateSQL004() throws Exception {
     	this.executeStatement(new String[] {"CREATE TABLE admin.testtable(ID INTEGER,NAME VARCHAR(255),AGE INTEGER) PI=ID type='HASHMAP'"},"admin","admin");
@@ -97,7 +97,7 @@ public class WALBasicTest extends BaseWALTest {
     }
     
     @Test
-    @Tag("collection-tests")
+    @Tag("wal-tests")
     @DisplayName("Se prueba a exportar un snapshot con BASE.SAVE_SNAPSHOT")
     void validateSQL005() throws Exception {
     	this.executeStatement(new String[] {"CREATE TABLE admin.testtable(ID INTEGER,NAME VARCHAR(255),AGE INTEGER) PI=ID type='HASHMAP'"},"admin","admin");
@@ -126,5 +126,25 @@ public class WALBasicTest extends BaseWALTest {
         Assertions.assertTrue(true);
     }
     
-    
+    @Test
+    @Tag("wal-tests")
+    @DisplayName("Se prueba aumento de indice OFFSET en SCHEMAS , cuando se hace query")
+    void validateSQL006() throws Exception {
+    	this.executeStatement(new String[] {"CREATE TABLE admin.testtable(ID INTEGER,NAME VARCHAR(255),AGE INTEGER) PI=ID type='HASHMAP'"},"admin","admin");
+    	String sql = "SELECT * FROM base.schemas where TABLE_SCHEM = 'ADMIN'";
+        ResultSet result = this.executeStatement(new String[] {sql},"admin","admin");
+        Assertions.assertTrue(result.next());
+        Long value1 = Long.valueOf(result.getString("SCHEM_LAST_OFFSET").toString());
+        this.executeStatement(new String[] {"INSERT INTO admin.testtable(ID,NAME,AGE) values (1,'test1',30)"},"admin","admin");
+        
+        ResultSet result2 = this.executeStatement(new String[] {sql},"admin","admin");
+        Assertions.assertTrue(result2.next());
+        Long value2 = Long.valueOf(result2.getString("SCHEM_LAST_OFFSET").toString());
+        
+        Assertions.assertTrue(value2 > value1);
+        
+        String sql3 = "drop table admin.testtable";
+        this.executeStatement(new String[] {sql3},"admin","admin");
+        Assertions.assertTrue(true);
+    }
 }
