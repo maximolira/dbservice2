@@ -22,6 +22,7 @@ import cl.telemodem.jdbcservice2.domain.procedures.functions.ToTimestampFunction
 import cl.telemodem.jdbcservice2.domain.procedures.functions.XPathFunction;
 import cl.telemodem.jdbcservice2.domain.procedures.sp.CompactProcedure;
 import cl.telemodem.jdbcservice2.domain.procedures.sp.CreateApiKeyProcedure;
+import cl.telemodem.jdbcservice2.domain.procedures.sp.DagExecutorProcedure;
 import cl.telemodem.jdbcservice2.domain.procedures.sp.DeleteApiKeyProcedure;
 import cl.telemodem.jdbcservice2.domain.procedures.sp.DeleteProcedure;
 import cl.telemodem.jdbcservice2.domain.procedures.sp.DiskUsageProcedure;
@@ -64,6 +65,8 @@ public class BaseSchema extends JdbcSchema {
 		procedures.put("BASE.DELETE_API_KEY", new DeleteApiKeyProcedure());
 		procedures.put("BASE.SAVE_SNAPSHOT", new SaveSnapshotProcedure());
 		procedures.put("BASE.LOAD_SNAPSHOT", new LoadSnapshotProcedure());
+		procedures.put("BASE.LOAD_SNAPSHOT", new DagExecutorProcedure());
+		procedures.put("BASE.DAG_EXECUTE", new DagExecutorProcedure());
 		functionMap.put("JSONPATH", ScalarFunctionImpl.create(JSONPathFunction.class, "run"));
 		functionMap.put("XPATH", ScalarFunctionImpl.create(XPathFunction.class, "run"));
 		functionMap.put("TO_DATE", ScalarFunctionImpl.create(ToDateFunction.class, "run"));
