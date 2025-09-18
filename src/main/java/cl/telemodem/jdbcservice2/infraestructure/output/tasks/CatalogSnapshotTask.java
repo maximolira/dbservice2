@@ -1,4 +1,4 @@
-package cl.telemodem.jdbcservice2.infraestructure.output.consumers;
+package cl.telemodem.jdbcservice2.infraestructure.output.tasks;
 
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
@@ -20,7 +20,7 @@ import org.springframework.stereotype.Service;
 import cl.telemodem.jdbcservice2.application.input.EnginePort;
 import cl.telemodem.jdbcservice2.application.output.BackgroundOutputPort;
 import cl.telemodem.jdbcservice2.domain.schemas.JdbcSchema;
-import cl.telemodem.jdbcservice2.infraestructure.confs.KryoSerializer;
+import cl.telemodem.jdbcservice2.infraestructure.serializers.KryoSerializer;
 import lombok.extern.log4j.Log4j2;
 
 @Log4j2

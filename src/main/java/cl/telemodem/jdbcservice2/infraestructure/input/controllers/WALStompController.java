@@ -9,7 +9,7 @@ import org.springframework.stereotype.Controller;
 
 import cl.telemodem.jdbcservice2.application.input.EnginePort;
 import cl.telemodem.jdbcservice2.domain.model.QueryContextDTO;
-import cl.telemodem.jdbcservice2.infraestructure.confs.KryoSerializer;
+import cl.telemodem.jdbcservice2.infraestructure.serializers.KryoSerializer;
 import lombok.extern.log4j.Log4j2;
 
 @Log4j2

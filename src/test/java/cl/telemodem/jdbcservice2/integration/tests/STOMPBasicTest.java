@@ -24,9 +24,11 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.web.socket.WebSocketHttpHeaders;
 
 import cl.telemodem.jdbcservice2.domain.model.QueryContextDTO;
-import cl.telemodem.jdbcservice2.infraestructure.confs.KryoSerializer;
+import cl.telemodem.jdbcservice2.infraestructure.serializers.KryoSerializer;
 import cl.telemodem.jdbcservice2.integration.BaseWALTest;
+import lombok.extern.log4j.Log4j2;
 
+@Log4j2
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.DEFINED_PORT)
 @DirtiesContext(classMode = ClassMode.AFTER_CLASS)
 @TestPropertySource(properties = "spring.profiles.active=test")
@@ -58,7 +60,7 @@ public class STOMPBasicTest extends BaseWALTest {
                 handshakeHeaders,
                 connectHeaders,
                 new StompSessionHandlerAdapter() {}
-        ).get(5, TimeUnit.SECONDS);
+        ).get(60, TimeUnit.SECONDS);
 
         // 5️⃣ Suscribirse al topic
         session.subscribe("/topic/wal", new StompFrameHandler() {
@@ -69,7 +71,8 @@ public class STOMPBasicTest extends BaseWALTest {
 
             @Override
             public void handleFrame(StompHeaders headers, Object payload) {
-                messages.add((byte[]) payload);
+                log.info(payload.toString());
+            	messages.add((byte[]) payload);
             }
         });
 

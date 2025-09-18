@@ -12,7 +12,7 @@ import org.springframework.context.ApplicationContext;
 import cl.telemodem.jdbcservice2.application.output.DataProviderOutputPort;
 import cl.telemodem.jdbcservice2.domain.services.EngineService;
 import cl.telemodem.jdbcservice2.infraestructure.confs.ApplicationContextUtils;
-import cl.telemodem.jdbcservice2.infraestructure.confs.KryoSerializer;
+import cl.telemodem.jdbcservice2.infraestructure.serializers.KryoSerializer;
 
 public class BinDataProvider implements DataProviderOutputPort {
 

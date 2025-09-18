@@ -2,6 +2,10 @@ package cl.telemodem.jdbcservice2.infraestructure.input.websocket;
 
 import java.io.IOException;
 import java.util.Iterator;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.TimeUnit;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -11,10 +15,11 @@ import org.springframework.web.socket.TextMessage;
 import org.springframework.web.socket.WebSocketSession;
 import org.springframework.web.socket.handler.TextWebSocketHandler;
 
+import cl.telemodem.jdbcservice2.application.input.ClusterPort;
 import cl.telemodem.jdbcservice2.application.input.EnginePort;
 import cl.telemodem.jdbcservice2.application.input.SessionPort;
 import cl.telemodem.jdbcservice2.domain.model.QueryContextDTO;
-import cl.telemodem.jdbcservice2.infraestructure.confs.ResponseSerializer;
+import cl.telemodem.jdbcservice2.infraestructure.serializers.ResponseSerializer;
 import lombok.extern.log4j.Log4j2;
 
 @Log4j2
@@ -24,28 +29,61 @@ public class JdbcWebSocketHandler extends TextWebSocketHandler {
     private final SessionPort session;
     private final EnginePort engine;
     private final ResponseSerializer serializer;
+    private final ClusterPort cluster;
+    private final ConcurrentHashMap<String, WebSocketSession> sessions = new ConcurrentHashMap<>();
 
-    public JdbcWebSocketHandler(SessionPort session, EnginePort engine, ResponseSerializer serializer) {
+    public JdbcWebSocketHandler(SessionPort session, EnginePort engine, ResponseSerializer serializer, ClusterPort cluster) {
         this.session = session;
         this.engine = engine;
         this.serializer = serializer;
+        this.cluster = cluster;
     }
     @Override
     public void afterConnectionEstablished(WebSocketSession webSocketSession) {
         log.info("Nueva conexión establecida: {}", webSocketSession.getId());
         String query = webSocketSession.getUri().getQuery();
         if (query == null || !query.startsWith("token=")) {
-            log.warn("Conexión sin token, cerrando...");
+            log.info("Conexión sin token, cerrando...");
             closeConnectionError(webSocketSession);
+            return;
         }
+
         String authCode = query.substring("token=".length());
         JSONObject userSession = this.session.getSession(authCode);
         if (!this.session.validate(authCode, engine.getAllSchemas())) {
-        	log.warn("Token no autorizado, cerrando...");
-        	closeConnectionError(webSocketSession);
+            log.info("Token no autorizado, cerrando...");
+            closeConnectionError(webSocketSession);
+            return;
         }
-        webSocketSession.getAttributes().put("username",userSession.getString("username"));
+
+        webSocketSession.getAttributes().put("username", userSession.getString("username"));
+        sessions.put(userSession.getString("username"), webSocketSession);
+
+        sendInitialMessageWithRetry(webSocketSession, userSession.getString("username"), 0);
     }
+
+    /** Método helper para reintentar envío */
+    private void sendInitialMessageWithRetry(WebSocketSession session, String username, int attempt) {
+        try {
+            session.sendMessage(new TextMessage(cluster.getEntryEndpointUrl()));
+            log.info("entrypoint inicial enviado a {}", username);
+        } catch (Exception e) {
+            if (attempt < 3) { // máximo 3 intentos
+                int nextAttempt = attempt + 1;
+                int delaySeconds = 2; // espera 2 segundos
+                log.warn("Error enviando mensaje inicial a {}, reintentando en {}s (intento {}/{})", username, delaySeconds, nextAttempt, 3);
+                ScheduledExecutorService scheduler = Executors.newSingleThreadScheduledExecutor();
+                scheduler.schedule(() -> {
+                    sendInitialMessageWithRetry(session, username, nextAttempt);
+                    scheduler.shutdown();
+                }, delaySeconds, TimeUnit.SECONDS);
+            } else {
+                log.error("Error enviando mensaje inicial a {} después de 3 intentos", username, e);
+                closeConnectionError(session);
+            }
+        }
+    }
+    
 	private void closeConnectionError(WebSocketSession webSocketSession) {
 		try {
 			webSocketSession.close(CloseStatus.NOT_ACCEPTABLE.withReason("Missing token"));
@@ -57,37 +95,63 @@ public class JdbcWebSocketHandler extends TextWebSocketHandler {
     @Override
     public void afterConnectionClosed(WebSocketSession webSocketSession, CloseStatus status) {
         log.info("Conexión cerrada: {}, razón: {}", webSocketSession.getId(), status);
+        sessions.values().remove(webSocketSession);
     }
 
+    public void sendMessageToUser(String username, String message) {
+        WebSocketSession session = sessions.get(username);
+        if (session != null && session.isOpen()) {
+            try {
+                session.sendMessage(new TextMessage(message));
+            } catch (Exception e) {
+                log.error("Error sending message to {}: {}", username, e.getMessage(), e);
+            }
+        }
+    }
     
     @Override
     public void handleTextMessage(WebSocketSession webSocketSession, TextMessage message) {
-    	String username = (String) webSocketSession.getAttributes().get("username");
-    	try {
+        String username = (String) webSocketSession.getAttributes().get("username");
+        try {
+            // ⚡ 1. Verificar si este nodo es líder
+            if (!cluster.isLeader()) {
+                String leaderUrl = cluster.getEntryEndpointUrl();
+                log.warn("Nodo no es líder. Redirigiendo a {}", leaderUrl);
+                
+                // Enviar directamente la URL del líder como mensaje de texto plano
+                webSocketSession.sendMessage(new TextMessage(leaderUrl));
+                webSocketSession.sendMessage(new TextMessage("END_OF_RESPONSE"));
+                return; // no seguimos con la ejecución
+            }
+
+            // ⚡ 2. Si somos líder, procesamos normalmente
             String payload = sanitizeBody(message.getPayload());
             JSONObject request = new JSONObject(payload);
             JSONArray result = new JSONArray();
             String queryStatement = request.getString("sql");
             log.info("WebSocket consulta recibida. sql={}", queryStatement);
+
             var list = this.engine.executeStatements(queryStatement, username);
             for (Iterator<QueryContextDTO> iterator = list.iterator(); iterator.hasNext();) {
-                    QueryContextDTO queryContextDTO = iterator.next();
-                    if(queryContextDTO.getHasError()) {
-    					throw queryContextDTO.getException();
-    				} else {
-    					result.put(serializer.build(queryContextDTO));	
-    				}
+                QueryContextDTO queryContextDTO = iterator.next();
+                if (queryContextDTO.getHasError()) {
+                    throw queryContextDTO.getException();
+                } else {
+                    result.put(serializer.build(queryContextDTO));
+                }
             }
             sendSafe(webSocketSession, result.toString());
+
         } catch (Exception | IllegalAccessError e) {
-        	log.error("Error ejecutando consulta para usuario {}: {}", username, e.getMessage(), e);
-        	JSONArray arr = new JSONArray();
-        	JSONObject errorMsg = new JSONObject();
+            log.error("Error ejecutando consulta para usuario {}: {}", username, e.getMessage(), e);
+            JSONArray arr = new JSONArray();
+            JSONObject errorMsg = new JSONObject();
             errorMsg.put("error", e.getMessage());
             arr.put(errorMsg);
             sendSafe(webSocketSession, arr.toString());
         }
     }
+
     
 
     private String sanitizeBody(String bodyStr) {

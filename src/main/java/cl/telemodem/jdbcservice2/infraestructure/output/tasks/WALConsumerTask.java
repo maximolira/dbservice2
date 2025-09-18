@@ -1,4 +1,4 @@
-package cl.telemodem.jdbcservice2.infraestructure.output.consumers;
+package cl.telemodem.jdbcservice2.infraestructure.output.tasks;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
@@ -15,7 +15,7 @@ import java.util.concurrent.TimeUnit;
 
 @Log4j2
 @Service("walConsumer")
-public class WALConsumer implements BackgroundOutputPort{
+public class WALConsumerTask implements BackgroundOutputPort{
 	
 	@Autowired
     private EnginePort engine;

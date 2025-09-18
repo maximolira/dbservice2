@@ -1,4 +1,4 @@
-package cl.telemodem.jdbcservice2.domain.core;
+package cl.telemodem.jdbcservice2.infraestructure.confs;
 
 
 import com.hazelcast.config.Config;

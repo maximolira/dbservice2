@@ -17,7 +17,7 @@ import cl.telemodem.jdbcservice2.domain.procedures.VolatileProcedure;
 import cl.telemodem.jdbcservice2.domain.schemas.JdbcSchema;
 import cl.telemodem.jdbcservice2.domain.types.ProcedureExecutor;
 import cl.telemodem.jdbcservice2.infraestructure.confs.ApplicationContextUtils;
-import cl.telemodem.jdbcservice2.infraestructure.confs.KryoSerializer;
+import cl.telemodem.jdbcservice2.infraestructure.serializers.KryoSerializer;
 
 public class SaveSnapshotProcedure extends ProcedureExecutor implements VolatileProcedure {
 

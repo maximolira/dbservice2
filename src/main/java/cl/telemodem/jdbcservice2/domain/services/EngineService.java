@@ -125,6 +125,9 @@ public class EngineService implements EnginePort {
 	@Autowired
 	private BackgroundOutputPort catalogSnapshotTask;
 	
+	@Autowired
+	private BackgroundOutputPort leaderElectionTask;
+	
 	@Getter
 	private CalciteConnection calciteConnection;
 	private SchemaPlus rootSchema;
@@ -137,12 +140,14 @@ public class EngineService implements EnginePort {
         defaultStart();
         this.connect(schemas);
         this.walConsumer.start();
-        this.catalogSnapshotTask.start();
         this.stompPublisher.start();
+        this.catalogSnapshotTask.start();
+        this.leaderElectionTask.start();
     }
 
 	@PreDestroy
 	public void stop() {
+		this.leaderElectionTask.stop();
 		this.stompPublisher.stop();
 		this.walConsumer.stop();
 		this.catalogSnapshotTask.stop();

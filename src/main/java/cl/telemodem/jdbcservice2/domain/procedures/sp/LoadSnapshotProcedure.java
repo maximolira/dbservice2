@@ -20,11 +20,11 @@ import cl.telemodem.jdbcservice2.domain.schemas.JdbcSchema;
 import cl.telemodem.jdbcservice2.domain.types.ProcedureExecutor;
 import cl.telemodem.jdbcservice2.domain.types.SaveableMutableTable;
 import cl.telemodem.jdbcservice2.infraestructure.confs.ApplicationContextUtils;
-import cl.telemodem.jdbcservice2.infraestructure.confs.KryoSerializer;
 import cl.telemodem.jdbcservice2.infraestructure.output.providers.BinDataProvider;
 import cl.telemodem.jdbcservice2.infraestructure.output.providers.ColumnarDataProvider;
 import cl.telemodem.jdbcservice2.infraestructure.output.providers.HashMapDataProvider;
 import cl.telemodem.jdbcservice2.infraestructure.output.wal.WALBinOutputAdapter;
+import cl.telemodem.jdbcservice2.infraestructure.serializers.KryoSerializer;
 
 public class LoadSnapshotProcedure extends ProcedureExecutor implements VolatileProcedure {
 

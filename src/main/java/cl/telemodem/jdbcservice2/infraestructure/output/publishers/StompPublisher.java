@@ -4,11 +4,13 @@ import lombok.extern.log4j.Log4j2;
 import org.springframework.messaging.simp.stomp.*;
 import org.springframework.stereotype.Service;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.web.socket.client.standard.StandardWebSocketClient;
 import org.springframework.web.socket.messaging.WebSocketStompClient;
+
+import cl.telemodem.jdbcservice2.application.input.EnginePort;
 import cl.telemodem.jdbcservice2.application.output.BackgroundOutputPort;
 import cl.telemodem.jdbcservice2.application.output.PublisherOutputPort;
-import cl.telemodem.jdbcservice2.domain.services.EngineService;
 import java.lang.reflect.Type;
 import java.util.concurrent.TimeUnit;
 import org.springframework.http.HttpHeaders;
@@ -18,8 +20,11 @@ import org.springframework.web.socket.WebSocketHttpHeaders;
 @Service
 public class StompPublisher implements BackgroundOutputPort, PublisherOutputPort {
 
+	@Value("${cluster.stomp.endpoint}")
+	private String stompEndpoint;
+	
     @Autowired
-    private EngineService engine;
+    private EnginePort engine;
 
     private StompSession stompSession;
     private WebSocketStompClient stompClient;
@@ -39,7 +44,7 @@ public class StompPublisher implements BackgroundOutputPort, PublisherOutputPort
             connectHeaders.add("clusterID", engine.getClusterID());
 
             this.stompSession = stompClient.connectAsync(
-                    "ws://localhost:8080/ws/wal",
+            		stompEndpoint,
                     handshakeHeaders,
                     connectHeaders,
                     new StompSessionHandlerAdapter() {

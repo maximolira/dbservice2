@@ -1,5 +1,6 @@
 package cl.telemodem.jdbcservice2.infraestructure.jdbc;
 
+import java.io.UnsupportedEncodingException;
 import java.net.URLEncoder;
 import java.sql.Array;
 import java.sql.Blob;
@@ -16,23 +17,56 @@ import java.sql.Struct;
 import java.util.Map;
 import java.util.Properties;
 import java.util.concurrent.Executor;
+import java.util.concurrent.TimeUnit;
 
 public class JDBCConnection implements Connection {
 
 	private Boolean active;
 	private JDBCAuth handler;
 	
+	
 	private JDBCSocketClient socketClient;
 	
 	public JDBCConnection(JDBCAuth handler) throws SQLException {
 	    this.handler = handler;
 	    this.active = true;
+
+	    String initialUrl;
 	    try {
-	        String url = handler.getNurl() + "?token=" + URLEncoder.encode(handler.getToken(), "UTF-8");
-	        this.socketClient = new JDBCSocketClient(url);
-	        this.socketClient.connect();
+	        initialUrl = handler.getNurl() + "?token=" + URLEncoder.encode(handler.getToken(), "UTF-8");
 	    } catch (Exception e) {
-	        throw new SQLException("Failed to open WebSocket connection: " + e.getMessage(), e);
+	        throw new SQLException("Error building websocket URL", e);
+	    }
+
+	    int maxRedirects = 3;
+	    int redirects = 0;
+	    String connectUrl = initialUrl;
+
+	    while (true) {
+	        this.socketClient = new JDBCSocketClient(connectUrl);
+	        try {
+	            this.socketClient.connect();
+	            this.socketClient.awaitConnection(60, TimeUnit.SECONDS);
+	            break;
+	        } catch (JDBCRedirectException lre) {
+	            String newUrl = lre.getLeaderUrl();
+	            try { this.socketClient.close(); } catch (Exception ignore) {}
+	            redirects++;
+	            if (redirects > maxRedirects) {
+	                throw new SQLException("Too many leader redirects (> " + maxRedirects + ")");
+	            }
+	            try {
+					connectUrl = newUrl + "?token=" + URLEncoder.encode(handler.getToken(), "UTF-8");
+				} catch (UnsupportedEncodingException e) {
+					throw new SQLException(e);
+				}
+	        } catch (java.util.concurrent.TimeoutException te) {
+	            try { this.socketClient.close(); } catch (Exception ignore) {}
+	            throw new SQLException("Timeout waiting for handshake from server", te);
+	        } catch (Exception e) {
+	            try { this.socketClient.close(); } catch (Exception ignore) {}
+	            throw new SQLException("Error al conectar: " + e.getMessage(), e);
+	        }
 	    }
 	}
 	public JDBCConnection(JDBCAuth handler, JDBCSocketClient clientMock) throws SQLException {

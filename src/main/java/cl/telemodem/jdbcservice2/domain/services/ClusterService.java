@@ -1,0 +1,75 @@
+package cl.telemodem.jdbcservice2.domain.services;
+
+import java.time.Instant;
+import java.util.Date;
+import java.util.concurrent.atomic.AtomicReference;
+
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Service;
+
+import com.hazelcast.map.IMap;
+
+import cl.telemodem.jdbcservice2.application.input.ClusterPort;
+import lombok.Getter;
+import lombok.extern.log4j.Log4j2;
+
+@Log4j2
+@Service
+public class ClusterService implements ClusterPort {
+
+	@Value("${cluster.stomp.endpoint}")
+	private String stompEndpointLocal;
+	
+	@Value("${cluster.entry.endpoint}")
+	private String entryEndpointLocal;
+	
+	@Value("${cluster.clusterID}")
+	private String clusterID;
+	
+	@Getter
+	private final AtomicReference<String> leaderClusterID = new AtomicReference<String>();
+	@Getter
+	private final AtomicReference<String> entryEndpoint = new AtomicReference<String>();
+	@Getter
+	private final AtomicReference<String> stompEndpoint = new AtomicReference<String>();
+	
+
+	@Override
+	public void becameLeader(String clusterID,IMap<String, String> map) {
+		this.leaderClusterID.set(clusterID);
+		log.info("Node " + clusterID + " became leader at " + Instant.now());	
+		map.put("stompEndpoint", stompEndpointLocal);
+		map.put("entryEndpoint",entryEndpointLocal);
+		map.put("updatedAt", Long.valueOf(new Date().getTime()).toString());
+		entryEndpoint.set(entryEndpointLocal);
+		stompEndpoint.set(stompEndpointLocal);
+	}
+	public void continueLeader(String clusterID,IMap<String, String> map) {
+		this.leaderClusterID.set(clusterID);
+		map.put("stompEndpoint", stompEndpointLocal);
+		map.put("entryEndpoint",entryEndpointLocal);
+		map.put("updatedAt", Long.valueOf(new Date().getTime()).toString());
+		log.info("Node " + clusterID + " is leader at " + Instant.now());
+		entryEndpoint.set(entryEndpointLocal);
+		stompEndpoint.set(stompEndpointLocal);
+	}
+	public void notLeader(String ownClusterID, String leaderClusterID,IMap<String, String> map) {
+		this.leaderClusterID.set(leaderClusterID);
+		entryEndpoint.set(map.get("entryEndpoint"));
+		stompEndpoint.set(map.get("stompEndpoint"));
+		log.info("Node " + ownClusterID + " sees leader: " + leaderClusterID + " at "+Instant.now());
+	}
+	@Override
+	public String getEntryEndpointUrl() {
+		return entryEndpoint.get();
+	}
+	@Override
+	public String getStompEndpointUrl() {
+		return stompEndpoint.get();
+	}
+	@Override
+	public Boolean isLeader() {
+		// TODO Auto-generated method stub
+		return leaderClusterID.get().equals(clusterID);
+	}
+}

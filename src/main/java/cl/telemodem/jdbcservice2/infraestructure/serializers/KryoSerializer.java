@@ -1,4 +1,4 @@
-package cl.telemodem.jdbcservice2.infraestructure.confs;
+package cl.telemodem.jdbcservice2.infraestructure.serializers;
 
 import com.esotericsoftware.kryo.kryo5.Kryo;
 import com.esotericsoftware.kryo.kryo5.io.Input;

@@ -18,7 +18,7 @@ import cl.telemodem.jdbcservice2.domain.procedures.LogeableProcedure;
 import cl.telemodem.jdbcservice2.domain.services.EngineService;
 import cl.telemodem.jdbcservice2.domain.types.ProcedureExecutor;
 import cl.telemodem.jdbcservice2.infraestructure.confs.ApplicationContextUtils;
-import cl.telemodem.jdbcservice2.infraestructure.output.consumers.WALConsumer;
+import cl.telemodem.jdbcservice2.infraestructure.output.tasks.WALConsumerTask;
 import lombok.Getter;
 import lombok.Setter;
 import lombok.extern.log4j.Log4j2;
@@ -41,14 +41,14 @@ public class CustomProcedure extends ProcedureExecutor implements LogeableProced
 	
 	private String comment;
 	
-	private transient WALConsumer consumer;
+	private transient WALConsumerTask consumer;
 
 	@Override
 	public QueryResultIterator run(QueryContextDTO contextq, Map<String,Object> params,Long snapshot) {
 	    log.info("Executing stored procedure {}.{}", owner, name);
 	    ApplicationContext appCtx = ApplicationContextUtils.getApplicationContext();
 	    var service = appCtx.getBean("engineService", EngineService.class);
-	    consumer = appCtx.getBean("walConsumer",WALConsumer.class);
+	    consumer = appCtx.getBean("walConsumer",WALConsumerTask.class);
 	    if (!this.hasPrivileges("EXECUTE", this.owner.trim().toUpperCase())) {
 	        throw new IllegalArgumentException("Not authorized");
 	    }
