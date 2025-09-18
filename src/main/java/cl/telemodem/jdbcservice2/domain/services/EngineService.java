@@ -29,6 +29,8 @@ import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.ApplicationContext;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
+
+import cl.telemodem.jdbcservice2.application.input.ClusterPort;
 import cl.telemodem.jdbcservice2.application.input.EnginePort;
 import cl.telemodem.jdbcservice2.application.output.BackgroundOutputPort;
 import cl.telemodem.jdbcservice2.application.output.PublisherOutputPort;
@@ -84,6 +86,9 @@ public class EngineService implements EnginePort {
 	
 	@Autowired
 	private ProfileService profileService;
+	
+	@Autowired
+	private ClusterPort cluster;
 	
 	@Autowired
 	private WALOutputPort WAL;
@@ -495,8 +500,10 @@ public class EngineService implements EnginePort {
 
 	@Override
 	public void handleWalCommit(QueryContextDTO dto) {
-		//hay que esperar a la implementacion con atomix aqui para ver bien
-		//WAL.save(dto);
+		if(!cluster.isLeader()) {
+			log.info("handle remote wal commit {}",dto);
+			WAL.save(dto);
+		}
 	}
 	
 }

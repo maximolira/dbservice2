@@ -58,6 +58,7 @@ public class ClusterService implements ClusterPort {
 		entryEndpoint.set(map.get("entryEndpoint"));
 		stompEndpoint.set(map.get("stompEndpoint"));
 		log.info("Node " + ownClusterID + " sees leader: " + leaderClusterID + " at "+Instant.now());
+		
 	}
 	@Override
 	public String getEntryEndpointUrl() {

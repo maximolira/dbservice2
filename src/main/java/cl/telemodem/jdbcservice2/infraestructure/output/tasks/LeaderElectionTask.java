@@ -5,12 +5,28 @@ import com.hazelcast.map.IMap;
 
 import cl.telemodem.jdbcservice2.application.input.ClusterPort;
 import cl.telemodem.jdbcservice2.application.output.BackgroundOutputPort;
+import cl.telemodem.jdbcservice2.domain.model.QueryContextDTO;
+import cl.telemodem.jdbcservice2.domain.services.EngineService;
+import cl.telemodem.jdbcservice2.infraestructure.serializers.KryoSerializer;
 import lombok.extern.log4j.Log4j2;
+
+import java.lang.reflect.Type;
+import java.util.concurrent.ExecutionException;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpHeaders;
+import org.springframework.messaging.converter.ByteArrayMessageConverter;
+import org.springframework.messaging.simp.stomp.StompFrameHandler;
+import org.springframework.messaging.simp.stomp.StompHeaders;
+import org.springframework.messaging.simp.stomp.StompSession;
+import org.springframework.messaging.simp.stomp.StompSessionHandlerAdapter;
 import org.springframework.stereotype.Service;
+import org.springframework.web.socket.WebSocketHttpHeaders;
+import org.springframework.web.socket.client.standard.StandardWebSocketClient;
+import org.springframework.web.socket.messaging.WebSocketStompClient;
 
 @Service("leaderElectionTask")
 @Log4j2
@@ -21,6 +37,9 @@ public class LeaderElectionTask implements BackgroundOutputPort {
 
     @Autowired 
     private ClusterPort clusterService;
+    
+    @Autowired
+    private EngineService engine;
     
     @Value("${cluster.clusterID}")
     private String clusterID;
@@ -71,8 +90,43 @@ public class LeaderElectionTask implements BackgroundOutputPort {
             } else {
             	clusterService.notLeader(clusterID, currentLeader,map);
             }
-        } finally {
+            offer();
+        } catch (InterruptedException e) {
+			// TODO Auto-generated catch block
+			e.printStackTrace();
+		} catch (ExecutionException e) {
+			// TODO Auto-generated catch block
+			e.printStackTrace();
+		} catch (TimeoutException e) {
+			// TODO Auto-generated catch block
+			e.printStackTrace();
+		} finally {
             map.unlock(LEADER_KEY);
         }
+    }
+    public void offer() throws InterruptedException, ExecutionException, TimeoutException {
+        WebSocketStompClient stompClient = new WebSocketStompClient(new StandardWebSocketClient());
+        stompClient.setMessageConverter(new ByteArrayMessageConverter());
+        WebSocketHttpHeaders handshakeHeaders = new WebSocketHttpHeaders(new HttpHeaders());
+        StompHeaders connectHeaders = new StompHeaders();
+        StompSession session = stompClient.connectAsync(
+                clusterService.getStompEndpointUrl(),
+                handshakeHeaders,
+                connectHeaders,
+                new StompSessionHandlerAdapter() {}
+        ).get(60, TimeUnit.SECONDS);
+        session.subscribe("/topic/wal", new StompFrameHandler() {
+            @Override
+            public Type getPayloadType(StompHeaders headers) {
+                return byte[].class;
+            }
+
+            @Override
+            public void handleFrame(StompHeaders headers, Object payload) {
+            	QueryContextDTO dto = new KryoSerializer().deserialize((byte[]) payload, QueryContextDTO.class);
+            	log.info("evento dentro del cluster:: {}",dto);
+            	engine.handleWalCommit(dto);
+            }
+        });
     }
 }
