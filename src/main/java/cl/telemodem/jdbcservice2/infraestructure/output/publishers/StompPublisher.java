@@ -1,26 +1,22 @@
 package cl.telemodem.jdbcservice2.infraestructure.output.publishers;
 
-import jakarta.annotation.PreDestroy;
 import lombok.extern.log4j.Log4j2;
-import org.springframework.context.event.EventListener;
 import org.springframework.messaging.simp.stomp.*;
 import org.springframework.stereotype.Service;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.web.socket.client.standard.StandardWebSocketClient;
 import org.springframework.web.socket.messaging.WebSocketStompClient;
-
+import cl.telemodem.jdbcservice2.application.output.BackgroundOutputPort;
+import cl.telemodem.jdbcservice2.application.output.PublisherOutputPort;
 import cl.telemodem.jdbcservice2.domain.services.EngineService;
-
 import java.lang.reflect.Type;
 import java.util.concurrent.TimeUnit;
-
 import org.springframework.http.HttpHeaders;
 import org.springframework.web.socket.WebSocketHttpHeaders;
 
 @Log4j2
 @Service
-public class StompPublisher {
+public class StompPublisher implements BackgroundOutputPort, PublisherOutputPort {
 
     @Autowired
     private EngineService engine;
@@ -28,9 +24,10 @@ public class StompPublisher {
     private StompSession stompSession;
     private WebSocketStompClient stompClient;
 
-    @EventListener(ApplicationReadyEvent.class)
-    public void connect() {
+    @Override
+    public void start() {
         try {
+        	
             stompClient = new WebSocketStompClient(new StandardWebSocketClient());
             stompClient.setMessageConverter(new org.springframework.messaging.converter.ByteArrayMessageConverter());
 
@@ -61,13 +58,14 @@ public class StompPublisher {
                             return byte[].class;
                         }
                     }
-            ).get(5, TimeUnit.SECONDS);
+            ).get(30, TimeUnit.SECONDS);
 
         } catch (Exception e) {
             log.error("❌ No se pudo conectar al WebSocket STOMP", e);
         }
     }
 
+    @Override
     public void sendMessage(String destination, byte[] msg) {
         if (stompSession != null && stompSession.isConnected()) {
             StompHeaders headers = new StompHeaders();
@@ -82,8 +80,8 @@ public class StompPublisher {
         }
     }
 
-    @PreDestroy
-    public void shutdown() {
+    @Override
+    public void stop() {
         if (stompClient != null) {
             stompClient.stop();
         }

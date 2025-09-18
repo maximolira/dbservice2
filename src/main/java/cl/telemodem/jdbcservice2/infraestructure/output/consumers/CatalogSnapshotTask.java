@@ -1,4 +1,4 @@
-package cl.telemodem.jdbcservice2.infraestructure.input.consumers;
+package cl.telemodem.jdbcservice2.infraestructure.output.consumers;
 
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
@@ -16,16 +16,16 @@ import java.util.zip.ZipOutputStream;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.scheduling.annotation.Scheduled;
-import org.springframework.stereotype.Component;
+import org.springframework.stereotype.Service;
 import cl.telemodem.jdbcservice2.application.input.EnginePort;
+import cl.telemodem.jdbcservice2.application.output.BackgroundOutputPort;
 import cl.telemodem.jdbcservice2.domain.schemas.JdbcSchema;
 import cl.telemodem.jdbcservice2.infraestructure.confs.KryoSerializer;
-import jakarta.annotation.PostConstruct;
 import lombok.extern.log4j.Log4j2;
 
 @Log4j2
-@Component
-public class CatalogSnapshotTask {
+@Service("catalogSnapshotTask")
+public class CatalogSnapshotTask implements BackgroundOutputPort {
 
     private final KryoSerializer kryoSerializer = new KryoSerializer();
 
@@ -38,9 +38,14 @@ public class CatalogSnapshotTask {
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
     private final AtomicBoolean running = new AtomicBoolean(false);
 
-    @PostConstruct
+    @Override
     public void start() {
         executor.submit(this::execute);
+    }
+    
+    @Override
+    public void stop() {
+    	executor.shutdown();
     }
 
     @Scheduled(fixedRateString = "${catalog.snapshot.fixedRate}")

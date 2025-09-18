@@ -1,12 +1,11 @@
-package cl.telemodem.jdbcservice2.infraestructure.input.consumers;
+package cl.telemodem.jdbcservice2.infraestructure.output.consumers;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import cl.telemodem.jdbcservice2.application.input.EnginePort;
+import cl.telemodem.jdbcservice2.application.output.BackgroundOutputPort;
 import cl.telemodem.jdbcservice2.domain.model.QueryContextDTO;
-import jakarta.annotation.PostConstruct;
-import jakarta.annotation.PreDestroy;
 import lombok.extern.log4j.Log4j2;
 import java.util.Iterator;
 import java.util.concurrent.CompletableFuture;
@@ -16,7 +15,7 @@ import java.util.concurrent.TimeUnit;
 
 @Log4j2
 @Service("walConsumer")
-public class WALConsumer {
+public class WALConsumer implements BackgroundOutputPort{
 	
 	@Autowired
     private EnginePort engine;
@@ -27,7 +26,7 @@ public class WALConsumer {
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
     
 
-    @PostConstruct
+    @Override
     public void start() {
     	if(walFlag.equals(1))
     		executor.submit(this::run);
@@ -75,7 +74,7 @@ public class WALConsumer {
     }
     
         
-    @PreDestroy
+    @Override
     public void stop() {
         running = false;  
         executor.shutdown();

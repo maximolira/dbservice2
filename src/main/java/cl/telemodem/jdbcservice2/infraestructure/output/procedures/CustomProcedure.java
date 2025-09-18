@@ -18,7 +18,7 @@ import cl.telemodem.jdbcservice2.domain.procedures.LogeableProcedure;
 import cl.telemodem.jdbcservice2.domain.services.EngineService;
 import cl.telemodem.jdbcservice2.domain.types.ProcedureExecutor;
 import cl.telemodem.jdbcservice2.infraestructure.confs.ApplicationContextUtils;
-import cl.telemodem.jdbcservice2.infraestructure.input.consumers.WALConsumer;
+import cl.telemodem.jdbcservice2.infraestructure.output.consumers.WALConsumer;
 import lombok.Getter;
 import lombok.Setter;
 import lombok.extern.log4j.Log4j2;

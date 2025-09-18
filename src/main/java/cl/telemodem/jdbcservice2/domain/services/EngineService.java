@@ -1,5 +1,6 @@
 package cl.telemodem.jdbcservice2.domain.services;
 
+import org.springframework.context.event.EventListener;
 import java.io.File;
 import java.security.SecureRandom;
 import java.sql.Connection;
@@ -24,10 +25,13 @@ import org.kie.api.runtime.KieContainer;
 import org.kie.api.runtime.KieSession;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.ApplicationContext;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import cl.telemodem.jdbcservice2.application.input.EnginePort;
+import cl.telemodem.jdbcservice2.application.output.BackgroundOutputPort;
+import cl.telemodem.jdbcservice2.application.output.PublisherOutputPort;
 import cl.telemodem.jdbcservice2.application.output.WALOutputPort;
 import cl.telemodem.jdbcservice2.domain.core.DroolsGlobal;
 import cl.telemodem.jdbcservice2.domain.core.GenericConverter;
@@ -37,8 +41,7 @@ import cl.telemodem.jdbcservice2.domain.model.QueryContextDTO;
 import cl.telemodem.jdbcservice2.domain.schemas.BaseSchema;
 import cl.telemodem.jdbcservice2.domain.schemas.JdbcSchema;
 import cl.telemodem.jdbcservice2.domain.types.SaveableMutableTable;
-import cl.telemodem.jdbcservice2.infraestructure.output.publishers.StompPublisher;
-import jakarta.annotation.PostConstruct;
+import jakarta.annotation.PreDestroy;
 import lombok.Getter;
 import lombok.extern.log4j.Log4j2;
 
@@ -114,7 +117,13 @@ public class EngineService implements EnginePort {
 	private ApplicationContext context;
 	
 	@Autowired
-	private StompPublisher stompPublisher;
+	private PublisherOutputPort stompPublisher;
+	
+	@Autowired
+	private BackgroundOutputPort walConsumer;
+	
+	@Autowired
+	private BackgroundOutputPort catalogSnapshotTask;
 	
 	@Getter
 	private CalciteConnection calciteConnection;
@@ -122,13 +131,27 @@ public class EngineService implements EnginePort {
 	
 	private Integer offsetForTest = 1;
 	
-	@PostConstruct
+	@EventListener(ApplicationReadyEvent.class)
     public void init() {
         schemas = new HashMap<>();
         defaultStart();
         this.connect(schemas);
+        this.walConsumer.start();
+        this.catalogSnapshotTask.start();
+        this.stompPublisher.start();
     }
 
+	@PreDestroy
+	public void stop() {
+		this.stompPublisher.stop();
+		this.walConsumer.stop();
+		this.catalogSnapshotTask.stop();
+		
+	}
+	
+	
+	
+	
 	private void defaultStart() {
 		JdbcSchema defaultSchema = new JdbcSchema();
         defaultSchema.setName(defaultUsername.toUpperCase());
