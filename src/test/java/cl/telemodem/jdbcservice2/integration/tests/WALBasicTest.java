@@ -147,4 +147,44 @@ public class WALBasicTest extends BaseWALTest {
         this.executeStatement(new String[] {sql3},"admin","admin");
         Assertions.assertTrue(true);
     }
+    
+    @Test
+    @Tag("wal-tests")
+    @DisplayName("Se executa CRUD sobre tabla BIN y luego BASE.COMPACT. Se verificca que los registros permanezcan, tanto con MVCC como sin MVCC")
+    void validateSQL007() throws Exception {
+    	
+    	String sql3 = "drop table admin.testtable3";
+        this.executeStatement(new String[] {sql3},"admin","admin");
+        Assertions.assertTrue(true);
+    	
+    	this.executeStatement(new String[] {"CREATE TABLE admin.testtable3(ID INTEGER,NAME VARCHAR(255),AGE INTEGER) PI=ID type='BIN'"},"admin","admin");
+    	
+    	this.executeStatement(new String[] {"INSERT INTO admin.testtable3(ID,NAME,AGE) VALUES (1,'names',31)"},"admin","admin");
+    	this.executeStatement(new String[] {"INSERT INTO admin.testtable3(ID,NAME,AGE) VALUES (2,'names',32)"},"admin","admin");
+    	this.executeStatement(new String[] {"INSERT INTO admin.testtable3(ID,NAME,AGE) values (3,'names',33)"},"admin","admin");
+    	this.executeStatement(new String[] {"UPDATE admin.testtable3 set NAME = 'testing' where ID = 1"},"admin","admin");
+    	this.executeStatement(new String[] {"delete FROM  admin.testtable3 where ID = 2"},"admin","admin");
+    	
+    	
+    	this.executeStatement(new String[] {"EXECUTE BASE.COMPACT('ADMIN','testtable3')"},"admin","admin");
+    	
+        ResultSet result = this.executeStatement(new String[] {"select * from admin.testtable3 where id = 1"},"admin","admin");
+        Assertions.assertTrue(result.next());
+        String name = result.getString("NAME");
+        Assertions.assertEquals("testing",name);
+        
+        ResultSet result1 = this.executeStatement(new String[] {"select * from admin.testtable3 where id = 2"},"admin","admin");
+        Assertions.assertFalse(result1.next());
+        
+        ResultSet result2 = this.executeStatement(new String[] {"select * from admin.testtable3 where id = 3"},"admin","admin");
+        Assertions.assertTrue(result2.next());
+        String name1 = result2.getString("NAME");
+        Assertions.assertEquals("names",name1);
+        
+        
+        ResultSet result3 = this.executeStatement(new String[] {"select count(*) as cantidad from admin.testtable3 with(NO_MVCC)"},"admin","admin");
+        Assertions.assertTrue(result3.next());
+        Integer count = result3.getInt("CANTIDAD");
+        Assertions.assertEquals(4,count);
+    }
 }

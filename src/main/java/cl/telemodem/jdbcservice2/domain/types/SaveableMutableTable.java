@@ -53,32 +53,20 @@ public class SaveableMutableTable extends MutableTable {
 		this.provider = provider;
 	}
 	
-	@SuppressWarnings({ "rawtypes", "unchecked" })
+	@SuppressWarnings({ "rawtypes" })
 	public void reconstructIndexes() {
 		for (Iterator<IndexDTO> iterator = indexesList.iterator(); iterator.hasNext();) {
-			IndexDTO entry = iterator.next();
+			IndexDTO indexdto = iterator.next();
+			log.info("reconstruyendo indice {} de la columna {} en tabla {}",indexdto.getKey(),indexdto.getValue(),getTablename());
 			Index indexAlgo = null;
 			if(( this.provider instanceof BinDataProvider ) || (this.provider instanceof HashMapDataProvider)) {
 				indexAlgo = new BPlusTree<>();
 			} else {
 				indexAlgo = new ClusteredColumnIndexLazy();
 			}
-			indexAlgo.setName(entry.getKey());
-			Long snapshotId = new Date().getTime();
-			var keys = new ArrayList<>(columnSchema.keySet());
-			
-			List<ProviderInfoDTO> chunk = provider.getData(0, Integer.MAX_VALUE);
-		    int offset = 0;
-			for (ProviderInfoDTO info : chunk) {
-				Map<String, Object> row = info.getValue();
-		    	List<Map<String, Object>> visibleRows = new ArrayList<>();
-		    	validateMVCCRow(keys, snapshotId, visibleRows, row);
-		    	if(!visibleRows.isEmpty()) {
-		    		indexAlgo.insert(row.get(entry.getValue()),offset );	
-		    	}
-		    	offset =+1;
-		    }
-			this.box.put(entry.getValue(), indexAlgo);
+			var dtype = getColumnSchema().get(indexdto.getValue().trim().toUpperCase());
+			indexAlgo.setDatatype(dtype);
+			addIndex(indexdto,indexAlgo);
 		}
 	}
 	

@@ -33,8 +33,8 @@ public class CompactProcedure extends ProcedureExecutor implements VolatileProce
 
 	@Override
 	public QueryResultIterator run(QueryContextDTO contextq, Map<String, Object> params,Long snapshot) {
-		String schema = params.get("SCHEMA").toString();
-		String tablename = params.get("TABLENAME").toString();
+		String schema = params.get("SCHEMA").toString().toUpperCase().trim();
+		String tablename = params.get("TABLENAME").toString().toUpperCase().trim();
 		if(this.hasPrivileges("COMPACT", "BASE")) {
 			ApplicationContext appCtx = ApplicationContextUtils.getApplicationContext();
 			var engine =  appCtx.getBean("engineService", EngineService.class);
