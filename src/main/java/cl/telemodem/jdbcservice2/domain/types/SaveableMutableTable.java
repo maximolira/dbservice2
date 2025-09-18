@@ -31,6 +31,7 @@ import cl.telemodem.jdbcservice2.domain.index.bplustree.BPlusTree;
 import cl.telemodem.jdbcservice2.domain.index.clustered.ClusteredColumnIndexLazy;
 import cl.telemodem.jdbcservice2.domain.model.IndexDTO;
 import cl.telemodem.jdbcservice2.domain.model.ProviderInfoDTO;
+import cl.telemodem.jdbcservice2.domain.mpp.ClusterRouter;
 import cl.telemodem.jdbcservice2.domain.services.EngineService;
 import cl.telemodem.jdbcservice2.application.output.DataProviderOutputPort;
 
@@ -363,6 +364,9 @@ public class SaveableMutableTable extends MutableTable {
 	public void insert(List<Map<String, Object>> newRows) {
 		 String sourceQueId = QueryContextConfiguration.getQuery().getQueryId();
 	     List<Map<String, Object>> transformedRows = new ArrayList<>();
+	     ApplicationContext appCtx = ApplicationContextUtils.getApplicationContext();
+		 var engine =  appCtx.getBean("engineService", EngineService.class); 
+		 var clusterRouter = appCtx.getBean("configClusterRouter", ClusterRouter.class);
 	     for (Map<String, Object> row : newRows) {
 	        	Map<String, Object> transformedRow = this.convertRow(row);
 	        	String queryId = QueryContextConfiguration.getQuery().getQueryId();
@@ -374,8 +378,13 @@ public class SaveableMutableTable extends MutableTable {
 	        	transformedRow.put("MVCC_VALID_TO", Long.MAX_VALUE );
 	        	transformedRow.put("MVCC_ROW_ID", rowId );
 	        	transformedRow.put("MVCC_SOURCE", sourceQueId );
-	            transformedRows.add(transformedRow);
+	        	String targetNodeClusterID = clusterRouter.resolveTargetNode(rowId);
+	        	if(targetNodeClusterID.equals(engine.getClusterID())) {
+	        		transformedRows.add(transformedRow);	
+	        	}
+	            
 	     }
+	     
 	     List<Long> offsets = provider.addAll(transformedRows);
 	     updateIndexes(offsets, transformedRows);
 	     callTrigger("INSERT", transformedRows);

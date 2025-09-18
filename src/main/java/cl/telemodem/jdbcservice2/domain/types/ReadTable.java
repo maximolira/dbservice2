@@ -16,7 +16,6 @@ import org.apache.calcite.sql.type.SqlTypeName;
 import org.checkerframework.checker.nullness.qual.Nullable;
 import org.springframework.context.ApplicationContext;
 
-import cl.telemodem.jdbcservice2.domain.core.CustomTable;
 import cl.telemodem.jdbcservice2.domain.services.EngineService;
 import cl.telemodem.jdbcservice2.domain.services.ProfileService;
 import cl.telemodem.jdbcservice2.infraestructure.confs.ApplicationContextUtils;

@@ -8,13 +8,14 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import cl.telemodem.jdbcservice2.domain.core.CustomTable;
+
 import cl.telemodem.jdbcservice2.domain.model.IndexDTO;
 
 import org.apache.calcite.schema.Table;
 import org.apache.calcite.sql.type.SqlTypeName;
 import org.springframework.stereotype.Service;
 import cl.telemodem.jdbcservice2.domain.schemas.JdbcSchema;
+import cl.telemodem.jdbcservice2.domain.types.CustomTable;
 import cl.telemodem.jdbcservice2.domain.types.SaveableMutableTable;
 import cl.telemodem.jdbcservice2.infraestructure.output.providers.BinDataProvider;
 import cl.telemodem.jdbcservice2.infraestructure.output.providers.HashMapDataProvider;

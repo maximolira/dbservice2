@@ -55,7 +55,7 @@ import org.springframework.context.ApplicationContext;
 import cl.telemodem.jdbcservice2.domain.core.MetricsAspect;
 import cl.telemodem.jdbcservice2.domain.core.QueryContextConfiguration;
 import com.google.common.collect.Multimap;
-import cl.telemodem.jdbcservice2.domain.core.CustomTable;
+
 import cl.telemodem.jdbcservice2.domain.core.GenericConverter;
 import cl.telemodem.jdbcservice2.domain.services.EngineService;
 import cl.telemodem.jdbcservice2.domain.services.ProfileService;
