@@ -52,7 +52,6 @@ import org.apache.calcite.sql.SqlNode;
 import org.apache.calcite.sql.type.SqlTypeName;
 import org.checkerframework.checker.nullness.qual.Nullable;
 import org.springframework.context.ApplicationContext;
-import cl.telemodem.jdbcservice2.domain.core.LRUCache;
 import cl.telemodem.jdbcservice2.domain.core.MetricsAspect;
 import cl.telemodem.jdbcservice2.domain.core.QueryContextConfiguration;
 import com.google.common.collect.Multimap;
@@ -62,6 +61,7 @@ import cl.telemodem.jdbcservice2.domain.services.EngineService;
 import cl.telemodem.jdbcservice2.domain.services.ProfileService;
 import cl.telemodem.jdbcservice2.infraestructure.confs.ApplicationContextUtils;
 import cl.telemodem.jdbcservice2.application.output.DataProviderOutputPort;
+import cl.telemodem.jdbcservice2.domain.core.ConcurrentLRUCache;
 import cl.telemodem.jdbcservice2.domain.core.Condition;
 import lombok.Getter;
 import lombok.Setter;
@@ -102,33 +102,37 @@ public abstract class MutableTable implements ModifiableTable, CustomTable,Filte
 	public abstract void alterAdd(AlterExpression expr);
 	public abstract void alterRemove(AlterExpression expr);
 	@Getter
-	protected transient LRUCache<String, List<Map<String, Object>>> cache = new LRUCache<>(1500);
+	protected transient ConcurrentLRUCache<String, List<Map<String,Object>>> cache = new ConcurrentLRUCache<>(1500);
+
 		
 	@Getter
 	protected final Map<String, Map<String,Object>> triggers = new HashMap<>();
 	
-	public List<Map<String, Object>> handleSelect(List<String> columns, int offset, int chunkSize,Long snapshotId ){
-		ApplicationContext appCtx = ApplicationContextUtils.getApplicationContext();
-		var engine =  appCtx.getBean("engineService", EngineService.class);
-		var metricsAspect =  appCtx.getBean("metricsAspect", MetricsAspect.class);
-		String cacheKey = offset + ":" + chunkSize;
-		if(engine.getCacheLruActive()) {
-		    if (cache.containsKey(cacheKey)) {
-		        return cache.get(cacheKey);
-		    }	
-		}
-		var result = metricsAspect.runWithMetrics(
-		        () -> {
-		        	return this.select(columns,  offset, chunkSize,snapshotId);
-		        },
-		        "cl.telemodem.jdbcservice2.domain.types.SaveableMutableTable",
-		        "select"
-		);
-	    //var result = this.select(columns,  offset, chunkSize,snapshotId);
-	    if(engine.getCacheLruActive())
-	    	cache.put(cacheKey, result);
-	    return result;
+	public List<Map<String, Object>> handleSelect(List<String> columns, int offset, int chunkSize, Long snapshotId) {
+	    ApplicationContext appCtx = ApplicationContextUtils.getApplicationContext();
+	    var engine = appCtx.getBean("engineService", EngineService.class);
+	    var metricsAspect = appCtx.getBean("metricsAspect", MetricsAspect.class);
+
+	    // Clave de cache completa: snapshotId + offset + chunkSize + columnas
+	    String cacheKey = snapshotId + ":" + offset + ":" + chunkSize + ":" + String.join(",", columns);
+
+	    if (engine.getCacheLruActive()) {
+	        // computeIfAbsent asegura concurrencia y evita que múltiples hilos ejecuten la misma consulta
+	        return cache.computeIfAbsent(cacheKey, k -> metricsAspect.runWithMetrics(
+	            () -> this.select(columns, offset, chunkSize, snapshotId),
+	            "cl.telemodem.jdbcservice2.domain.types.SaveableMutableTable",
+	            "select"
+	        ));
+	    } else {
+	        // Sin cache
+	        return metricsAspect.runWithMetrics(
+	            () -> this.select(columns, offset, chunkSize, snapshotId),
+	            "cl.telemodem.jdbcservice2.domain.types.SaveableMutableTable",
+	            "select"
+	        );
+	    }
 	}
+
 	
 	
 	@SuppressWarnings({ "unchecked", "rawtypes" })
