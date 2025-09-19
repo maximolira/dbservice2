@@ -44,7 +44,7 @@ class JDBCCallableStatementTest {
         // Mock del auth
         JDBCAuth auth = mock(JDBCAuth.class);
         when(auth.getNurl()).thenReturn("ws://localhost:8080/ws");
-        when(auth.getToken()).thenReturn("dummyToken");
+        when(auth.getPassword()).thenReturn("dummyToken");
 
         // Mock del socket
         mockSocket = mock(JDBCSocketClient.class);

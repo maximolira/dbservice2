@@ -30,20 +30,12 @@ public class JDBCConnection implements Connection {
 	public JDBCConnection(JDBCAuth handler) throws SQLException {
 	    this.handler = handler;
 	    this.active = true;
-
-	    String initialUrl;
+	    String initialUrl = "";
 	    try {
-	    	String token = handler.getToken();
-	    	if(token!=null) {
-	    		initialUrl = handler.getNurl() + "?token=" + URLEncoder.encode(token+"&direct="+handler.getDirect(), "UTF-8");	
-	    	} else {
-	    		initialUrl = handler.getNurl() + "?token=" + URLEncoder.encode(handler.createToken()+"&direct="+handler.getDirect(), "UTF-8");
-	    	}
-	        
-	    } catch (Exception e) {
-	        throw new SQLException("Error building websocket URL", e);
-	    }
-
+	    	initialUrl = handler.getNurl() + "?token=" + URLEncoder.encode(handler.createToken(), "UTF-8") + "&direct=" +handler.getDirect().toString();
+		} catch (Exception e) {
+				throw new SQLException(e);
+		}
 	    int maxRedirects = 3;
 	    int redirects = 0;
 	    String connectUrl = initialUrl;
@@ -55,6 +47,12 @@ public class JDBCConnection implements Connection {
 	            this.socketClient.awaitConnection(60, TimeUnit.SECONDS);
 	            break;
 	        } catch (JDBCRedirectException lre) {
+	            // 🚫 si es conexión directa, no permitimos redirecciones
+	            if (handler.getDirect()) {
+	                try { this.socketClient.close(); } catch (Exception ignore) {}
+	                throw new SQLException("Direct connection requested, but server redirected to leader: " + lre.getLeaderUrl());
+	            }
+
 	            String newUrl = lre.getLeaderUrl();
 	            try { this.socketClient.close(); } catch (Exception ignore) {}
 	            redirects++;
@@ -62,15 +60,11 @@ public class JDBCConnection implements Connection {
 	                throw new SQLException("Too many leader redirects (> " + maxRedirects + ")");
 	            }
 	            try {
-					String token = handler.getToken();
-			    	if(token!=null) {
-			    		connectUrl = newUrl + "?token=" + URLEncoder.encode(token, "UTF-8") +"&direct="+handler.getDirect();
-			    	} else {
-			    		connectUrl = newUrl + "?token=" + URLEncoder.encode(handler.createToken(), "UTF-8") +"&direct="+handler.getDirect();
-			    	}
-				} catch (UnsupportedEncodingException e) {
-					throw new SQLException(e);
-				}
+	                connectUrl = newUrl + "?token=" + URLEncoder.encode(handler.createToken(), "UTF-8")
+	                        + "&direct=" + handler.getDirect().toString();
+	            } catch (UnsupportedEncodingException e) {
+	                throw new SQLException(e);
+	            }
 	        } catch (java.util.concurrent.TimeoutException te) {
 	            try { this.socketClient.close(); } catch (Exception ignore) {}
 	            throw new SQLException("Timeout waiting for handshake from server", te);
@@ -79,6 +73,7 @@ public class JDBCConnection implements Connection {
 	            throw new SQLException("Error al conectar: " + e.getMessage(), e);
 	        }
 	    }
+
 	}
 	public JDBCConnection(JDBCAuth handler, JDBCSocketClient clientMock) throws SQLException {
 	    this.handler = handler;

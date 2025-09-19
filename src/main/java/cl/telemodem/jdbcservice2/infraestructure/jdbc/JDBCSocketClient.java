@@ -122,6 +122,10 @@ public class JDBCSocketClient {
     public void onOpen(Session session) {
         this.session = session;
         log.info("✅ WebSocket conectado: {}", session.getId());
+        if (url.contains("direct=true")) { // detectamos conexión directa
+            connectionFuture.complete(null); // handshake exitoso
+            log.info("Handshake directo completado inmediatamente");
+        }
     }
 
     @OnMessage

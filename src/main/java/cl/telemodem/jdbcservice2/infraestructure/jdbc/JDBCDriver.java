@@ -9,11 +9,7 @@ import java.util.logging.Logger;
 
 public class JDBCDriver implements Driver {
 
-	private String token;
-	public JDBCDriver(String token) {
-		this.token = token;
-	}
-	
+
 	@Override
 	public JDBCConnection connect(String url, Properties info) throws SQLException {
 		if (!acceptsURL(url)) {
@@ -22,7 +18,7 @@ public class JDBCDriver implements Driver {
 		String username = info.getProperty("user");
 		String password = info.getProperty("password");
 		Boolean direct = Boolean.valueOf(info.getProperty("direct"));
-		var handler = new JDBCAuth(url,username,password,direct,this.token);
+		var handler = new JDBCAuth(url,username,password,direct);
 		return new JDBCConnection(handler);
 	}
 

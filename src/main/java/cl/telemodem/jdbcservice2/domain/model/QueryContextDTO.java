@@ -21,4 +21,5 @@ public class QueryContextDTO {
 	private Boolean undone;
     private Boolean withMvcc;
     private Boolean background;
+    private Boolean direct;
 }

@@ -121,9 +121,7 @@ public class EngineService implements EnginePort {
 	
 	@Getter
 	private AtomicReference<String> owner = new AtomicReference<String>();
-	
-	@Getter
-	private AtomicReference<String> token = new AtomicReference<String>();
+
 	
 	@Autowired
 	private ApplicationContext context;
@@ -211,29 +209,29 @@ public class EngineService implements EnginePort {
         return schemas;
     }
 	
-    
     @Override
-    public List<QueryContextDTO> executeStatements(String originalSql, String owner,String token) {
-    	return this.executeStatements(originalSql, owner, new Date().getTime(),false,token);
-    }
+	public List<QueryContextDTO> executeStatements(String originalSql, String owner, Boolean direct) {
+    	return this.executeStatements(originalSql, owner, new Date().getTime(),false,direct);
+	}
+    
     
     @Override
     public List<QueryContextDTO> executeStatements(String originalSql, String owner) {
-    	return this.executeStatements(originalSql, owner, new Date().getTime(),false,this.token.get());
+    	return this.executeStatements(originalSql, owner, new Date().getTime(),false,false);
     }
     
     public List<QueryContextDTO> executeStatements(String originalSql, String owner, Long snapshot, Boolean isBg) {
-    	return this.executeStatements(originalSql, owner, snapshot,isBg,this.token.get());
+    	return this.executeStatements(originalSql, owner, snapshot,isBg,false);
     }
-    public List<QueryContextDTO> executeStatements(String originalSql, String owner, Long snapshot, Boolean isBg,String token) {
+    public List<QueryContextDTO> executeStatements(String originalSql, String owner, Long snapshot, Boolean isBg,Boolean isDirect) {
     	List<QueryContextDTO> list = new ArrayList<>();
     	if(originalSql.startsWith("CREATE PROCEDURE") || originalSql.startsWith("REPLACE PROCEDURE")) {
-    		QueryContextDTO queryDTO = resolveToWal(originalSql,owner,snapshot,isBg,token);
+    		QueryContextDTO queryDTO = resolveToWal(originalSql,owner,snapshot,isBg,isDirect);
     		list.add(queryDTO);
     	} else {
     		String[] sqlStatements = originalSql.split(";");
             for (String sql : sqlStatements) {
-            	var item = this.resolveToWal(sql, owner,snapshot,isBg,token);
+            	var item = this.resolveToWal(sql, owner,snapshot,isBg,isDirect);
             	list.add(item);
             }	
     	}
@@ -241,10 +239,9 @@ public class EngineService implements EnginePort {
     }
     
     
-    private QueryContextDTO resolveToWal(String originalSql, String owner, Long snapshotId, Boolean isBg,String token) {
+    private QueryContextDTO resolveToWal(String originalSql, String owner, Long snapshotId, Boolean isBg, Boolean isDirect) {
         try {
             this.owner.set(owner.toUpperCase());
-            this.token.set(token);
             String queryId = this.generateRandomString(10);
             Boolean collect = originalSql.toUpperCase().trim().startsWith("DESCRIBE ");
             if(collect) {
@@ -273,6 +270,7 @@ public class EngineService implements EnginePort {
             queryDTO.setQuery(originalSql);
             queryDTO.setUndone(false);
             queryDTO.setBackground(isBg);
+            queryDTO.setDirect(isDirect);
             queryDTO.setCollectStatistics(collect);
             queryDTO.setOwner(owner.toUpperCase().trim());
     		queryDTO.setHasResultSet(false);
@@ -521,5 +519,7 @@ public class EngineService implements EnginePort {
 			WAL.save(dto);
 		}
 	}
+
+	
 	
 }

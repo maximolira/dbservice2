@@ -131,7 +131,7 @@ public class CatalogSnapshotTask implements BackgroundOutputPort {
                     zipPath, schemasNow.size(), created, updated, kept);
 
         } catch (Exception e) {
-            log.error("Error creando snapshots zip en memoria", e);
+            log.error("Error creando snapshots zip en memoria");
         } finally {
             running.set(false);
         }

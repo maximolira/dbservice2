@@ -11,9 +11,8 @@ import org.json.JSONObject;
 
 public class JDBCAuth {
 
-    private String username;
+	private String username;
     private String password;
-    private String token;
     private String nurl;
     private Boolean direct;
     public Boolean getDirect() {
@@ -24,13 +23,12 @@ public class JDBCAuth {
 		this.direct = direct;
 	}
 
-	public JDBCAuth(String url, String username, String password, Boolean direct, String token){
+	public JDBCAuth(String url, String username, String password, Boolean direct){
         this.username = username;
         this.password = password;
         // URL para WebSocket
         this.nurl = url.replace("jdbc:service:", "ws://") + "/ws/jdbc";
         this.direct = direct;
-        this.token = token;
     }
 
     /** Devuelve un token simple para la URL */
@@ -40,10 +38,6 @@ public class JDBCAuth {
         return Base64.getEncoder().encodeToString(json.toString().getBytes(StandardCharsets.UTF_8));
     }
 
-    public String getToken() {
-    	return token;
-    }
-    
     private Map<String,String> generateBlind(String password, String challenge){
         Map<String,String> map = new HashMap<>();
         String passwordHash = hashSHA256(password);
@@ -92,4 +86,7 @@ public class JDBCAuth {
     public String getNurl() {
         return nurl;
     }
+    public String getPassword() {
+		return password;
+	}
 }

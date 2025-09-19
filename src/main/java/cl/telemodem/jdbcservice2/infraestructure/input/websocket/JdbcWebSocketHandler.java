@@ -65,7 +65,7 @@ public class JdbcWebSocketHandler extends TextWebSocketHandler {
         }
 
         Boolean direct = Boolean.parseBoolean(params.getOrDefault("direct", "false"));
-
+        log.info("coneccion de tipo: {}",direct);
         JSONObject userSession = this.session.getSession(authCode);
         if (!this.session.validate(authCode, engine.getAllSchemas())) {
             log.info("Token no autorizado, cerrando...");
@@ -76,8 +76,9 @@ public class JdbcWebSocketHandler extends TextWebSocketHandler {
         webSocketSession.getAttributes().put("username", userSession.getString("username"));
         webSocketSession.getAttributes().put("direct", direct); // guardamos el flag
         sessions.put(userSession.getString("username"), webSocketSession);
-        if(!direct)
-        	sendInitialMessageWithRetry(webSocketSession, userSession.getString("username"), 0);
+        if (!direct) {
+            sendInitialMessageWithRetry(webSocketSession, userSession.getString("username"), 0);
+        }
     }
     /** Método helper para reintentar envío */
     private void sendInitialMessageWithRetry(WebSocketSession session, String username, int attempt) {
@@ -128,11 +129,12 @@ public class JdbcWebSocketHandler extends TextWebSocketHandler {
     
     @Override
     public void handleTextMessage(WebSocketSession webSocketSession, TextMessage message) {
+    	log.info("handler::"+message);
         String username = (String) webSocketSession.getAttributes().get("username");
         Boolean direct = (Boolean) webSocketSession.getAttributes().get("direct");
         try {
             // ⚡ 1. Verificar si este nodo es líder
-            if (!cluster.isLeader() || direct) {
+        	if (!cluster.isLeader() && !direct) {
                 String leaderUrl = cluster.getEntryEndpointUrl();
                 log.warn("Nodo no es líder. Redirigiendo a {}", leaderUrl);
                 
@@ -149,7 +151,7 @@ public class JdbcWebSocketHandler extends TextWebSocketHandler {
             String queryStatement = request.getString("sql");
             log.info("WebSocket consulta recibida. sql={}", queryStatement);
 
-            var list = this.engine.executeStatements(queryStatement, username);
+            var list = this.engine.executeStatements(queryStatement, username,direct);
             for (Iterator<QueryContextDTO> iterator = list.iterator(); iterator.hasNext();) {
                 QueryContextDTO queryContextDTO = iterator.next();
                 if (queryContextDTO.getHasError()) {

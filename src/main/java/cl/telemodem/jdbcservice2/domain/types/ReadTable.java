@@ -16,12 +16,15 @@ import org.apache.calcite.sql.type.SqlTypeName;
 import org.checkerframework.checker.nullness.qual.Nullable;
 import org.springframework.context.ApplicationContext;
 
+import cl.telemodem.jdbcservice2.domain.services.ClusterService;
 import cl.telemodem.jdbcservice2.domain.services.EngineService;
 import cl.telemodem.jdbcservice2.domain.services.ProfileService;
 import cl.telemodem.jdbcservice2.infraestructure.confs.ApplicationContextUtils;
 import lombok.Getter;
 import lombok.Setter;
+import lombok.extern.log4j.Log4j2;
 
+@Log4j2
 public abstract class ReadTable extends AbstractTable implements FilterableTable, CustomTable {
 
 	public abstract String getComments();
@@ -50,13 +53,19 @@ public abstract class ReadTable extends AbstractTable implements FilterableTable
 		ApplicationContext appCtx = ApplicationContextUtils.getApplicationContext();
 		var service =  appCtx.getBean("profileService", ProfileService.class);
 		var eservice =  appCtx.getBean("engineService", EngineService.class);
-		
+		var cluster =  appCtx.getBean("clusterService", ClusterService.class);
 		if(
 			service.isAbleTo("SELECT", owner+"."+tablename, eservice.getOwner().get() ) ||
 			service.isAbleTo("SELECT", owner , eservice.getOwner().get() )
 		){
-			var list1 = this.select(root,filters);
-			return Linq4j.asEnumerable(list1);
+			
+			//if(cluster.isLeader()) {
+				log.info("ejecutando select de tabla read only",root);
+				var list1 = this.select(root,filters);
+				return Linq4j.asEnumerable(list1);	
+			//} else {
+				//return Linq4j.asEnumerable(new ArrayList<>());
+			//}
 		} else {
 			throw new IllegalAccessError("User not authorized");
 		}

@@ -21,7 +21,7 @@ class JDBCDriverTest {
 
     @BeforeEach
     void setUp() {
-        driver = new JDBCDriver(null);
+        driver = new JDBCDriver();
     }
 
     @Test
@@ -47,7 +47,7 @@ class JDBCDriverTest {
         // Mock del auth
         JDBCAuth auth = mock(JDBCAuth.class);
         when(auth.getNurl()).thenReturn("ws://localhost:8080/ws/jdbc");
-        when(auth.getToken()).thenReturn("dummyToken");
+        when(auth.getPassword()).thenReturn("dummyToken");
 
         // Mock del socketClient
         JDBCSocketClient mockSocket = mock(JDBCSocketClient.class);

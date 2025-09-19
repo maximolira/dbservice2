@@ -16,7 +16,7 @@ class JDBCConnectionTest {
     void setUp() {
         mockAuth = mock(JDBCAuth.class);
         when(mockAuth.getNurl()).thenReturn("ws://localhost:8080/ws");
-        when(mockAuth.getToken()).thenReturn("dummyToken");
+        when(mockAuth.getPassword()).thenReturn("dummyToken");
 
         mockSocket = mock(JDBCSocketClient.class);
     }
