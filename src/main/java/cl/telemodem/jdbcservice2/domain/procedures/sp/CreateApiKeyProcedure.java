@@ -45,7 +45,7 @@ public class CreateApiKeyProcedure extends ProcedureExecutor implements Logeable
 			}
 			external.createApiKey(name,schemaName);
 			try {
-				return new QueryResultIterator(generateResultSet(List.of(Map.of("OUTPUT_CODE","OK"))));	
+				return new QueryResultIterator(List.of( generateResultSet(List.of(Map.of("OUTPUT_CODE","OK")))));	
 			} catch (Exception e) {
 				throw new RuntimeException(e);
 			}

@@ -48,7 +48,7 @@ public class RegisterServiceProcedure extends ProcedureExecutor implements Logea
         	var service =  appCtx.getBean("externalService", ExternalService.class);
             service.registerDatasource(metadata);
             try {
-				return new QueryResultIterator(generateResultSet(List.of(Map.of("OUTPUT_CODE","OK"))));
+				return new QueryResultIterator(List.of( generateResultSet(List.of(Map.of("OUTPUT_CODE","OK")))));
 			} catch (Exception e) {
 				throw new RuntimeException(e);
 			}	

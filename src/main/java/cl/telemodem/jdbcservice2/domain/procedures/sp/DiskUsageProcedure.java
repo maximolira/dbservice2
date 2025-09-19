@@ -45,7 +45,7 @@ public class DiskUsageProcedure extends ProcedureExecutor implements VolatilePro
 	        diskStats.put("TOTAL_DISK_GB", totalDisk / (1024 * 1024 * 1024));
 	        diskStats.put("USABLE_DISK_GB", usableDisk / (1024 * 1024 * 1024));
 
-	        return new QueryResultIterator(generateResultSet(List.of(diskStats)));
+	        return new QueryResultIterator(List.of( generateResultSet(List.of(diskStats))));
 	    } catch (Exception e) {
 	        throw new RuntimeException(e);
 	    }

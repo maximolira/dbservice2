@@ -40,7 +40,7 @@ public class ScheduleProcedure extends ProcedureExecutor implements LogeableProc
         	try {
                 var service = appCtx.getBean("schedulerService", SchedulerService.class);
                 service.scheduledStatement(name,sqlStr, cronStr);
-                return new QueryResultIterator(generateResultSet(List.of(Map.of("OUTPUT_CODE","OK"))));
+                return new QueryResultIterator(List.of( generateResultSet(List.of(Map.of("OUTPUT_CODE","OK")))));
             } catch (Exception e) {
             	throw new RuntimeException(e.getMessage());
             }

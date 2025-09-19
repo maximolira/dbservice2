@@ -51,7 +51,7 @@ public class CreateTableStatement extends SqlStatementHandler {
 	            columnSchema.put("MVCC_VALID_FROM", SqlTypeName.DECIMAL);
 	            columnSchema.put("MVCC_ROW_ID", SqlTypeName.VARCHAR);
 	            columnSchema.put("MVCC_SOURCE", SqlTypeName.VARCHAR);
-	            
+	            columnSchema.put("MPP_PARTITION", SqlTypeName.VARCHAR);
 	        } 
 	        String tablename = create.getTable().getFullyQualifiedName().split("\\.")[1];
 	        String owner1 = create.getTable().getFullyQualifiedName().split("\\.")[0];

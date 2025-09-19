@@ -27,6 +27,10 @@ public class ClusterService implements ClusterPort {
 	private String clusterID;
 	
 	@Getter
+	@Value("${cluster.members}")
+	private String members;
+	
+	@Getter
 	private final AtomicReference<String> leaderClusterID = new AtomicReference<String>();
 	@Getter
 	private final AtomicReference<String> entryEndpoint = new AtomicReference<String>();
@@ -43,12 +47,15 @@ public class ClusterService implements ClusterPort {
 		map.put("updatedAt", Long.valueOf(new Date().getTime()).toString());
 		entryEndpoint.set(entryEndpointLocal);
 		stompEndpoint.set(stompEndpointLocal);
+		map.put(clusterID, Long.valueOf(new Date().getTime()).toString());
+		map.put(clusterID+"_entry", entryEndpointLocal);
 	}
 	public void continueLeader(String clusterID,IMap<String, String> map) {
 		this.leaderClusterID.set(clusterID);
 		map.put("stompEndpoint", stompEndpointLocal);
 		map.put("entryEndpoint",entryEndpointLocal);
 		map.put("updatedAt", Long.valueOf(new Date().getTime()).toString());
+		map.put(clusterID+"_entry", entryEndpointLocal);
 		log.info("Node " + clusterID + " is leader at " + Instant.now());
 		entryEndpoint.set(entryEndpointLocal);
 		stompEndpoint.set(stompEndpointLocal);
@@ -57,8 +64,9 @@ public class ClusterService implements ClusterPort {
 		this.leaderClusterID.set(leaderClusterID);
 		entryEndpoint.set(map.get("entryEndpoint"));
 		stompEndpoint.set(map.get("stompEndpoint"));
+		map.put(clusterID, Long.valueOf(new Date().getTime()).toString());
+		map.put(clusterID+"_entry", entryEndpointLocal);
 		log.info("Node " + ownClusterID + " sees leader: " + leaderClusterID + " at "+Instant.now());
-		
 	}
 	@Override
 	public String getEntryEndpointUrl() {

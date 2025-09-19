@@ -33,7 +33,13 @@ public class JDBCConnection implements Connection {
 
 	    String initialUrl;
 	    try {
-	        initialUrl = handler.getNurl() + "?token=" + URLEncoder.encode(handler.getToken(), "UTF-8");
+	    	String token = handler.getToken();
+	    	if(token!=null) {
+	    		initialUrl = handler.getNurl() + "?token=" + URLEncoder.encode(token+"&direct="+handler.getDirect(), "UTF-8");	
+	    	} else {
+	    		initialUrl = handler.getNurl() + "?token=" + URLEncoder.encode(handler.createToken()+"&direct="+handler.getDirect(), "UTF-8");
+	    	}
+	        
 	    } catch (Exception e) {
 	        throw new SQLException("Error building websocket URL", e);
 	    }
@@ -56,7 +62,12 @@ public class JDBCConnection implements Connection {
 	                throw new SQLException("Too many leader redirects (> " + maxRedirects + ")");
 	            }
 	            try {
-					connectUrl = newUrl + "?token=" + URLEncoder.encode(handler.getToken(), "UTF-8");
+					String token = handler.getToken();
+			    	if(token!=null) {
+			    		connectUrl = newUrl + "?token=" + URLEncoder.encode(token, "UTF-8") +"&direct="+handler.getDirect();
+			    	} else {
+			    		connectUrl = newUrl + "?token=" + URLEncoder.encode(handler.createToken(), "UTF-8") +"&direct="+handler.getDirect();
+			    	}
 				} catch (UnsupportedEncodingException e) {
 					throw new SQLException(e);
 				}

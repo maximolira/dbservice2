@@ -37,7 +37,7 @@ public class GetPropProcedure extends ProcedureExecutor implements VolatileProce
             }
             properties.load(internalStream);
             String propvalue = properties.getProperty(params.get("PROPNAME").toString(), ""); // Retornar el valor o vacío si no existe
-            return new QueryResultIterator(this.generateResultSet(List.of(Map.of("PROPNAME",propvalue))));
+            return new QueryResultIterator(List.of(this.generateResultSet(List.of(Map.of("PROPNAME",propvalue)))));
         } catch (Exception e) {
         	throw new RuntimeException(e);
         }

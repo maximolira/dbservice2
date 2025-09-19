@@ -18,12 +18,12 @@ public class JDBCAuthTest {
 
     @BeforeEach
     void setUp() {
-        jdbcAuth = new JDBCAuth("jdbc:service://localhost:8080", "user", "pass");
+        jdbcAuth = new JDBCAuth("jdbc:service://localhost:8080", "user", "pass",false,"123");
     }
 
     @Test
     void testTokenGeneration_containsBlindKeys() throws JSONException {
-        String token = jdbcAuth.getToken();
+        String token = jdbcAuth.createToken();
         assertNotNull(token);
 
         String jsonStr = new String(Base64.getDecoder().decode(token), StandardCharsets.UTF_8);

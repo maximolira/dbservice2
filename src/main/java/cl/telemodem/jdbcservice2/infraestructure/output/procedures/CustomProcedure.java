@@ -1,6 +1,7 @@
 package cl.telemodem.jdbcservice2.infraestructure.output.procedures;
 
 import java.util.Map;
+import java.util.concurrent.CompletableFuture;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
@@ -59,6 +60,11 @@ public class CustomProcedure extends ProcedureExecutor implements LogeableProced
 	    var supportedTypes = service.supportedDataTypes();
 
 	    try {
+	    	CompletableFuture<QueryContextDTO> future = service.getPending().get(contextq.getQueryId());
+            if(future != null) future.complete(contextq);
+            
+            CompletableFuture<QueryContextDTO> future2 = new CompletableFuture<>();
+            service.getPending().put(contextq.getQueryId(), future2);
 	        for (int i = 0; i < sqlStatements.length; i++) {
 	            String originalSql = sqlStatements[i];
 
@@ -78,22 +84,21 @@ public class CustomProcedure extends ProcedureExecutor implements LogeableProced
 	                originalSql = originalSql.replaceAll("(?i)" + java.util.regex.Pattern.quote(placeholder), formattedValue);
 	            }
 	            
-	            /*CompletableFuture<QueryContextDTO> future = service.getPending().get(contextq.getQueryId());
-	            if(future != null) future.complete(contextq);
-
-	            CompletableFuture<QueryContextDTO> future2 = new CompletableFuture<>();
-	            service.getPending().put(contextq.getQueryId(), future2);*/
+	           
 	            
 	            List<QueryContextDTO> returnv = service.executeStatements(originalSql, service.getOwner().get(), snapshot,true);
 	            consumer.runOnly();
 	            context.putAll(i, returnv);
 	        }
+	        
 	    } catch (Exception e) {
 	    	e.printStackTrace();
 	        service.rollback(snapshot);  // deshacer todo lo hecho en este snapshot
 	        throw e;
 	    }
 
+
+	    
 	    // commit implícito: snapshot ya es visible
 	    List<QueryContextDTO> listlast = new ArrayList<>(context.get(sqlStatements.length - 1));
 	    var last = listlast.getLast();

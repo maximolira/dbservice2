@@ -76,7 +76,7 @@ public class SaveSnapshotProcedure extends ProcedureExecutor implements Volatile
 	        List<Map<String, Object>> rows = new ArrayList<>();
 	        rows.add(Map.of("OUTPUT_CODE", "OK", "SNAPSHOT_FILE", snapFname, "TOTAL_SCHEMAS", schemasNow.size()));
 
-	        return new QueryResultIterator(generateResultSet(rows));
+	        return new QueryResultIterator(List.of(generateResultSet(rows)));
 
 	    } catch (Exception e) {
 	        throw new RuntimeException("Error creating snapshot to file " + snapFname, e);

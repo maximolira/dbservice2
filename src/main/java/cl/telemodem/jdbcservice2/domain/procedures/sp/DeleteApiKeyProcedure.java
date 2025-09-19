@@ -37,7 +37,7 @@ public class DeleteApiKeyProcedure extends ProcedureExecutor implements Logeable
 			var engine =  appCtx.getBean("externalService", ExternalService.class);
 			engine.removeApiKey(name);
 			try {
-				return new QueryResultIterator(generateResultSet(List.of(Map.of("OUTPUT_CODE","OK"))));	
+				return new QueryResultIterator(List.of(  generateResultSet(List.of(Map.of("OUTPUT_CODE","OK")))));	
 			} catch (Exception e) {
 				throw new RuntimeException(e);
 			}

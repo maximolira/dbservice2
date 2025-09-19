@@ -21,7 +21,7 @@ class JDBCDriverTest {
 
     @BeforeEach
     void setUp() {
-        driver = new JDBCDriver();
+        driver = new JDBCDriver(null);
     }
 
     @Test

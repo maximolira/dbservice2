@@ -4,7 +4,7 @@ import com.hazelcast.core.HazelcastInstance;
 import com.hazelcast.map.IMap;
 
 import cl.telemodem.jdbcservice2.application.input.ClusterPort;
-import cl.telemodem.jdbcservice2.application.output.BackgroundOutputPort;
+import cl.telemodem.jdbcservice2.application.output.ClusterOutputPort;
 import cl.telemodem.jdbcservice2.domain.model.QueryContextDTO;
 import cl.telemodem.jdbcservice2.domain.services.EngineService;
 import cl.telemodem.jdbcservice2.infraestructure.serializers.KryoSerializer;
@@ -30,7 +30,7 @@ import org.springframework.web.socket.messaging.WebSocketStompClient;
 
 @Service("leaderElectionTask")
 @Log4j2
-public class LeaderElectionTask implements BackgroundOutputPort {
+public class LeaderElectionTask implements ClusterOutputPort {
 
     private static final String LEADER_KEY = "cluster-leader";
     private final HazelcastInstance hazelcastInstance;
@@ -129,4 +129,10 @@ public class LeaderElectionTask implements BackgroundOutputPort {
             }
         });
     }
+
+	@Override
+	public String getEntryUrl(String clusterID) {
+		IMap<String, String> map = hazelcastInstance.getMap("leader-map");
+		return map.get(clusterID+"_entry");
+	}
 }

@@ -28,7 +28,7 @@ public class BaseWALTest {
 	}
 	
 	protected ResultSet executeStatement(String[] sql,String username,String password) throws SQLException, ClassNotFoundException {
-		DriverManager.registerDriver(new JDBCDriver());
+		DriverManager.registerDriver(new JDBCDriver(null));
 	    try (Connection connection = DriverManager.getConnection(jdbcUrl, username, password);
 	        Statement statement = connection.createStatement()) {
 	        boolean isResultSet = statement.execute(StringUtils.join(sql, ";"));

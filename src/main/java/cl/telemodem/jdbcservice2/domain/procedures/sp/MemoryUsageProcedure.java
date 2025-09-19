@@ -38,7 +38,7 @@ public class MemoryUsageProcedure extends ProcedureExecutor implements VolatileP
 	        memoryStats.put("FREE_MEMORY_MB", freeMemory / (1024 * 1024));
 	        memoryStats.put("TOTAL_MEMORY_MB", totalMemory / (1024 * 1024));
 	        memoryStats.put("MAX_MEMORY_MB", maxMemory / (1024 * 1024));
-			return new QueryResultIterator(generateResultSet(List.of(memoryStats)));	
+			return new QueryResultIterator(List.of(generateResultSet(List.of(memoryStats))));	
 		} catch (Exception e) {
 			throw new RuntimeException(e);
 		}

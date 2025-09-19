@@ -13,22 +13,37 @@ public class JDBCAuth {
 
     private String username;
     private String password;
+    private String token;
     private String nurl;
+    private Boolean direct;
+    public Boolean getDirect() {
+		return direct;
+	}
 
-    public JDBCAuth(String url, String username, String password){
+	public void setDirect(Boolean direct) {
+		this.direct = direct;
+	}
+
+	public JDBCAuth(String url, String username, String password, Boolean direct, String token){
         this.username = username;
         this.password = password;
         // URL para WebSocket
         this.nurl = url.replace("jdbc:service:", "ws://") + "/ws/jdbc";
+        this.direct = direct;
+        this.token = token;
     }
 
     /** Devuelve un token simple para la URL */
-    public String getToken() {
+    public String createToken() {
         Map<String,String> blindFirm = generateBlind(password, "fixedChallenge");
         JSONObject json = new JSONObject(blindFirm);
         return Base64.getEncoder().encodeToString(json.toString().getBytes(StandardCharsets.UTF_8));
     }
 
+    public String getToken() {
+    	return token;
+    }
+    
     private Map<String,String> generateBlind(String password, String challenge){
         Map<String,String> map = new HashMap<>();
         String passwordHash = hashSHA256(password);

@@ -379,10 +379,16 @@ public class SaveableMutableTable extends MutableTable {
 	        	transformedRow.put("MVCC_ROW_ID", rowId );
 	        	transformedRow.put("MVCC_SOURCE", sourceQueId );
 	        	String targetNodeClusterID = clusterRouter.resolveTargetNode(rowId);
+	        	transformedRow.put("MPP_PARTITION",targetNodeClusterID );
+	        	Boolean added = false;
 	        	if(targetNodeClusterID.equals(engine.getClusterID())) {
+	        		transformedRows.add(transformedRow);
+	        		added = true;
+	        	}
+	        	if(targetNodeClusterID.equals(engine.getSecondaryClusterID()) && !added) {
 	        		transformedRows.add(transformedRow);	
 	        	}
-	            
+	        	
 	     }
 	     
 	     List<Long> offsets = provider.addAll(transformedRows);

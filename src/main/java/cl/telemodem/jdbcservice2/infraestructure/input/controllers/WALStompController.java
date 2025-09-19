@@ -28,7 +28,7 @@ public class WALStompController {
     public byte[] receiveWal(@Payload byte[] payload, @Header(name = "clusterID", required = false) String clusterID) {
         log.info("msg received");
     	try {
-        	if(engine.getClusterID().equals(clusterID)) {
+        	if(!engine.getClusterID().equals(clusterID)) {
         		QueryContextDTO dto = kryoSerializer.deserialize(payload, QueryContextDTO.class);
             	engine.handleWalCommit(dto);
                 log.info("Follower recibió y aplicó commit con id: {} " , dto.getQueryId());	

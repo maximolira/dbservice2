@@ -107,6 +107,10 @@ public class EngineService implements EnginePort {
 	@Value("${cluster.clusterID}")
 	private String clusterID;
 	
+	@Getter
+	@Value("${cluster.secondaryClusterID}")
+	private String secondaryClusterID;
+	
 	@Autowired
 	protected ApplicationEventPublisher eventPublisher;
 	
@@ -117,6 +121,9 @@ public class EngineService implements EnginePort {
 	
 	@Getter
 	private AtomicReference<String> owner = new AtomicReference<String>();
+	
+	@Getter
+	private AtomicReference<String> token = new AtomicReference<String>();
 	
 	@Autowired
 	private ApplicationContext context;
@@ -206,19 +213,27 @@ public class EngineService implements EnginePort {
 	
     
     @Override
+    public List<QueryContextDTO> executeStatements(String originalSql, String owner,String token) {
+    	return this.executeStatements(originalSql, owner, new Date().getTime(),false,token);
+    }
+    
+    @Override
     public List<QueryContextDTO> executeStatements(String originalSql, String owner) {
-    	return this.executeStatements(originalSql, owner, new Date().getTime(),false);
+    	return this.executeStatements(originalSql, owner, new Date().getTime(),false,this.token.get());
     }
     
     public List<QueryContextDTO> executeStatements(String originalSql, String owner, Long snapshot, Boolean isBg) {
+    	return this.executeStatements(originalSql, owner, snapshot,isBg,this.token.get());
+    }
+    public List<QueryContextDTO> executeStatements(String originalSql, String owner, Long snapshot, Boolean isBg,String token) {
     	List<QueryContextDTO> list = new ArrayList<>();
     	if(originalSql.startsWith("CREATE PROCEDURE") || originalSql.startsWith("REPLACE PROCEDURE")) {
-    		QueryContextDTO queryDTO = resolveToWal(originalSql,owner,snapshot,isBg);
+    		QueryContextDTO queryDTO = resolveToWal(originalSql,owner,snapshot,isBg,token);
     		list.add(queryDTO);
     	} else {
     		String[] sqlStatements = originalSql.split(";");
             for (String sql : sqlStatements) {
-            	var item = this.resolveToWal(sql, owner,snapshot,isBg);
+            	var item = this.resolveToWal(sql, owner,snapshot,isBg,token);
             	list.add(item);
             }	
     	}
@@ -226,9 +241,10 @@ public class EngineService implements EnginePort {
     }
     
     
-    private QueryContextDTO resolveToWal(String originalSql, String owner, Long snapshotId, Boolean isBg) {
+    private QueryContextDTO resolveToWal(String originalSql, String owner, Long snapshotId, Boolean isBg,String token) {
         try {
             this.owner.set(owner.toUpperCase());
+            this.token.set(token);
             String queryId = this.generateRandomString(10);
             Boolean collect = originalSql.toUpperCase().trim().startsWith("DESCRIBE ");
             if(collect) {

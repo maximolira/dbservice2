@@ -43,7 +43,7 @@ public class CompactProcedure extends ProcedureExecutor implements VolatileProce
 			table.compact();
 			try {
 				((SaveableMutableTable) table).reconstructIndexes();
-				return new QueryResultIterator(generateResultSet(List.of(Map.of("OUTPUT_CODE","OK"))));	
+				return new QueryResultIterator(List.of(  generateResultSet(List.of(Map.of("OUTPUT_CODE","OK")))));	
 			} catch (Exception e) {
 				throw new RuntimeException(e);
 			}

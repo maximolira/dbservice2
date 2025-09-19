@@ -8,12 +8,33 @@ import lombok.extern.log4j.Log4j2;
 
 @Log4j2
 public class QueryResultIterator implements Iterator<Map<String, Object>> {
-    private final ResultSet rs;
+    private final List<ResultSet> results;
+    private int currentIndex = 0;
+    private ResultSet currentRs;
     private boolean hasNext;
 
-    public QueryResultIterator(ResultSet rs) throws SQLException {
-        this.rs = rs;
-        this.hasNext = rs.next(); // posiciona en la primera fila
+    public QueryResultIterator(List<ResultSet> results) throws SQLException {
+        if (results == null || results.isEmpty()) {
+            throw new IllegalArgumentException("ResultSet list cannot be null or empty");
+        }
+        this.results = results;
+        this.currentRs = results.get(currentIndex);
+        this.hasNext = moveToNextAvailableRow();
+    }
+
+    private boolean moveToNextAvailableRow() throws SQLException {
+        while (currentIndex < results.size()) {
+            if (currentRs.next()) {
+                return true;
+            } else {
+                // Pasar al siguiente ResultSet
+                currentIndex++;
+                if (currentIndex < results.size()) {
+                    currentRs = results.get(currentIndex);
+                }
+            }
+        }
+        return false; // No más filas
     }
 
     @Override
@@ -23,28 +44,30 @@ public class QueryResultIterator implements Iterator<Map<String, Object>> {
 
     @Override
     public Map<String, Object> next() {
+        if (!hasNext) {
+            throw new NoSuchElementException();
+        }
         try {
-            ResultSetMetaData meta = rs.getMetaData();
+            ResultSetMetaData meta = currentRs.getMetaData();
             Map<String, Object> row = new LinkedHashMap<>();
             for (int i = 1; i <= meta.getColumnCount(); i++) {
-                row.put(meta.getColumnLabel(i).toUpperCase().trim(), rs.getObject(i));
+                row.put(meta.getColumnLabel(i).toUpperCase().trim(), currentRs.getObject(i));
             }
-            hasNext = rs.next();
+            hasNext = moveToNextAvailableRow();
             return row;
         } catch (SQLException e) {
-        	
             throw new RuntimeException(e);
         }
     }
 
-    
     /** Método auxiliar si quieres iterar con una lambda */
-    public void forEachRemainingRow(Consumer<Map<String,Object>> action) {
+    public void forEachRemainingRow(Consumer<Map<String, Object>> action) {
         while (hasNext()) {
             action.accept(next());
         }
     }
+
     public ResultSetMetaData getMetaData() throws SQLException {
-        return rs.getMetaData();
+        return currentRs.getMetaData();
     }
 }

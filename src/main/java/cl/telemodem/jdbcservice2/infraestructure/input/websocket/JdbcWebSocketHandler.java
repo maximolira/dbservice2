@@ -1,11 +1,14 @@
 package cl.telemodem.jdbcservice2.infraestructure.input.websocket;
 
 import java.io.IOException;
+import java.util.Arrays;
 import java.util.Iterator;
+import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
+import java.util.stream.Collectors;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -38,17 +41,31 @@ public class JdbcWebSocketHandler extends TextWebSocketHandler {
         this.serializer = serializer;
         this.cluster = cluster;
     }
-    @Override
     public void afterConnectionEstablished(WebSocketSession webSocketSession) {
         log.info("Nueva conexión establecida: {}", webSocketSession.getId());
+
         String query = webSocketSession.getUri().getQuery();
-        if (query == null || !query.startsWith("token=")) {
-            log.info("Conexión sin token, cerrando...");
+        if (query == null) {
+            log.info("Conexión sin parámetros, cerrando...");
             closeConnectionError(webSocketSession);
             return;
         }
 
-        String authCode = query.substring("token=".length());
+        // Parsear parámetros
+        Map<String, String> params = Arrays.stream(query.split("&"))
+            .map(s -> s.split("=", 2))
+            .filter(arr -> arr.length == 2)
+            .collect(Collectors.toMap(arr -> arr[0], arr -> arr[1]));
+
+        String authCode = params.get("token");
+        if (authCode == null) {
+            log.info("Token no presente, cerrando...");
+            closeConnectionError(webSocketSession);
+            return;
+        }
+
+        Boolean direct = Boolean.parseBoolean(params.getOrDefault("direct", "false"));
+
         JSONObject userSession = this.session.getSession(authCode);
         if (!this.session.validate(authCode, engine.getAllSchemas())) {
             log.info("Token no autorizado, cerrando...");
@@ -57,11 +74,11 @@ public class JdbcWebSocketHandler extends TextWebSocketHandler {
         }
 
         webSocketSession.getAttributes().put("username", userSession.getString("username"));
+        webSocketSession.getAttributes().put("direct", direct); // guardamos el flag
         sessions.put(userSession.getString("username"), webSocketSession);
-
-        sendInitialMessageWithRetry(webSocketSession, userSession.getString("username"), 0);
+        if(!direct)
+        	sendInitialMessageWithRetry(webSocketSession, userSession.getString("username"), 0);
     }
-
     /** Método helper para reintentar envío */
     private void sendInitialMessageWithRetry(WebSocketSession session, String username, int attempt) {
         try {
@@ -112,9 +129,10 @@ public class JdbcWebSocketHandler extends TextWebSocketHandler {
     @Override
     public void handleTextMessage(WebSocketSession webSocketSession, TextMessage message) {
         String username = (String) webSocketSession.getAttributes().get("username");
+        Boolean direct = (Boolean) webSocketSession.getAttributes().get("direct");
         try {
             // ⚡ 1. Verificar si este nodo es líder
-            if (!cluster.isLeader()) {
+            if (!cluster.isLeader() || direct) {
                 String leaderUrl = cluster.getEntryEndpointUrl();
                 log.warn("Nodo no es líder. Redirigiendo a {}", leaderUrl);
                 

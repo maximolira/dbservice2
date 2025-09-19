@@ -9,4 +9,5 @@ public interface ClusterPort {
 	public String getEntryEndpointUrl();
 	public String getStompEndpointUrl();
 	public Boolean isLeader();
+	public String getMembers();
 }

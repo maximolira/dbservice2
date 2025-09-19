@@ -31,7 +31,7 @@ public class GetEnvProcedure extends ProcedureExecutor implements VolatileProced
 		try {
 			String envname = params.get("ENVNAME").toString();
 			String value = System.getenv().get(envname);
-			return new QueryResultIterator(generateResultSet(List.of(Map.of("ENVNAME",value))));	
+			return new QueryResultIterator(List.of(generateResultSet(List.of(Map.of("ENVNAME",value)))));	
 		} catch (Exception e) {
 			throw new RuntimeException(e);
 		}
