@@ -18,7 +18,7 @@ public class JDBCAuthTest {
 
     @BeforeEach
     void setUp() {
-        jdbcAuth = new JDBCAuth("jdbc:service://localhost:8080", "user", "pass",false);
+        jdbcAuth = new JDBCAuth("jdbc:service://localhost:8080", "user", "pass",false,"qwerty");
     }
 
     @Test

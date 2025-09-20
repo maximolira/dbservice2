@@ -22,4 +22,5 @@ public class QueryContextDTO {
     private Boolean withMvcc;
     private Boolean background;
     private Boolean direct;
+    private String respondAs;
 }

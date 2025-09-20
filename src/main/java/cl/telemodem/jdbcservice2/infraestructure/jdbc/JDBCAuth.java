@@ -15,7 +15,12 @@ public class JDBCAuth {
     private String password;
     private String nurl;
     private Boolean direct;
-    public Boolean getDirect() {
+    private String respondAs;
+    public String getRespondAs() {
+		return respondAs;
+	}
+
+	public Boolean getDirect() {
 		return direct;
 	}
 
@@ -23,12 +28,13 @@ public class JDBCAuth {
 		this.direct = direct;
 	}
 
-	public JDBCAuth(String url, String username, String password, Boolean direct){
+	public JDBCAuth(String url, String username, String password, Boolean direct, String respondAs){
         this.username = username;
         this.password = password;
         // URL para WebSocket
         this.nurl = url.replace("jdbc:service:", "ws://") + "/ws/jdbc";
         this.direct = direct;
+        this.respondAs = respondAs;
     }
 
     /** Devuelve un token simple para la URL */

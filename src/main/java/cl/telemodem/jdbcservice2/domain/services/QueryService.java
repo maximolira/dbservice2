@@ -50,7 +50,7 @@ public class QueryService {
             futures.add(CompletableFuture.supplyAsync(() -> {
             	QueryContextConfiguration.setQuery(query);
                 try {
-                    if (node.equals(engine.getClusterID())) {
+                    if (node.equals(engine.getClusterID()) ) {
                         try (Statement stmt = engine.getCalciteConnection().createStatement()) {
                             log.info("Ejecutando query en nodo local: {}", query.getQuery());
                             stmt.execute(query.getQuery());
@@ -72,7 +72,7 @@ public class QueryService {
                             props.setProperty("user", engine.getOwner().get());
                             props.setProperty("password", schema.getPwd());
                             props.setProperty("direct", "true"); // propiedad extra
-
+                            props.setProperty("respondAs", node); // propiedad extra
                             try (Connection conn = DriverManager.getConnection(url, props);
                                  Statement stmt = conn.createStatement()) {
                                 log.info("Ejecutando query en nodo remoto {}: {}", node, query.getQuery());

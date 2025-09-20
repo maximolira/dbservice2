@@ -106,10 +106,9 @@ public class EngineService implements EnginePort {
 	@Getter
 	@Value("${cluster.clusterID}")
 	private String clusterID;
-	
-	@Getter
-	@Value("${cluster.secondaryClusterID}")
-	private String secondaryClusterID;
+		
+	@Value("${cluster.partitions}")
+	private List<String> partitions;
 	
 	@Autowired
 	protected ApplicationEventPublisher eventPublisher;
@@ -210,28 +209,28 @@ public class EngineService implements EnginePort {
     }
 	
     @Override
-	public List<QueryContextDTO> executeStatements(String originalSql, String owner, Boolean direct) {
-    	return this.executeStatements(originalSql, owner, new Date().getTime(),false,direct);
+	public List<QueryContextDTO> executeStatements(String originalSql, String owner, Boolean direct, String respondAs) {
+    	return this.executeStatements(originalSql, owner, new Date().getTime(),false,direct,respondAs);
 	}
     
     
     @Override
     public List<QueryContextDTO> executeStatements(String originalSql, String owner) {
-    	return this.executeStatements(originalSql, owner, new Date().getTime(),false,false);
+    	return this.executeStatements(originalSql, owner, new Date().getTime(),false,false,this.clusterID);
     }
     
     public List<QueryContextDTO> executeStatements(String originalSql, String owner, Long snapshot, Boolean isBg) {
-    	return this.executeStatements(originalSql, owner, snapshot,isBg,false);
+    	return this.executeStatements(originalSql, owner, snapshot,isBg,false,this.clusterID);
     }
-    public List<QueryContextDTO> executeStatements(String originalSql, String owner, Long snapshot, Boolean isBg,Boolean isDirect) {
+    public List<QueryContextDTO> executeStatements(String originalSql, String owner, Long snapshot, Boolean isBg,Boolean isDirect, String respondAs) {
     	List<QueryContextDTO> list = new ArrayList<>();
     	if(originalSql.startsWith("CREATE PROCEDURE") || originalSql.startsWith("REPLACE PROCEDURE")) {
-    		QueryContextDTO queryDTO = resolveToWal(originalSql,owner,snapshot,isBg,isDirect);
+    		QueryContextDTO queryDTO = resolveToWal(originalSql,owner,snapshot,isBg,isDirect,respondAs);
     		list.add(queryDTO);
     	} else {
     		String[] sqlStatements = originalSql.split(";");
             for (String sql : sqlStatements) {
-            	var item = this.resolveToWal(sql, owner,snapshot,isBg,isDirect);
+            	var item = this.resolveToWal(sql, owner,snapshot,isBg,isDirect,respondAs);
             	list.add(item);
             }	
     	}
@@ -239,7 +238,7 @@ public class EngineService implements EnginePort {
     }
     
     
-    private QueryContextDTO resolveToWal(String originalSql, String owner, Long snapshotId, Boolean isBg, Boolean isDirect) {
+    private QueryContextDTO resolveToWal(String originalSql, String owner, Long snapshotId, Boolean isBg, Boolean isDirect,String respondAs) {
         try {
             this.owner.set(owner.toUpperCase());
             String queryId = this.generateRandomString(10);
@@ -268,6 +267,7 @@ public class EngineService implements EnginePort {
             queryDTO.setSnapshotId(snapshotId);
             queryDTO.setQueryId(queryId);
             queryDTO.setQuery(originalSql);
+            queryDTO.setRespondAs(respondAs);
             queryDTO.setUndone(false);
             queryDTO.setBackground(isBg);
             queryDTO.setDirect(isDirect);
@@ -518,6 +518,10 @@ public class EngineService implements EnginePort {
 			log.info("handle remote wal commit {}",dto);
 			WAL.save(dto);
 		}
+	}
+
+	public List<String> getAssignedPartitions() {
+		return this.partitions;
 	}
 
 	

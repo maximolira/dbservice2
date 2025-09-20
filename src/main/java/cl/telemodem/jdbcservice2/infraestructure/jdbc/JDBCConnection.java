@@ -32,7 +32,7 @@ public class JDBCConnection implements Connection {
 	    this.active = true;
 	    String initialUrl = "";
 	    try {
-	    	initialUrl = handler.getNurl() + "?token=" + URLEncoder.encode(handler.createToken(), "UTF-8") + "&direct=" +handler.getDirect().toString();
+	    	initialUrl = handler.getNurl() + "?token=" + URLEncoder.encode(handler.createToken(), "UTF-8") + "&direct=" +handler.getDirect().toString() + "&respondAs=" + handler.getRespondAs();
 		} catch (Exception e) {
 				throw new SQLException(e);
 		}
@@ -61,7 +61,7 @@ public class JDBCConnection implements Connection {
 	            }
 	            try {
 	                connectUrl = newUrl + "?token=" + URLEncoder.encode(handler.createToken(), "UTF-8")
-	                        + "&direct=" + handler.getDirect().toString();
+	                        + "&direct=" + handler.getDirect().toString()  + "&respondAs=" + handler.getRespondAs();
 	            } catch (UnsupportedEncodingException e) {
 	                throw new SQLException(e);
 	            }
