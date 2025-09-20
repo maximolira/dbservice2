@@ -107,9 +107,8 @@ public class EngineService implements EnginePort {
 	@Value("${cluster.clusterID}")
 	private String clusterID;
 	
-	@Getter
-	@Value("${cluster.secondaryClusterID}")
-	private String secondaryClusterID;
+	@Value("${cluster.partitions}")
+	private List<String> partitions;
 	
 	@Autowired
 	protected ApplicationEventPublisher eventPublisher;
@@ -520,6 +519,8 @@ public class EngineService implements EnginePort {
 		}
 	}
 
-	
+	public List<String> getAssignedPartitions() {
+		return this.partitions;
+	}
 	
 }

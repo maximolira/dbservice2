@@ -367,6 +367,7 @@ public class SaveableMutableTable extends MutableTable {
 	     ApplicationContext appCtx = ApplicationContextUtils.getApplicationContext();
 		 var engine =  appCtx.getBean("engineService", EngineService.class); 
 		 var clusterRouter = appCtx.getBean("configClusterRouter", ClusterRouter.class);
+		 List<String> assignedPartitions = engine.getAssignedPartitions();
 	     for (Map<String, Object> row : newRows) {
 	        	Map<String, Object> transformedRow = this.convertRow(row);
 	        	String queryId = QueryContextConfiguration.getQuery().getQueryId();
@@ -380,14 +381,9 @@ public class SaveableMutableTable extends MutableTable {
 	        	transformedRow.put("MVCC_SOURCE", sourceQueId );
 	        	String targetNodeClusterID = clusterRouter.resolveTargetNode(rowId);
 	        	transformedRow.put("MPP_PARTITION",targetNodeClusterID );
-	        	Boolean added = false;
-	        	if(targetNodeClusterID.equals(engine.getClusterID())) {
-	        		transformedRows.add(transformedRow);
-	        		added = true;
-	        	}
-	        	if(targetNodeClusterID.equals(engine.getSecondaryClusterID()) && !added) {
-	        		transformedRows.add(transformedRow);	
-	        	}
+	        	if (assignedPartitions.contains(targetNodeClusterID)) {
+		                transformedRows.add(transformedRow);
+		        }
 	        	
 	     }
 	     
