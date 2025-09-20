@@ -1,73 +1,75 @@
 package cl.telemodem.jdbcservice2.domain.core;
 
-import java.sql.*;
 import java.util.*;
 import java.util.function.Consumer;
+import lombok.Getter;
 
-import lombok.extern.log4j.Log4j2;
-
-@Log4j2
 public class QueryResultIterator implements Iterator<Map<String, Object>> {
-    private final List<ResultSet> results;
-    private int currentIndex = 0;
-    private ResultSet currentRs;
-    private boolean hasNext;
 
-    public QueryResultIterator(List<ResultSet> results) throws SQLException {
-        if (results == null || results.isEmpty()) {
-            throw new IllegalArgumentException("ResultSet list cannot be null or empty");
+    @Getter
+    public static class ColumnMeta {
+        private final String name;
+        private final String type;
+        private final int size;
+        private final boolean nullable;
+
+        public ColumnMeta(String name, String type, int size, boolean nullable) {
+            this.name = name;
+            this.type = type;
+            this.size = size;
+            this.nullable = nullable;
         }
-        this.results = results;
-        this.currentRs = results.get(currentIndex);
-        this.hasNext = moveToNextAvailableRow();
     }
 
-    private boolean moveToNextAvailableRow() throws SQLException {
-        while (currentIndex < results.size()) {
-            if (currentRs.next()) {
-                return true;
-            } else {
-                // Pasar al siguiente ResultSet
-                currentIndex++;
-                if (currentIndex < results.size()) {
-                    currentRs = results.get(currentIndex);
-                }
-            }
-        }
-        return false; // No más filas
+    private final List<Map<String, Object>> rows;
+    private final List<ColumnMeta> metadata;
+    private int currentIndex = 0;
+
+    public QueryResultIterator(List<Map<String, Object>> rows, List<ColumnMeta> metadata) {
+        this.rows = rows != null ? rows : new ArrayList<>();
+        this.metadata = metadata != null ? metadata : new ArrayList<>();
     }
 
     @Override
     public boolean hasNext() {
-        return hasNext;
+        return currentIndex < rows.size();
     }
 
     @Override
     public Map<String, Object> next() {
-        if (!hasNext) {
+        if (!hasNext()) {
             throw new NoSuchElementException();
         }
-        try {
-            ResultSetMetaData meta = currentRs.getMetaData();
-            Map<String, Object> row = new LinkedHashMap<>();
-            for (int i = 1; i <= meta.getColumnCount(); i++) {
-                row.put(meta.getColumnLabel(i).toUpperCase().trim(), currentRs.getObject(i));
-            }
-            hasNext = moveToNextAvailableRow();
-            return row;
-        } catch (SQLException e) {
-            throw new RuntimeException(e);
-        }
+        return rows.get(currentIndex++);
     }
 
-    /** Método auxiliar si quieres iterar con una lambda */
     public void forEachRemainingRow(Consumer<Map<String, Object>> action) {
         while (hasNext()) {
             action.accept(next());
         }
     }
 
-    public ResultSetMetaData getMetaData() throws SQLException {
-        return currentRs.getMetaData();
+    public List<ColumnMeta> getMetadata() {
+        return Collections.unmodifiableList(metadata);
+    }
+
+    public List<String> getColumnNames() {
+        List<String> names = new ArrayList<>();
+        for (ColumnMeta m : metadata) {
+            names.add(m.getName());
+        }
+        return names;
+    }
+    public List<Map<String, Object>> getMetadataAsList() {
+        List<Map<String, Object>> metaList = new ArrayList<>();
+        for (ColumnMeta col : this.metadata) {
+            Map<String, Object> m = new HashMap<>();
+            m.put("name", col.getName());
+            m.put("type", col.getType());
+            m.put("size", col.getSize());
+            m.put("isNullable", col.isNullable());
+            metaList.add(m);
+        }
+        return metaList;
     }
 }

@@ -59,13 +59,13 @@ public abstract class ReadTable extends AbstractTable implements FilterableTable
 			service.isAbleTo("SELECT", owner , eservice.getOwner().get() )
 		){
 			
-			//if(cluster.isLeader()) {
+			if(cluster.isLeader()) {
 				log.info("ejecutando select de tabla read only",root);
 				var list1 = this.select(root,filters);
 				return Linq4j.asEnumerable(list1);	
-			//} else {
-				//return Linq4j.asEnumerable(new ArrayList<>());
-			//}
+			} else {
+				return Linq4j.asEnumerable(new ArrayList<>());
+			}
 		} else {
 			throw new IllegalAccessError("User not authorized");
 		}

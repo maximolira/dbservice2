@@ -94,7 +94,10 @@ public class LoadSnapshotProcedure extends ProcedureExecutor implements Volatile
 	        ApplicationContext appCtx = ApplicationContextUtils.getApplicationContext();
 			var walAdapter =  appCtx.getBean("wALBinOutputAdapter", WALBinOutputAdapter.class);
 			walAdapter.setLastReadOffset(lastOffset);
-	        return new QueryResultIterator(List.of( generateResultSet(List.of(Map.of("OUTPUT_CODE","OK")))));
+			return new QueryResultIterator(
+				    List.of(Map.of("OUTPUT_CODE", "OK")),
+				    List.of(new QueryResultIterator.ColumnMeta("OUTPUT_CODE", "VARCHAR", 2, false))
+			);
 	    } catch (Exception e) {
 	        throw new RuntimeException("Error loading snapshot from file " + snapFname, e);
 	    }

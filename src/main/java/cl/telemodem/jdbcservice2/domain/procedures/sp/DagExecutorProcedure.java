@@ -65,7 +65,10 @@ public class DagExecutorProcedure extends ProcedureExecutor implements VolatileP
 					.build();
 				
 				HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
-				return new QueryResultIterator(List.of(  generateResultSet(List.of(Map.of("OUTPUT_BODY",response.body())))));	
+				return new QueryResultIterator(
+					    List.of(Map.of("OUTPUT_BODY", response.body())),
+					    List.of(new QueryResultIterator.ColumnMeta("OUTPUT_BODY", "VARCHAR", response.body().length(), false))
+				);
 			} catch (Exception e) {
 				throw new IllegalArgumentException("not authorized");
 			}

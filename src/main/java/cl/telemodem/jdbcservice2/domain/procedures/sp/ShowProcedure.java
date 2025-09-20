@@ -40,7 +40,10 @@ public class ShowProcedure  extends ProcedureExecutor implements VolatileProcedu
 			var cservice =  appCtx.getBean("engineService", EngineService.class);
 			var mapprocedures = service.getProcedure(cservice.getAllSchemas(),owner,procedureName);
 			try {
-				return new QueryResultIterator(List.of(generateResultSet(List.of(Map.of("DESCRIBE",mapprocedures)))));	
+				return new QueryResultIterator(
+					    List.of(Map.of("DESCRIBE", mapprocedures)),
+					    List.of(new QueryResultIterator.ColumnMeta("DESCRIBE", "VARCHAR", mapprocedures.length(), false))
+				);
 			} catch (Exception e) {
 				throw new RuntimeException(e);
 			}

@@ -32,7 +32,7 @@ public class StompPublisher implements BackgroundOutputPort, PublisherOutputPort
     @Override
     public void start() {
         try {
-        	
+        	if (stompSession != null && stompSession.isConnected()) return;
             stompClient = new WebSocketStompClient(new StandardWebSocketClient());
             stompClient.setMessageConverter(new org.springframework.messaging.converter.ByteArrayMessageConverter());
 
