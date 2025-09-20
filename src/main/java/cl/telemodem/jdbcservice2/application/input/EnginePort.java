@@ -10,7 +10,7 @@ import cl.telemodem.jdbcservice2.domain.model.QueryContextDTO;
 import cl.telemodem.jdbcservice2.domain.schemas.JdbcSchema;
 
 public interface EnginePort {
-	public List<QueryContextDTO> executeStatements(String originalSql,String owner,Boolean direct, String respondAs);
+	public List<QueryContextDTO> executeStatements(String originalSql,String owner,Boolean direct);
 	public List<QueryContextDTO> executeStatements(String originalSql,String owner);
 	public Map<String, JdbcSchema> getAllSchemas();
 	public File walFile();

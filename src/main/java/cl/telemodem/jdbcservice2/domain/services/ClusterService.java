@@ -2,7 +2,6 @@ package cl.telemodem.jdbcservice2.domain.services;
 
 import java.time.Instant;
 import java.util.Date;
-import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
 
 import org.springframework.beans.factory.annotation.Value;
@@ -31,9 +30,6 @@ public class ClusterService implements ClusterPort {
 	@Value("${cluster.members}")
 	private String members;
 	
-	@Value("${cluster.partitions}")
-	private List<String> partitions;
-	
 	@Getter
 	private final AtomicReference<String> leaderClusterID = new AtomicReference<String>();
 	@Getter
@@ -53,7 +49,6 @@ public class ClusterService implements ClusterPort {
 		stompEndpoint.set(stompEndpointLocal);
 		map.put(clusterID, Long.valueOf(new Date().getTime()).toString());
 		map.put(clusterID+"_entry", entryEndpointLocal);
-		map.put(clusterID+"_partitions",String.join(",", partitions));
 	}
 	public void continueLeader(String clusterID,IMap<String, String> map) {
 		this.leaderClusterID.set(clusterID);
@@ -61,7 +56,6 @@ public class ClusterService implements ClusterPort {
 		map.put("entryEndpoint",entryEndpointLocal);
 		map.put("updatedAt", Long.valueOf(new Date().getTime()).toString());
 		map.put(clusterID+"_entry", entryEndpointLocal);
-		map.put(clusterID+"_partitions",String.join(",", partitions));
 		log.info("Node " + clusterID + " is leader at " + Instant.now());
 		entryEndpoint.set(entryEndpointLocal);
 		stompEndpoint.set(stompEndpointLocal);
@@ -72,7 +66,6 @@ public class ClusterService implements ClusterPort {
 		stompEndpoint.set(map.get("stompEndpoint"));
 		map.put(clusterID, Long.valueOf(new Date().getTime()).toString());
 		map.put(clusterID+"_entry", entryEndpointLocal);
-		map.put(clusterID+"_partitions",String.join(",", partitions));
 		log.info("Node " + ownClusterID + " sees leader: " + leaderClusterID + " at "+Instant.now());
 	}
 	@Override
@@ -85,6 +78,7 @@ public class ClusterService implements ClusterPort {
 	}
 	@Override
 	public Boolean isLeader() {
+		// TODO Auto-generated method stub
 		return leaderClusterID.get().equals(clusterID);
 	}
 }

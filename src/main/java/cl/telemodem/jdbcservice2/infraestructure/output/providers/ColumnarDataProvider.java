@@ -8,7 +8,6 @@ import java.util.List;
 import java.util.Map;
 
 import cl.telemodem.jdbcservice2.application.output.DataProviderOutputPort;
-import cl.telemodem.jdbcservice2.domain.core.QueryContextConfiguration;
 import cl.telemodem.jdbcservice2.domain.model.ProviderInfoDTO;
 
 public class ColumnarDataProvider implements DataProviderOutputPort {
@@ -19,24 +18,19 @@ public class ColumnarDataProvider implements DataProviderOutputPort {
 
     @Override
     public List<ProviderInfoDTO> getData(int offset, int chunkSize) {
-    	String respondAs = QueryContextConfiguration.getQuery().getRespondAs();
         List<ProviderInfoDTO> result = new ArrayList<>();
         int end = Math.min(offset + chunkSize, rowCount);
         for (Integer row = offset; row < end; row++) {
         	ProviderInfoDTO dto = new ProviderInfoDTO();
-        	var obj = getData(row.longValue());
-        	if(obj.get("MPP_PARTITION").toString().equals(respondAs)) {        	
-	        	dto.setValue(obj);
-		        dto.setKey(row.longValue());
-	        	result.add(dto);
-        	}
+	        dto.setValue(getData(row.longValue()));
+	        dto.setKey(row.longValue());
+        	result.add(dto);
         }
         return result;
     }
 
     @Override
     public Map<String, Object> getData(Long offset) {
-    	String respondAs = QueryContextConfiguration.getQuery().getRespondAs();
         int row = offset.intValue();
         if (row < 0 || row >= rowCount) {
             return new HashMap<>();
@@ -47,11 +41,7 @@ public class ColumnarDataProvider implements DataProviderOutputPort {
             List<Object> colValues = entry.getValue();
             rowMap.put(col, colValues.get(row));
         }
-        if(rowMap.get("MPP_PARTITION").toString().equals(respondAs)) {
-        	return rowMap;
-        } else {
-        	return new HashMap<>();
-        }
+        return rowMap;
     }
 
     @Override

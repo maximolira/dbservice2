@@ -4,11 +4,8 @@ import java.io.File;
 import java.io.IOException;
 import java.io.RandomAccessFile;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-
-import cl.telemodem.jdbcservice2.domain.core.QueryContextConfiguration;
 import cl.telemodem.jdbcservice2.domain.model.ProviderInfoDTO;
 import org.springframework.context.ApplicationContext;
 
@@ -38,7 +35,6 @@ public class BinDataProvider implements DataProviderOutputPort {
 	@Override
 	@SuppressWarnings("unchecked")
 	public List<ProviderInfoDTO> getData(int offset, int chunkSize) {
-		String respondAs = QueryContextConfiguration.getQuery().getRespondAs();
 	    List<ProviderInfoDTO> result = new ArrayList<>();
 	    if (!file.exists() || chunkSize <= 0) return result;
 
@@ -56,12 +52,10 @@ public class BinDataProvider implements DataProviderOutputPort {
 	            if (flag == 1) { // solo registros válidos
 	                if (validIndex >= offset) {
 	                    Map<String, Object> obj = (Map<String, Object>) serializador.deserialize(data, Map.class);
-	                    if(obj.get("MPP_PARTITION").toString().equals(respondAs)) {
-	                    	var dto = new ProviderInfoDTO();
-		                    dto.setKey(recordStart); 
-		                    dto.setValue(obj);
-		                    result.add(dto);	
-	                    }
+	                    var dto = new ProviderInfoDTO();
+	                    dto.setKey(recordStart); 
+	                    dto.setValue(obj);
+	                    result.add(dto);
 	                }
 	                validIndex++;
 	            }
@@ -134,9 +128,8 @@ public class BinDataProvider implements DataProviderOutputPort {
 	@Override
 	@SuppressWarnings("unchecked")
 	public Map<String, Object> getData(Long offset) {
-		String respondAs = QueryContextConfiguration.getQuery().getRespondAs();
 	    if (offset == null || !file.exists()) {
-	    	return new HashMap<>();
+	        return null;
 	    }
 	    try (RandomAccessFile raf = new RandomAccessFile(file, "r")) {
 	        raf.seek(offset); // me posiciono en el inicio del registro
@@ -146,13 +139,9 @@ public class BinDataProvider implements DataProviderOutputPort {
 	        raf.readFully(data);
 
 	        if (flag == 1) { // válido
-	        	var obj = (Map<String, Object>) serializador.deserialize(data, Map.class);
-	        	if(obj.get("MPP_PARTITION").toString().equals(respondAs)) {
-                	return obj;
-                }
-	        	return new HashMap<>();
+	            return (Map<String, Object>) serializador.deserialize(data, Map.class);
 	        } else {
-	        	return new HashMap<>(); // registro marcado como inválido
+	            return null; // registro marcado como inválido
 	        }
 	    } catch (IOException e) {
 	        throw new RuntimeException("Error reading record at offset " + offset, e);

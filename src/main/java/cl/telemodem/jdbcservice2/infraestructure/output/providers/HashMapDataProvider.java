@@ -1,12 +1,10 @@
 package cl.telemodem.jdbcservice2.infraestructure.output.providers;
 
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
 import cl.telemodem.jdbcservice2.application.output.DataProviderOutputPort;
-import cl.telemodem.jdbcservice2.domain.core.QueryContextConfiguration;
 import cl.telemodem.jdbcservice2.domain.model.ProviderInfoDTO;
 import lombok.extern.log4j.Log4j2;
 
@@ -17,20 +15,18 @@ public class HashMapDataProvider implements DataProviderOutputPort {
 	
 	@Override
 	public List<ProviderInfoDTO> getData(int offset, int chunkSize) {
-		String respondAs = QueryContextConfiguration.getQuery().getRespondAs();
 	    int end = Math.min(offset + chunkSize, data.size());
 	    if (offset < 0 || offset >= data.size()) {
 	        return new ArrayList<>();
 	    }
+
 	    List<ProviderInfoDTO> rows = new ArrayList<>();
 	    for (Integer i = offset; i < end; i++) {
 	        Map<String, Object> map = data.get(i);
-	        if(map.get("MPP_PARTITION").toString().equals(respondAs)) {        	
-	        	 ProviderInfoDTO dto = new ProviderInfoDTO();
-	 	        dto.setValue(map);
-	 	        dto.setKey(i.longValue());
-	 	        rows.add(dto);
-	        }
+	        ProviderInfoDTO dto = new ProviderInfoDTO();
+	        dto.setValue(map);
+	        dto.setKey(i.longValue());
+	        rows.add(dto);
 	    }
 
 	    return rows;
@@ -70,12 +66,7 @@ public class HashMapDataProvider implements DataProviderOutputPort {
 
 	@Override
 	public Map<String, Object> getData(Long offset) {
-		String respondAs = QueryContextConfiguration.getQuery().getRespondAs();
-		if(data.get(offset.intValue()).get("MPP_PARTITION").toString().equals(respondAs)) {
-			return data.get(offset.intValue());
-		} else {
-			return new HashMap<>();
-		}
+		return data.get(offset.intValue());
 	}
 
 	@Override

@@ -18,8 +18,7 @@ public class JDBCDriver implements Driver {
 		String username = info.getProperty("user");
 		String password = info.getProperty("password");
 		Boolean direct = Boolean.valueOf(info.getProperty("direct"));
-		String respondAs = info.getProperty("respondAs");
-		var handler = new JDBCAuth(url,username,password,direct,respondAs);
+		var handler = new JDBCAuth(url,username,password,direct);
 		return new JDBCConnection(handler);
 	}
 
