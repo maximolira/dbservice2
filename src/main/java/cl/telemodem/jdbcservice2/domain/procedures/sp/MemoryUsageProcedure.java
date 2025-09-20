@@ -22,10 +22,6 @@ public class MemoryUsageProcedure extends ProcedureExecutor implements VolatileP
     @Override
     public LinkedHashMap<String, SqlTypeName> getTypes() {
         LinkedHashMap<String, SqlTypeName> map = new LinkedHashMap<>();
-        map.put("USED_MEMORY_MB", SqlTypeName.BIGINT);
-        map.put("FREE_MEMORY_MB", SqlTypeName.BIGINT);
-        map.put("TOTAL_MEMORY_MB", SqlTypeName.BIGINT);
-        map.put("MAX_MEMORY_MB", SqlTypeName.BIGINT);
         return map;
     }
 
@@ -39,19 +35,19 @@ public class MemoryUsageProcedure extends ProcedureExecutor implements VolatileP
             long maxMemory = runtime.maxMemory();         // memoria máxima que la JVM puede usar
 
             Map<String, Object> memoryStats = new HashMap<>();
-            memoryStats.put("USED_MEMORY_MB", usedMemory / (1024 * 1024));
-            memoryStats.put("FREE_MEMORY_MB", freeMemory / (1024 * 1024));
-            memoryStats.put("TOTAL_MEMORY_MB", totalMemory / (1024 * 1024));
-            memoryStats.put("MAX_MEMORY_MB", maxMemory / (1024 * 1024));
+            memoryStats.put("USED_MEMORY_MB", Long.valueOf( usedMemory / (1024 * 1024)).toString());
+            memoryStats.put("FREE_MEMORY_MB", Long.valueOf(freeMemory / (1024 * 1024)).toString());
+            memoryStats.put("TOTAL_MEMORY_MB", Long.valueOf(totalMemory / (1024 * 1024)).toString());
+            memoryStats.put("MAX_MEMORY_MB", Long.valueOf( maxMemory / (1024 * 1024)).toString());
 
             // Oneliner: crear QueryResultIterator con fila inventada
             return new QueryResultIterator(
                 List.of(memoryStats),
                 List.of(
-                    new QueryResultIterator.ColumnMeta("USED_MEMORY_MB", "BIGINT", 20, true),
-                    new QueryResultIterator.ColumnMeta("FREE_MEMORY_MB", "BIGINT", 20, true),
-                    new QueryResultIterator.ColumnMeta("TOTAL_MEMORY_MB", "BIGINT", 20, true),
-                    new QueryResultIterator.ColumnMeta("MAX_MEMORY_MB", "BIGINT", 20, true)
+                    new QueryResultIterator.ColumnMeta("USED_MEMORY_MB", "VARCHAR",  Long.valueOf( usedMemory / (1024 * 1024)).toString().length(), true),
+                    new QueryResultIterator.ColumnMeta("FREE_MEMORY_MB", "VARCHAR", Long.valueOf(freeMemory / (1024 * 1024)).toString().length(), true),
+                    new QueryResultIterator.ColumnMeta("TOTAL_MEMORY_MB", "VARCHAR", Long.valueOf(totalMemory / (1024 * 1024)).toString().length(), true),
+                    new QueryResultIterator.ColumnMeta("MAX_MEMORY_MB", "VARCHAR",  Long.valueOf( maxMemory / (1024 * 1024)).toString().length(), true)
                 )
             );
         } catch (Exception e) {

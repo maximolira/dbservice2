@@ -26,10 +26,6 @@ public class DiskUsageProcedure extends ProcedureExecutor implements VolatilePro
     @Override
     public LinkedHashMap<String, SqlTypeName> getTypes() {
         LinkedHashMap<String, SqlTypeName> map = new LinkedHashMap<>();
-        map.put("USED_DISK_GB", SqlTypeName.BIGINT);
-        map.put("FREE_DISK_GB", SqlTypeName.BIGINT);
-        map.put("TOTAL_DISK_GB", SqlTypeName.BIGINT);
-        map.put("USABLE_DISK_GB", SqlTypeName.BIGINT);
         return map;
     }
 
