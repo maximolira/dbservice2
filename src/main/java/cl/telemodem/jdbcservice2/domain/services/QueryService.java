@@ -9,7 +9,6 @@ import java.util.*;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
-import java.util.Properties;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -51,40 +50,10 @@ public class QueryService {
             	QueryContextConfiguration.setQuery(query);
                 try {
                     if (node.equals(engine.getClusterID())) {
-                        try (Statement stmt = engine.getCalciteConnection().createStatement()) {
-                            log.info("Ejecutando query en nodo local: {}", query.getQuery());
-                            stmt.execute(query.getQuery());
-                            ResultSet rs = stmt.getResultSet();
-                            synchronized (metadata) {
-                                if (metadata.isEmpty()) {
-                                    metadata.addAll(toMetadata(rs.getMetaData()));
-                                }
-                            }
-                            return toList(rs);
-                        } catch (Exception e) {
-							e.printStackTrace();
-							throw new RuntimeException("Error ejecutando query en nodo " + node, e);
-						}
+                        return processLocal(query, metadata, node);
                     } else {
                     	if(cluster.isLeader()) {
-                    		String url = localNode.getEntryUrl(node).replace("ws://", "jdbc:service:").replace("/ws/jdbc", "");
-                            Properties props = new Properties();
-                            props.setProperty("user", engine.getOwner().get());
-                            props.setProperty("password", schema.getPwd());
-                            props.setProperty("direct", "true"); // propiedad extra
-                            try (Connection conn = DriverManager.getConnection(url, props);
-                                 Statement stmt = conn.createStatement()) {
-                                log.info("Ejecutando query en nodo remoto {}: {}", node, query.getQuery());
-                                stmt.execute(query.getQuery());
-                                ResultSet rs = stmt.getResultSet();
-
-                                synchronized (metadata) {
-                                    if (metadata.isEmpty()) {
-                                        metadata.addAll(toMetadata(rs.getMetaData()));
-                                    }
-                                }
-                                return toList(rs);
-                            }
+                    		return processRemote(query, schema, metadata, node);
                     	} else {
                     		return new ArrayList<>();
                     	}
@@ -109,6 +78,48 @@ public class QueryService {
         query.setResultIterator(iter);
         query.setHasResultSet(true);
     }
+
+	private List<Map<String, Object>> processRemote(QueryContextDTO query, JdbcSchema schema, List<ColumnMeta> metadata,
+			String node) {
+		String url = localNode.getEntryUrl(node).replace("ws://", "jdbc:service:").replace("/ws/jdbc", "");
+		Properties props = new Properties();
+		props.setProperty("user", engine.getOwner().get());
+		props.setProperty("password", schema.getPwd());
+		props.setProperty("direct", "true"); // propiedad extra
+		try (Connection conn = DriverManager.getConnection(url, props);
+		     Statement stmt = conn.createStatement()) {
+		    log.info("Ejecutando query en nodo remoto {}: {}", node, query.getQuery());
+		    stmt.execute(query.getQuery());
+		    ResultSet rs = stmt.getResultSet();
+
+		    synchronized (metadata) {
+		        if (metadata.isEmpty()) {
+		            metadata.addAll(toMetadata(rs.getMetaData()));
+		        }
+		    }
+		    return toList(rs);
+		} catch (Exception e) {
+			e.printStackTrace();
+			throw new RuntimeException("Error ejecutando query en nodo remoto" + node, e);
+		}
+	}
+
+	private List<Map<String, Object>> processLocal(QueryContextDTO query, List<ColumnMeta> metadata, String node) {
+		try (Statement stmt = engine.getCalciteConnection().createStatement()) {
+		    log.info("Ejecutando query en nodo local: {}", query.getQuery());
+		    stmt.execute(query.getQuery());
+		    ResultSet rs = stmt.getResultSet();
+		    synchronized (metadata) {
+		        if (metadata.isEmpty()) {
+		            metadata.addAll(toMetadata(rs.getMetaData()));
+		        }
+		    }
+		    return toList(rs);
+		} catch (Exception e) {
+			e.printStackTrace();
+			throw new RuntimeException("Error ejecutando query en nodo " + node, e);
+		}
+	}
 
     private List<Map<String, Object>> toList(ResultSet rs) throws Exception {
         List<Map<String, Object>> rows = new ArrayList<>();
