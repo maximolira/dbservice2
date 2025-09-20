@@ -72,7 +72,6 @@ public class QueryService {
                             props.setProperty("user", engine.getOwner().get());
                             props.setProperty("password", schema.getPwd());
                             props.setProperty("direct", "true"); // propiedad extra
-
                             try (Connection conn = DriverManager.getConnection(url, props);
                                  Statement stmt = conn.createStatement()) {
                                 log.info("Ejecutando query en nodo remoto {}: {}", node, query.getQuery());
