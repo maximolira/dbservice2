@@ -50,16 +50,22 @@ public class SQLMppTest extends BaseMPPTest {
     	    }
     	
     	
-        node2 = new SpringApplicationBuilder(Jdbcservice2Application.class)
-                .profiles("dev2")
-                .properties("server.port=8082")
-                .run();
+    	    node2 = new SpringApplicationBuilder(Jdbcservice2Application.class)
+    	            .properties(
+    	                "spring.config.location=classpath:/application-dev2.properties",
+    	                "spring.profiles.active=dev2",
+    	                "server.port=8082"
+    	            )
+    	            .run();
 
-        // Nodo 3
-        node3 = new SpringApplicationBuilder(Jdbcservice2Application.class)
-                .profiles("dev3")
-                .properties("server.port=8083")
-                .run();
+    	    node3 = new SpringApplicationBuilder(Jdbcservice2Application.class)
+    	            .properties(
+    	                "spring.config.location=classpath:/application-dev3.properties",
+    	                "spring.profiles.active=dev3",
+    	                "server.port=8083"
+    	            )
+    	            .run();
+
         
     }
 
@@ -98,5 +104,10 @@ public class SQLMppTest extends BaseMPPTest {
         Assertions.assertFalse(result.next());
         result.close();
 
+        
+        String sqldestino = "select * from admin.testtable where ID = 1 with(NODE "+destino+")";
+        ResultSet resultD = this.executeStatement(new String[] {sqldestino},"admin","admin");
+        Assertions.assertTrue(resultD.next(), "El ResultSet del nodo está vacío.");
+        Assertions.assertEquals("names1", result.getString("NAME"));
     }
 }
