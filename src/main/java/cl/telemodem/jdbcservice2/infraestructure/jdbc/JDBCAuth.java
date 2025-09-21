@@ -53,7 +53,7 @@ public class JDBCAuth {
         return map;
     }
 
-    private String generateRandomKey(int length) {
+	private String generateRandomKey(int length) {
         SecureRandom secureRandom = new SecureRandom();
         byte[] key = new byte[length];
         secureRandom.nextBytes(key);

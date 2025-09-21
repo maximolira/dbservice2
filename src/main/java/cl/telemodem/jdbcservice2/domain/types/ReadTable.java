@@ -73,14 +73,17 @@ public abstract class ReadTable extends AbstractTable implements FilterableTable
 	
 	public List<Object[]> formatLinkq( List<Map<String,Object>> input) {
 		var columnTypes = this.getTypes();
+		ApplicationContext appCtx = ApplicationContextUtils.getApplicationContext();
+		var engine =  appCtx.getBean("engineService", EngineService.class);
 		List<String> columnNames = new ArrayList<>(columnTypes.keySet());
 		List<Object[]> returnable = new ArrayList<>();
 		for (Iterator<Map<String, Object>> iterator = input.iterator(); iterator.hasNext();) {
 			Map<String, Object> map = iterator.next();
-			var obj = new Object[columnNames.size()];
+			var obj = new Object[columnNames.size()+1];
 			for (int i = 0; i < columnNames.size(); i++) {
 				obj[i]= map.get(columnNames.get(i));
 			}
+			obj[columnNames.size()]=engine.getClusterID();
 			returnable.add(obj);
 		}
 		return returnable;

@@ -28,6 +28,7 @@ public class TablesTable extends ReadTable {
 		map.put("TABLE_TYPE", SqlTypeName.VARCHAR);
 		map.put("TABLE_LINK", SqlTypeName.VARCHAR);
 		map.put("TABLE_COMMENT", SqlTypeName.VARCHAR);
+		map.put("MPP_PARTITION", SqlTypeName.VARCHAR);
 		return map;
 	}
 

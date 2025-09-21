@@ -32,6 +32,7 @@ public class DatatypesTable extends ReadTable {
 		map.put("TYPE_NAME", SqlTypeName.VARCHAR);
 		map.put("DATA_TYPE", SqlTypeName.INTEGER);
 		map.put("PRECISION", SqlTypeName.INTEGER);
+		map.put("MPP_PARTITION", SqlTypeName.VARCHAR);
 		return map;
 	}
 

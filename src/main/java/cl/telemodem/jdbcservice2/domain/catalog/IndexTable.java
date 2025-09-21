@@ -46,6 +46,7 @@ public class IndexTable extends ReadTable {
 		
 		map.put("PAGES", SqlTypeName.INTEGER);
 		map.put("FILTER_CONDITION", SqlTypeName.VARCHAR);
+		map.put("MPP_PARTITION", SqlTypeName.VARCHAR);
 		return map;
 	}
 

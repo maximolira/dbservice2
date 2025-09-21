@@ -9,7 +9,7 @@ import java.util.*;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
-
+import net.sf.jsqlparser.expression.Expression;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
@@ -22,6 +22,19 @@ import cl.telemodem.jdbcservice2.domain.model.QueryContextDTO;
 import cl.telemodem.jdbcservice2.domain.schemas.JdbcSchema;
 import cl.telemodem.jdbcservice2.infraestructure.jdbc.JDBCDriver;
 import lombok.extern.log4j.Log4j2;
+import net.sf.jsqlparser.JSQLParserException;
+import net.sf.jsqlparser.expression.LongValue;
+import net.sf.jsqlparser.expression.StringValue;
+import net.sf.jsqlparser.expression.operators.conditional.AndExpression;
+import net.sf.jsqlparser.expression.operators.conditional.OrExpression;
+import net.sf.jsqlparser.expression.operators.relational.EqualsTo;
+import net.sf.jsqlparser.parser.CCJSqlParserUtil;
+import net.sf.jsqlparser.schema.Column;
+import net.sf.jsqlparser.schema.Table;
+import net.sf.jsqlparser.statement.select.FromItem;
+import net.sf.jsqlparser.statement.select.Join;
+import net.sf.jsqlparser.statement.select.PlainSelect;
+import net.sf.jsqlparser.statement.select.Select;
 
 @Log4j2
 @Service
@@ -87,9 +100,10 @@ public class QueryService {
 		props.setProperty("password", schema.getPwd());
 		props.setProperty("direct", "true"); // propiedad extra
 		try (Connection conn = DriverManager.getConnection(url, props);
-		     Statement stmt = conn.createStatement()) {
-		    log.info("Ejecutando query en nodo remoto {}: {}", node, query.getQuery());
-		    stmt.execute(query.getQuery());
+		    Statement stmt = conn.createStatement()) {
+			String queryre = this.rewriteSql(query.getQuery(),node);
+		    log.info("Ejecutando query en nodo remoto {}: {}", node, queryre);
+		    stmt.execute(queryre);
 		    ResultSet rs = stmt.getResultSet();
 
 		    synchronized (metadata) {
@@ -106,8 +120,9 @@ public class QueryService {
 
 	private List<Map<String, Object>> processLocal(QueryContextDTO query, List<ColumnMeta> metadata, String node) {
 		try (Statement stmt = engine.getCalciteConnection().createStatement()) {
-		    log.info("Ejecutando query en nodo local: {}", query.getQuery());
-		    stmt.execute(query.getQuery());
+			String queryre = this.rewriteSql(query.getQuery(),node);
+			log.info("Ejecutando query en nodo local: {}", queryre);
+		    stmt.execute(queryre);
 		    ResultSet rs = stmt.getResultSet();
 		    synchronized (metadata) {
 		        if (metadata.isEmpty()) {
@@ -149,4 +164,45 @@ public class QueryService {
         }
         return metadata;
     }
+    
+    @SuppressWarnings("deprecation")
+	private String rewriteSql(String originalSQL, String node) throws JSQLParserException {
+        net.sf.jsqlparser.statement.Statement stmt1 = CCJSqlParserUtil.parse(originalSQL);
+        Select select = (Select) stmt1;
+        PlainSelect plainSelect = (PlainSelect) select.getSelectBody();
+
+        // construimos una condición "dummy" inicial (1=0)
+        Expression finalCondition = new EqualsTo(new LongValue(1), new LongValue(0));
+
+        // procesar tabla principal (from)
+        FromItem from = plainSelect.getFromItem();
+        if (from instanceof Table table) {
+            EqualsTo condition = new EqualsTo();
+            condition.setLeftExpression(new Column(table.getAlias() != null ? table.getAlias().getName() : table.getName() + ".MPP_PARTITION"));
+            condition.setRightExpression(new StringValue(node));
+            finalCondition = new OrExpression(finalCondition, condition);
+        }
+
+        // procesar joins (nivel superior solamente)
+        if (plainSelect.getJoins() != null) {
+            for (Join join : plainSelect.getJoins()) {
+                if (join.getRightItem() instanceof Table table) {
+                    EqualsTo condition = new EqualsTo();
+                    condition.setLeftExpression(new Column(table.getAlias() != null ? table.getAlias().getName() : table.getName() + ".MPP_PARTITION"));
+                    condition.setRightExpression(new StringValue(node));
+                    finalCondition = new OrExpression(finalCondition, condition);
+                }
+            }
+        }
+
+        // combinar con el where existente (si hay)
+        if (plainSelect.getWhere() != null) {
+            plainSelect.setWhere(new AndExpression(plainSelect.getWhere(), finalCondition));
+        } else {
+            plainSelect.setWhere(finalCondition);
+        }
+
+        return plainSelect.toString();
+    }
+
 }

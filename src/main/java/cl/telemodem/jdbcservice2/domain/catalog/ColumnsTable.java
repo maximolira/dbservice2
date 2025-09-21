@@ -34,6 +34,7 @@ public class ColumnsTable extends ReadTable {
 		map.put("SIZE", SqlTypeName.INTEGER);
 		map.put("IS_NULLABLE", SqlTypeName.BOOLEAN);
 		map.put("COLUMN_COMMENT", SqlTypeName.VARCHAR);
+		map.put("MPP_PARTITION", SqlTypeName.VARCHAR);
 		return map;
 	}
 

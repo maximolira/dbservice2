@@ -11,6 +11,7 @@ import org.apache.calcite.rex.RexNode;
 import org.apache.calcite.sql.type.SqlTypeName;
 import org.springframework.context.ApplicationContext;
 
+import cl.telemodem.jdbcservice2.domain.services.EngineService;
 import cl.telemodem.jdbcservice2.domain.services.ProfileService;
 import cl.telemodem.jdbcservice2.domain.types.ReadTable;
 import cl.telemodem.jdbcservice2.infraestructure.confs.ApplicationContextUtils;
@@ -28,6 +29,7 @@ public class PrivilegesTable extends ReadTable {
 		map.put("PRIVILEGE", SqlTypeName.VARCHAR);
 		map.put("ON1", SqlTypeName.VARCHAR);
 		map.put("TO1", SqlTypeName.VARCHAR);
+		map.put("MPP_PARTITION", SqlTypeName.VARCHAR);
 		return map;
 	}
 
@@ -35,6 +37,7 @@ public class PrivilegesTable extends ReadTable {
 	public List<Object[]> select(DataContext root,List<RexNode> filters) {
 		ApplicationContext appCtx = ApplicationContextUtils.getApplicationContext();
 		var service =  appCtx.getBean("profileService", ProfileService.class);
+		EngineService engine =  appCtx.getBean("engineService", EngineService.class);
 		var priv = service.getPrivileges();
 		List<Object[]> list = new ArrayList<>();
 		for (Iterator<Map<String, String>> iterator = priv.iterator(); iterator.hasNext();) {
@@ -42,7 +45,8 @@ public class PrivilegesTable extends ReadTable {
 			list.add(new Object[]{
 				map.get("PRIVILEGE"),
 				map.get("ON"),
-				map.get("TO")
+				map.get("TO"),
+				engine.getClusterID()
 			});
 		}
 		return list;

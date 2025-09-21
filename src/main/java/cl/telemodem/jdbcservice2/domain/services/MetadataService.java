@@ -13,10 +13,12 @@ import cl.telemodem.jdbcservice2.domain.model.IndexDTO;
 
 import org.apache.calcite.schema.Table;
 import org.apache.calcite.sql.type.SqlTypeName;
+import org.springframework.context.ApplicationContext;
 import org.springframework.stereotype.Service;
 import cl.telemodem.jdbcservice2.domain.schemas.JdbcSchema;
 import cl.telemodem.jdbcservice2.domain.types.CustomTable;
 import cl.telemodem.jdbcservice2.domain.types.SaveableMutableTable;
+import cl.telemodem.jdbcservice2.infraestructure.confs.ApplicationContextUtils;
 import cl.telemodem.jdbcservice2.infraestructure.output.providers.BinDataProvider;
 import cl.telemodem.jdbcservice2.infraestructure.output.providers.HashMapDataProvider;
 import lombok.extern.log4j.Log4j2;
@@ -49,19 +51,21 @@ public class MetadataService {
 
 	
 	public List<Object[]> getAllProcedures(Map<String, JdbcSchema> schemas) {
+		ApplicationContext appCtx = ApplicationContextUtils.getApplicationContext();
+		EngineService engine =  appCtx.getBean("engineService", EngineService.class);
 		List<Object[]> list = new ArrayList<>();
 		for (Map.Entry<String, JdbcSchema> entry : schemas.entrySet()) {
             var schema = entry.getValue();
             Set<String> fnames = schema.getFunctionMap().keySet();
             for (Iterator<String> iterator = fnames.iterator(); iterator.hasNext();) {
 				String name = iterator.next();
-				list.add(new Object[] {"BASE","FUNCTION",entry.getKey() ,name});		
+				list.add(new Object[] {"BASE","FUNCTION",entry.getKey() ,name, engine.getClusterID()});		
 			}
             var procnames = schema.getProcedures().keySet();
             for (Iterator<String> iterator = procnames.iterator(); iterator.hasNext();) {
 				 String procname = iterator.next();
 				 String onlyProcName = procname.contains(".") ? procname.substring(procname.lastIndexOf(".") + 1) : procname;
-				 list.add(new Object[] {"BASE","SP",entry.getKey() ,onlyProcName});
+				 list.add(new Object[] {"BASE","SP",entry.getKey() ,onlyProcName,engine.getClusterID()});
 			}
 		}
 		
@@ -85,6 +89,8 @@ public class MetadataService {
 	
 	
 	private void getTableIndexBySchema(List<Object[]> list, JdbcSchema schema) {
+		ApplicationContext appCtx = ApplicationContextUtils.getApplicationContext();
+		EngineService engine =  appCtx.getBean("engineService", EngineService.class);
 		var tables = schema.getTableMap();
 		for (Map.Entry<String, Table> entry1 : tables.entrySet()) {
 			if(entry1.getValue() instanceof SaveableMutableTable) {
@@ -112,6 +118,7 @@ public class MetadataService {
 							0,
 							null,
 							(table.getProvider() instanceof BinDataProvider) || (table.getProvider() instanceof HashMapDataProvider) ? ((Short) DatabaseMetaData.tableIndexOther).intValue() : ((Short)DatabaseMetaData.tableIndexClustered).intValue(),
+							engine.getClusterID()	
 					});
 				}	
 			}
@@ -123,6 +130,8 @@ public class MetadataService {
 	
 	
 	private void getTableColumnsBySchema(List<Object[]> list, JdbcSchema schema) {
+		ApplicationContext appCtx = ApplicationContextUtils.getApplicationContext();
+		var engine =  appCtx.getBean("engineService", EngineService.class);
 		var tables = schema.getTableMap();
 		for (Map.Entry<String, Table> entry1 : tables.entrySet()) {
 			Map<String, SqlTypeName> columns = new HashMap<>();
@@ -137,7 +146,8 @@ public class MetadataService {
 		                entry2.getKey(),
 		                255,
 		                entry2.getValue(),
-		                comments
+		                comments,
+		                engine.getClusterID()
 		        });
 		    }
 		}

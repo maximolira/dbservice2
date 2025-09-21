@@ -7,8 +7,11 @@ import java.util.Map;
 import org.apache.calcite.DataContext;
 import org.apache.calcite.rex.RexNode;
 import org.apache.calcite.sql.type.SqlTypeName;
+import org.springframework.context.ApplicationContext;
 
+import cl.telemodem.jdbcservice2.domain.services.EngineService;
 import cl.telemodem.jdbcservice2.domain.types.ReadTable;
+import cl.telemodem.jdbcservice2.infraestructure.confs.ApplicationContextUtils;
 
 public class CatalogTable extends ReadTable {
 
@@ -19,9 +22,12 @@ public class CatalogTable extends ReadTable {
 	
 	@Override
 	public List<Object[]> select(DataContext root,List<RexNode> filters) {
+		ApplicationContext appCtx = ApplicationContextUtils.getApplicationContext();
+		var engine =  appCtx.getBean("engineService", EngineService.class);
 		List<Object[]> list = new ArrayList<>();
-		Object[] row = new Object[1];
+		Object[] row = new Object[2];
 		row[0] = "BASE";
+		row[1] = engine.getClusterID();
 		list.add(row);
 		return list;
 	}
@@ -29,7 +35,7 @@ public class CatalogTable extends ReadTable {
 
 	@Override
 	public Map<String, SqlTypeName> getTypes() {
-		return Map.of("TABLE_CAT", SqlTypeName.VARCHAR);
+		return Map.of("TABLE_CAT", SqlTypeName.VARCHAR,"MPP_PARTITION", SqlTypeName.VARCHAR);
 	}
 
 	@Override

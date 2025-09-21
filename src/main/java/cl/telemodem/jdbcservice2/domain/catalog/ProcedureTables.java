@@ -26,6 +26,7 @@ public class ProcedureTables extends ReadTable {
 		map.put("PROCEDURE_TYPE", SqlTypeName.VARCHAR);
 		map.put("TABLE_CAT", SqlTypeName.VARCHAR);
 		map.put("TABLE_SCHEM", SqlTypeName.VARCHAR);
+		map.put("MPP_PARTITION", SqlTypeName.VARCHAR);
 		return map;
 	}
 

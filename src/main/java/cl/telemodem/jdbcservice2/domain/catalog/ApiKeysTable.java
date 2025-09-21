@@ -32,6 +32,7 @@ public class ApiKeysTable extends ReadTable {
 		map.put("NAME", SqlTypeName.VARCHAR);
 		map.put("API_KEY", SqlTypeName.VARCHAR);
 		map.put("SCHEMA", SqlTypeName.VARCHAR);
+		map.put("MPP_PARTITION", SqlTypeName.VARCHAR);
 		return map;
 	}
 
