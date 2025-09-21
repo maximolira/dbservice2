@@ -26,7 +26,6 @@ import net.sf.jsqlparser.JSQLParserException;
 import net.sf.jsqlparser.expression.LongValue;
 import net.sf.jsqlparser.expression.StringValue;
 import net.sf.jsqlparser.expression.operators.conditional.AndExpression;
-import net.sf.jsqlparser.expression.operators.conditional.OrExpression;
 import net.sf.jsqlparser.expression.operators.relational.EqualsTo;
 import net.sf.jsqlparser.parser.CCJSqlParserUtil;
 import net.sf.jsqlparser.schema.Column;
@@ -137,7 +136,7 @@ public class QueryService {
 		try (Connection conn = DriverManager.getConnection(url, props);
 		    Statement stmt = conn.createStatement()) {
 			String queryre = this.rewriteSql(query.getQuery(),node);
-		    log.info("Ejecutando query en nodo remoto {}: {}", node, queryre);
+			log.info("Ejecutando query en nodo remoto {}: {}", node, queryre);
 		    stmt.execute(queryre);
 		    ResultSet rs = stmt.getResultSet();
 
@@ -155,7 +154,9 @@ public class QueryService {
 
 	private List<Map<String, Object>> processLocal(QueryContextDTO query, List<ColumnMeta> metadata, String node) {
 		try (Statement stmt = engine.getCalciteConnection().createStatement()) {
-			String queryre = this.rewriteSql(query.getQuery(),node);
+			log.info(this.rewriteSql(query.getQuery(),node));
+			//String queryre = this.rewriteSql(query.getQuery(),node);
+			String queryre = query.getQuery();
 			log.info("Ejecutando query en nodo local: {}", queryre);
 		    stmt.execute(queryre);
 		    ResultSet rs = stmt.getResultSet();
@@ -207,36 +208,39 @@ public class QueryService {
         PlainSelect plainSelect = (PlainSelect) select.getSelectBody();
 
         // construimos una condición "dummy" inicial (1=0)
-        Expression finalCondition = new EqualsTo(new LongValue(1), new LongValue(0));
-
+        Expression finalCondition = new EqualsTo(new LongValue(1), new LongValue(1));
+        Boolean found = false;
         // procesar tabla principal (from)
         FromItem from = plainSelect.getFromItem();
         if (from instanceof Table table) {
+        	found = true;
             EqualsTo condition = new EqualsTo();
-            condition.setLeftExpression(new Column(table.getAlias() != null ? table.getAlias().getName() : table.getName() + ".MPP_PARTITION"));
+            //String tablename = table.getFullyQualifiedName().split("\\.")[1];
+            condition.setLeftExpression(new Column((table.getAlias() != null ? table.getAlias().getName()+"." : "") + "MPP_PARTITION"));
             condition.setRightExpression(new StringValue(node));
-            finalCondition = new OrExpression(finalCondition, condition);
+            finalCondition = new AndExpression(finalCondition, condition);
         }
 
         // procesar joins (nivel superior solamente)
         if (plainSelect.getJoins() != null) {
             for (Join join : plainSelect.getJoins()) {
                 if (join.getRightItem() instanceof Table table) {
+                	found = true;
                     EqualsTo condition = new EqualsTo();
-                    condition.setLeftExpression(new Column(table.getAlias() != null ? table.getAlias().getName() : table.getName() + ".MPP_PARTITION"));
+                    condition.setLeftExpression(new Column((table.getAlias() != null ? table.getAlias().getName() : table.getName()) + ".MPP_PARTITION"));
                     condition.setRightExpression(new StringValue(node));
-                    finalCondition = new OrExpression(finalCondition, condition);
+                    finalCondition = new AndExpression(finalCondition, condition);
                 }
             }
         }
 
-        // combinar con el where existente (si hay)
-        if (plainSelect.getWhere() != null) {
-            plainSelect.setWhere(new AndExpression(plainSelect.getWhere(), finalCondition));
-        } else {
-            plainSelect.setWhere(finalCondition);
+        if(found) {
+        	if (plainSelect.getWhere() != null) {
+                plainSelect.setWhere(new AndExpression(plainSelect.getWhere(), finalCondition));
+            } else {
+                plainSelect.setWhere(finalCondition);
+            }	
         }
-
         return plainSelect.toString();
     }
 

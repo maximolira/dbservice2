@@ -81,9 +81,13 @@ public abstract class ReadTable extends AbstractTable implements FilterableTable
 			Map<String, Object> map = iterator.next();
 			var obj = new Object[columnNames.size()+1];
 			for (int i = 0; i < columnNames.size(); i++) {
-				obj[i]= map.get(columnNames.get(i));
+				String columnname = columnNames.get(i);
+				if(columnname.equals("MPP_PARTITION")) {
+					obj[i]= engine.getClusterID();
+				} else {
+					obj[i]= map.get(columnname);	
+				}	
 			}
-			obj[columnNames.size()]=engine.getClusterID();
 			returnable.add(obj);
 		}
 		return returnable;

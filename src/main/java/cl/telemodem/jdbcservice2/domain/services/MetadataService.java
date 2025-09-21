@@ -112,13 +112,14 @@ public class MetadataService {
 							schema.getName().toUpperCase(),
 							index.getValue().toUpperCase(),
 							index.getKey().toUpperCase(),
+							engine.getClusterID(),
 							null,
 							null,
 							pos,
 							0,
 							null,
 							(table.getProvider() instanceof BinDataProvider) || (table.getProvider() instanceof HashMapDataProvider) ? ((Short) DatabaseMetaData.tableIndexOther).intValue() : ((Short)DatabaseMetaData.tableIndexClustered).intValue(),
-							engine.getClusterID()	
+							
 					});
 				}	
 			}
@@ -146,8 +147,9 @@ public class MetadataService {
 		                entry2.getKey(),
 		                255,
 		                entry2.getValue(),
-		                comments,
-		                engine.getClusterID()
+		                engine.getClusterID(),
+		                comments
+		                
 		        });
 		    }
 		}

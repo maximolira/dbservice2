@@ -1,6 +1,7 @@
 package cl.telemodem.jdbcservice2.domain.catalog;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -35,7 +36,10 @@ public class CatalogTable extends ReadTable {
 
 	@Override
 	public Map<String, SqlTypeName> getTypes() {
-		return Map.of("TABLE_CAT", SqlTypeName.VARCHAR,"MPP_PARTITION", SqlTypeName.VARCHAR);
+		Map<String, SqlTypeName> map = new HashMap<>();
+		map.put("MPP_PARTITION", SqlTypeName.VARCHAR);
+		map.put("TABLE_CAT", SqlTypeName.VARCHAR);
+		return map;
 	}
 
 	@Override

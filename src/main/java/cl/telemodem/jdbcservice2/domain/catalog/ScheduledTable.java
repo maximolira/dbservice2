@@ -44,9 +44,9 @@ public class ScheduledTable extends ReadTable {
 			Map<String, String> map = iterator.next();
 			list.add(new Object[]{
 				map.get("CRON"),
+				engine.getClusterID(),
 				map.get("NAME"),
-				map.get("SQL"),
-				engine.getClusterID()
+				map.get("SQL")
 			});
 		}
 		return list;

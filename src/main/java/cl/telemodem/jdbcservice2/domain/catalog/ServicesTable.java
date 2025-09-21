@@ -50,8 +50,8 @@ public class ServicesTable extends ReadTable {
 			list.add(new Object[]{
 				map.get("USER"),
 				map.get("URL"),
-				map.get("NAME"),
-				engine.getClusterID()
+				engine.getClusterID(),
+				map.get("NAME")
 			});
 		}
 		return list;
