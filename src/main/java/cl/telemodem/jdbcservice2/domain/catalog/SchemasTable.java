@@ -43,7 +43,7 @@ public class SchemasTable extends ReadTable {
 			row[0] = "BASE";
 			row[1] = schemaName;
 			row[2] = service.getAllSchemas().get(schemaName).getLastReadOffset().toString();
-			row[2] = service.getClusterID();
+			row[3] = service.getClusterID();
 			list.add(row);
 		}
 		return list;

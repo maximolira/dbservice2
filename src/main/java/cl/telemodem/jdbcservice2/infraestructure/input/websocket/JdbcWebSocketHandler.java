@@ -65,7 +65,6 @@ public class JdbcWebSocketHandler extends TextWebSocketHandler {
         }
 
         Boolean direct = Boolean.parseBoolean(params.getOrDefault("direct", "false"));
-        String respondAs = params.getOrDefault("respondAs", engine.getClusterID());
         log.info("coneccion de tipo: {}",direct);
         JSONObject userSession = this.session.getSession(authCode);
         if (!this.session.validate(authCode, engine.getAllSchemas())) {
@@ -76,7 +75,7 @@ public class JdbcWebSocketHandler extends TextWebSocketHandler {
 
         webSocketSession.getAttributes().put("username", userSession.getString("username"));
         webSocketSession.getAttributes().put("direct", direct);
-        webSocketSession.getAttributes().put("respondAs", respondAs);
+        
         
         sessions.put(userSession.getString("username"), webSocketSession);
         if (!direct) {
@@ -135,7 +134,6 @@ public class JdbcWebSocketHandler extends TextWebSocketHandler {
     	log.info("handler::"+message);
         String username = (String) webSocketSession.getAttributes().get("username");
         Boolean direct = (Boolean) webSocketSession.getAttributes().get("direct");
-        String respondAs = (String) webSocketSession.getAttributes().get("respondAs");
         try {
             // ⚡ 1. Verificar si este nodo es líder
         	if (!cluster.isLeader() && !direct) {

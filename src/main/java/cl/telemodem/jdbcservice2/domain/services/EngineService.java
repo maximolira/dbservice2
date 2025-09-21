@@ -250,7 +250,8 @@ public class EngineService implements EnginePort {
             String upper = originalSql.toUpperCase().trim();
             if (upper.matches(".*WITH\\s*\\(.*\\)$") && upper.startsWith("SELECT")) {
                 int idx = upper.lastIndexOf("WITH");
-                String options = upper.substring(idx + 4).trim(); // "(NO_MVCC)" por ej.
+                String options = originalSql.substring(idx + 4).trim(); // "(NO_MVCC)" por ej.
+                //aqui a veces me "como" la ultima letra de la query
                 originalSql = originalSql.substring(0, idx).trim(); // quitar el WITH(...) del SQL real
 
                 if (options.startsWith("(") && options.endsWith(")")) {
