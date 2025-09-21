@@ -155,8 +155,8 @@ public class QueryService {
 	private List<Map<String, Object>> processLocal(QueryContextDTO query, List<ColumnMeta> metadata, String node) {
 		try (Statement stmt = engine.getCalciteConnection().createStatement()) {
 			log.info(this.rewriteSql(query.getQuery(),node));
-			//String queryre = this.rewriteSql(query.getQuery(),node);
-			String queryre = query.getQuery();
+			String queryre = this.rewriteSql(query.getQuery(),node);
+			//String queryre = query.getQuery();
 			log.info("Ejecutando query en nodo local: {}", queryre);
 		    stmt.execute(queryre);
 		    ResultSet rs = stmt.getResultSet();
