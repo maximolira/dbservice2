@@ -89,25 +89,52 @@ public class SQLMppTest extends BaseMPPTest {
     
     @Test
     @Tag("mpp-tests")
-    @DisplayName("Validación de creación y eliminación de usuario en cluster")
+    @DisplayName("Validación de creacion de TABLA e INSERT. se comprueba con SELECT directo al nodo")
     void validateSQL001() throws Exception {
         String sql0 = "CREATE TABLE admin.testtable(ID INTEGER,NAME VARCHAR(255),AGE INTEGER) PI=ID type='BIN'";
-        this.executeStatement(new String[] {sql0},"admin","admin");
+        this.executeStatement(new String[]{sql0}, "admin", "admin");
 
-        
-        this.executeStatement(new String[] {"INSERT INTO admin.testtable(ID,NAME,AGE) VALUES (1,'names1',30)"},"admin","admin");
+        this.executeStatement(new String[]{
+                "INSERT INTO admin.testtable(ID,NAME,AGE) VALUES (1,'names1',30)"
+        }, "admin", "admin");
+
         String sql = "select * from admin.testtable where ID = 1";
-        ResultSet result = this.executeStatement(new String[] {sql},"admin","admin");
+        ResultSet result = this.executeStatement(new String[]{sql}, "admin", "admin");
         Assertions.assertTrue(result.next(), "El ResultSet está vacío.");
         Assertions.assertEquals("names1", result.getString("NAME"));
         String destino = result.getString("MPP_PARTITION");
+
         Assertions.assertFalse(result.next());
         result.close();
 
-        
-        String sqldestino = "select * from admin.testtable where ID = 1 with(NODE "+destino+")";
-        ResultSet resultD = this.executeStatement(new String[] {sqldestino},"admin","admin");
-        Assertions.assertTrue(resultD.next(), "El ResultSet del nodo está vacío.");
-        Assertions.assertEquals("names1", result.getString("NAME"));
+        // ---- calcular los otros dos nodos ----
+        String[] allNodes = {"dev1-", "dev2-", "dev3-"};
+        String serverno1 = null;
+        String serverno2 = null;
+        for (String node : allNodes) {
+            if (!node.startsWith(destino)) {
+                if (serverno1 == null) {
+                    serverno1 = node;
+                } else {
+                    serverno2 = node;
+                }
+            }
+        }
+
+        // Validar directamente contra el nodo de destino
+        String sqldestino = "select * from admin.testtable where ID = 1 with(NODE " + destino + ")";
+        ResultSet resultD = this.executeStatement(new String[]{sqldestino}, "admin", "admin");
+        Assertions.assertTrue(resultD.next(), "El ResultSet del nodo destino está vacío.");
+        Assertions.assertEquals("names1", resultD.getString("NAME"));
+        resultD.close();
+
+        // Opcional: validar que en los otros nodos no está
+        for (String server : new String[]{serverno1, serverno2}) {
+            String sqlOther = "select * from admin.testtable where ID = 1 with(NODE " + server + ")";
+            ResultSet resultOther = this.executeStatement(new String[]{sqlOther}, "admin", "admin");
+            Assertions.assertFalse(resultOther.next(), "El registro no debería estar en " + server);
+            resultOther.close();
+        }
     }
+
 }
