@@ -91,7 +91,7 @@ public class BinDataProvider implements DataProviderOutputPort {
 	    try (RandomAccessFile raf = new RandomAccessFile(file, "rw")) {
 	        raf.seek(offset);
             raf.writeByte(0);
-	        addAll(List.of(row));
+	        //addAll(List.of(row));
 	    } catch (IOException e) {
 	        throw new RuntimeException("Error updating record", e);
 	    }

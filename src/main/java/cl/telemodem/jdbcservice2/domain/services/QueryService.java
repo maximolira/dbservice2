@@ -59,6 +59,9 @@ public class QueryService {
         List<ColumnMeta> metadata = new ArrayList<>();
         if(query.getAffectedNode().equals("all")) {
         	allMembers(query, members, executor, futures, schema, metadata);	
+        } else if(query.getDirect()) {
+        	query.setAffectedNode(engine.getClusterID());
+        	oneMember(query, executor,futures,schema,metadata);
         } else {
         	oneMember(query, executor,futures,schema,metadata);
         }

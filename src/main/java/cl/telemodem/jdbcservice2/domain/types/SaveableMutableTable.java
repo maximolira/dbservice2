@@ -392,26 +392,37 @@ public class SaveableMutableTable extends MutableTable {
 	     callTrigger("INSERT", transformedRows);
 	}
 	
-	private void updateIndexes(List<Long> offsets,List<Map<String, Object>> transformedRows) {
-		for (int i = 0; i < transformedRows.size(); i++) {
-	         String rowId = (String) transformedRows.get(i).get("MVCC_ROW_ID");
-	         long globalOffset = offsets.get(i);
-	         Map<String,Object> rowPointer = Map.of("mvcc_row_id",rowId,"offset",globalOffset);
-	         for (Iterator<IndexDTO> iterator = indexesList.iterator(); iterator.hasNext();) {
-	        	IndexDTO fieldIndexed = iterator.next();
-				Object indexField = transformedRows.get(i).get(fieldIndexed.getValue());
-				List<Map<String, Object>> rows = box.get(fieldIndexed.getValue()).search(indexField.toString());
-				if(rows != null){
-					rows.add(rowPointer);
-					box.get(fieldIndexed.getValue()).insert(indexField.toString(), rows);
-				} else {
-					List<Map<String,Object>> newList = new ArrayList<>();
-					newList.add(rowPointer);
-					box.get(fieldIndexed.getValue()).insert(indexField.toString(), newList);
-				}
-	         }
+	private void updateIndexes(List<Long> offsets, List<Map<String, Object>> transformedRows) {
+	    for (int i = 0; i < transformedRows.size(); i++) {
+	        String rowId = (String) transformedRows.get(i).get("MVCC_ROW_ID");
+	        long newOffset = offsets.get(i);
+
+	        // Puntero actualizado
+	        Map<String,Object> rowPointer = Map.of(
+	            "mvcc_row_id", rowId,
+	            "offset", newOffset
+	        );
+
+	        // Actualizar todos los índices de esta fila
+	        for (IndexDTO fieldIndexed : indexesList) {
+	            Object indexField = transformedRows.get(i).get(fieldIndexed.getValue());
+	            if (indexField == null) continue;
+
+	            List<Map<String, Object>> rows = box.get(fieldIndexed.getValue()).search(indexField.toString());
+	            if (rows != null) {
+	                // Reemplazar si ya existe el mismo rowId
+	                rows.removeIf(r -> rowId.equals(r.get("mvcc_row_id")));
+	                rows.add(rowPointer);
+	                box.get(fieldIndexed.getValue()).insert(indexField.toString(), rows);
+	            } else {
+	                List<Map<String,Object>> newList = new ArrayList<>();
+	                newList.add(rowPointer);
+	                box.get(fieldIndexed.getValue()).insert(indexField.toString(), newList);
+	            }
+	        }
 	    }
 	}
+
 	
 	@Override
 	public void update(Multimap<Condition.Operator,Condition> conditions, List<Map<String, Object>> updatedDatas) {
