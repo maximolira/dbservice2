@@ -14,6 +14,7 @@ import org.apache.calcite.rex.RexNode;
 import org.apache.calcite.sql.type.SqlTypeName;
 import org.springframework.context.ApplicationContext;
 
+import cl.telemodem.jdbcservice2.domain.services.EngineService;
 import cl.telemodem.jdbcservice2.domain.services.ExternalService;
 import cl.telemodem.jdbcservice2.infraestructure.confs.ApplicationContextUtils;
 import cl.telemodem.jdbcservice2.infraestructure.confs.DatasourceExternalConfig;
@@ -72,6 +73,7 @@ public class ExternalView extends ReadTable {
                     String columnType = metaData.getColumnTypeName(i);
                     types.put(columnName, service.mapExternalTypeToInternal(columnType));
                 }
+                types.put("MPP_PARTITION", SqlTypeName.VARCHAR);
           
         } catch (Exception e) {
         	e.printStackTrace();
@@ -90,13 +92,14 @@ public class ExternalView extends ReadTable {
 		List<Object[]> rows = new ArrayList<>();
 		ApplicationContext appCtx = ApplicationContextUtils.getApplicationContext();
 		var service =  appCtx.getBean("externalService", ExternalService.class);
+		var engine =  appCtx.getBean("engineService", EngineService.class);
         try {
         	try(Connection connection = DatasourceExternalConfig.getConnection(jdbcUrl, createConnectionProperties())){
 
                 Statement statement = connection.createStatement();
                 ResultSet resultSet = statement.executeQuery(this.sqlQuery);
                 ResultSetMetaData metaData = resultSet.getMetaData();
-                int columnCount = metaData.getColumnCount();
+                int columnCount = metaData.getColumnCount()+1;
                 Map<String, SqlTypeName> columnTypes = getTypes();
                 List<String> columnNames = new ArrayList<>(columnTypes.keySet());
                 
@@ -105,9 +108,14 @@ public class ExternalView extends ReadTable {
                     Object[] row = new Object[columnCount];
                     for (int i = 0; i < columnNames.size(); i++) {
                         String columnName = columnNames.get(i);
-                        int columnIndex = getColumnIndex(metaData, columnName);
-                        Object value = resultSet.getObject(columnIndex);
-                        row[i] = service.extractValue(value,columnTypes.get(columnName) );
+                        if(columnName.equals("MPP_PARTITION")) {
+                        	row[i] = engine.getClusterID();
+                        } else {
+                        	int columnIndex = getColumnIndex(metaData, columnName);
+                            Object value = resultSet.getObject(columnIndex);
+                            row[i] = service.extractValue(value,columnTypes.get(columnName) );	
+                        }
+                        
                     }
                     rows.add(row);
                     counter++;
