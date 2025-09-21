@@ -50,21 +50,21 @@ public class SQLMppTest extends BaseWALTest {
     @Tag("mpp-tests")
     @DisplayName("Validación de creación y eliminación de usuario en cluster")
     void validateSQL001() throws Exception {
-        String sql0 = "CREATE USER testuser IDENTIFIED BY 'testing'";
+        String sql0 = "CREATE TABLE admin.testtable(ID INTEGER,NAME VARCHAR(255),AGE INTEGER) PI=ID type='BIN'";
         this.executeStatement(new String[] {sql0},"admin","admin");
 
-        String sql = "SELECT * FROM BASE.SCHEMAS WHERE TABLE_SCHEM = 'TESTUSER'";
+        
+        this.executeStatement(new String[] {"INSERT INTO admin.testtable(ID,NAME,AGE) VALUES (1,'names1',30)"},"admin","admin");
+        this.executeStatement(new String[] {"INSERT INTO admin.testtable(ID,NAME,AGE) VALUES (2,'names2',31)"},"admin","admin");
+        this.executeStatement(new String[] {"INSERT INTO admin.testtable(ID,NAME,AGE) VALUES (3,'names3',32)"},"admin","admin");
+        
+        String sql = "select * from admin.testtable where ID = 1";
         ResultSet result = this.executeStatement(new String[] {sql},"admin","admin");
         Assertions.assertTrue(result.next(), "El ResultSet está vacío.");
-        Assertions.assertEquals("BASE", result.getString("TABLE_CAT"));
+        Assertions.assertEquals("names1", result.getString("NAME"));
+        String destino = result.getString("MPP_PARTITION");
         Assertions.assertFalse(result.next());
         result.close();
 
-        String sql1 = "DROP USER testuser";
-        this.executeStatement(new String[] {sql1},"admin","admin");
-
-        String sql2 = "SELECT * FROM BASE.SCHEMAS WHERE TABLE_SCHEM = 'TESTUSER'";
-        ResultSet result2 = this.executeStatement(new String[] {sql2},"admin","admin");
-        Assertions.assertFalse(result2.next(), "El usuario no se eliminó?.");
     }
 }

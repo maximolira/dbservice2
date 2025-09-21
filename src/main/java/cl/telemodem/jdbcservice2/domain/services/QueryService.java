@@ -57,8 +57,53 @@ public class QueryService {
         DriverManager.registerDriver(new JDBCDriver());
 
         List<ColumnMeta> metadata = new ArrayList<>();
+        if(query.getAffectedNode().equals("all")) {
+        	allMembers(query, members, executor, futures, schema, metadata);	
+        } else {
+        	oneMember(query, executor,futures,schema,metadata);
+        }
+        
 
-        for (String node : members) {
+        // Combinar resultados de todos los nodos en una sola lista
+        List<Map<String, Object>> allRows = new ArrayList<>();
+        for (List<Map<String, Object>> nodeRows : futures.stream().map(CompletableFuture::join).toList()) {
+            allRows.addAll(nodeRows);
+        }
+
+        executor.shutdown();
+
+        // Crear iterador con metadata
+        QueryResultIterator iter = new QueryResultIterator(allRows, metadata);
+        query.setResultIterator(iter);
+        query.setHasResultSet(true);
+    }
+
+	private void oneMember(QueryContextDTO query, ExecutorService executor,
+			List<CompletableFuture<List<Map<String, Object>>>> futures, JdbcSchema schema, List<ColumnMeta> metadata) {
+		String node = query.getAffectedNode();
+		futures.add(CompletableFuture.supplyAsync(() -> {
+        	QueryContextConfiguration.setQuery(query);
+            try {
+                if (node.equals(engine.getClusterID())) {
+                    return processLocal(query, metadata, node);
+                } else {
+                	if(cluster.isLeader()) {
+                		return processRemote(query, schema, metadata, node);
+                	} else {
+                		return new ArrayList<>();
+                	}
+                }
+              
+            } catch (Exception e) {
+                throw new RuntimeException("Error ejecutando query en nodo " + node, e);
+            }
+        }, executor));
+		
+	}
+
+	private void allMembers(QueryContextDTO query, List<String> members, ExecutorService executor,
+			List<CompletableFuture<List<Map<String, Object>>>> futures, JdbcSchema schema, List<ColumnMeta> metadata) {
+		for (String node : members) {
             futures.add(CompletableFuture.supplyAsync(() -> {
             	QueryContextConfiguration.setQuery(query);
                 try {
@@ -77,20 +122,7 @@ public class QueryService {
                 }
             }, executor));
         }
-
-        // Combinar resultados de todos los nodos en una sola lista
-        List<Map<String, Object>> allRows = new ArrayList<>();
-        for (List<Map<String, Object>> nodeRows : futures.stream().map(CompletableFuture::join).toList()) {
-            allRows.addAll(nodeRows);
-        }
-
-        executor.shutdown();
-
-        // Crear iterador con metadata
-        QueryResultIterator iter = new QueryResultIterator(allRows, metadata);
-        query.setResultIterator(iter);
-        query.setHasResultSet(true);
-    }
+	}
 
 	private List<Map<String, Object>> processRemote(QueryContextDTO query, JdbcSchema schema, List<ColumnMeta> metadata,
 			String node) {

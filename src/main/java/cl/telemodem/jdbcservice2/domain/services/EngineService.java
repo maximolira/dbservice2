@@ -38,6 +38,7 @@ import cl.telemodem.jdbcservice2.application.output.WALOutputPort;
 import cl.telemodem.jdbcservice2.domain.core.DroolsGlobal;
 import cl.telemodem.jdbcservice2.domain.core.GenericConverter;
 import cl.telemodem.jdbcservice2.domain.core.QueryContextConfiguration;
+import cl.telemodem.jdbcservice2.domain.core.WALQueryHandler;
 import cl.telemodem.jdbcservice2.domain.events.EventSQLStatement;
 import cl.telemodem.jdbcservice2.domain.model.QueryContextDTO;
 import cl.telemodem.jdbcservice2.domain.schemas.BaseSchema;
@@ -136,6 +137,8 @@ public class EngineService implements EnginePort {
 	
 	@Autowired
 	private BackgroundOutputPort leaderElectionTask;
+	
+	@Autowired WALQueryHandler walHandler;
 	
 	@Getter
 	private CalciteConnection calciteConnection;
@@ -242,39 +245,23 @@ public class EngineService implements EnginePort {
         try {
             this.owner.set(owner.toUpperCase());
             String queryId = this.generateRandomString(10);
-            Boolean collect = originalSql.toUpperCase().trim().startsWith("DESCRIBE ");
-            if(collect) {
-            	originalSql = originalSql.substring(9);
-            }
-            boolean withMvcc = true; // por defecto usamos MVCC
-            String upper = originalSql.toUpperCase().trim();
-            if (upper.matches(".*WITH\\s*\\(.*\\)$") && upper.startsWith("SELECT")) {
-                int idx = upper.lastIndexOf("WITH");
-                String options = originalSql.substring(idx + 4).trim(); // "(NO_MVCC)" por ej.
-                //aqui a veces me "como" la ultima letra de la query
-                originalSql = originalSql.substring(0, idx).trim(); // quitar el WITH(...) del SQL real
-
-                if (options.startsWith("(") && options.endsWith(")")) {
-                    String inside = options.substring(1, options.length() - 1).trim(); 
-                    for (String opt : inside.split(",")) {
-                        if (opt.trim().equalsIgnoreCase("NO_MVCC")) {
-                            withMvcc = false;
-                        }
-                    }
-                }
-            }
+            
             var queryDTO = new QueryContextDTO();
-            queryDTO.setWithMvcc(withMvcc);
             queryDTO.setSnapshotId(snapshotId);
             queryDTO.setQueryId(queryId);
             queryDTO.setQuery(originalSql);
             queryDTO.setUndone(false);
             queryDTO.setBackground(isBg);
             queryDTO.setDirect(isDirect);
-            queryDTO.setCollectStatistics(collect);
             queryDTO.setOwner(owner.toUpperCase().trim());
     		queryDTO.setHasResultSet(false);
     		queryDTO.setHasError(false);
+            
+    		walHandler.resolveDescribe(queryDTO);
+    		walHandler.resolveWith(queryDTO);
+            
+            
+            
             QueryContextConfiguration.setQuery(queryDTO);
             KieSession kieSession = kieContainer.newKieSession();
             Map<String, String> salida = new HashMap<>();
