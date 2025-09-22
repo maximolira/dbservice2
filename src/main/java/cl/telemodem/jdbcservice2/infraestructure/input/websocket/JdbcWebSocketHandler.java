@@ -85,6 +85,7 @@ public class JdbcWebSocketHandler extends TextWebSocketHandler {
     /** Método helper para reintentar envío */
     private void sendInitialMessageWithRetry(WebSocketSession session, String username, int attempt) {
         try {
+        	log.info("cluster initial entry::{}",cluster.getEntryEndpointUrl());
             session.sendMessage(new TextMessage(cluster.getEntryEndpointUrl()));
             log.info("entrypoint inicial enviado a {}", username);
         } catch (Exception e) {

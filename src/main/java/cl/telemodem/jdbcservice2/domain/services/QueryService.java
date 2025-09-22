@@ -128,6 +128,7 @@ public class QueryService {
 
 	private List<Map<String, Object>> processRemote(QueryContextDTO query, JdbcSchema schema, List<ColumnMeta> metadata,
 			String node) {
+		log.info("conectando a nodo {} con url: {}",node,localNode.getEntryUrl(node));
 		String url = localNode.getEntryUrl(node).replace("ws://", "jdbc:service:").replace("/ws/jdbc", "");
 		Properties props = new Properties();
 		props.setProperty("user", engine.getOwner().get());
