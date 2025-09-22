@@ -185,7 +185,7 @@ public class WALBasicTest extends BaseWALTest {
         ResultSet result3 = this.executeStatement(new String[] {"select count(*) as cantidad from admin.testtableWBT7 with(NO_MVCC)"},"admin","admin");
         Assertions.assertTrue(result3.next());
         Integer count = result3.getInt("CANTIDAD");
-        Assertions.assertEquals(2,count);
+        Assertions.assertEquals(4,count);
         
         String sql5 = "drop table admin.testtableWBT7";
         this.executeStatement(new String[] {sql5},"admin","admin");

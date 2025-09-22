@@ -7,6 +7,7 @@ import org.junit.jupiter.api.Test;
 import cl.telemodem.jdbcservice2.integration.BaseMPPTest;
 import org.junit.jupiter.api.Assertions;
 
+
 public class SQLMppTest extends BaseMPPTest {
 
     private final String table = "admin.testtable";
@@ -157,4 +158,49 @@ public class SQLMppTest extends BaseMPPTest {
 			}
         });
     }
+    @Test
+    @Tag("mpp-tests")
+    @DisplayName("ALTER TABLE ADD nueva columna y validar inserción")
+    void testAlterTableAddColumn() throws Exception {
+        withTable("CREATE TABLE " + table + "(ID INTEGER, NAME VARCHAR, AGE INTEGER) PI=ID type='BIN'", () -> {
+            try {
+                executeStatement(new String[]{"ALTER TABLE " + table + " ADD new_col VARCHAR"}, "admin", "admin");
+                
+                Thread.sleep(1000);
+                
+                insertRow("INSERT INTO " + table + "(ID, NAME, AGE, new_col) VALUES (1,'name1',30,'extra')");
+
+                try (ResultSet rs = selectFromTable("SELECT new_col FROM " + table + " WHERE ID=1")) {
+                    Assertions.assertTrue(rs.next(), "El ResultSet está vacío.");
+                    Assertions.assertEquals("extra", rs.getString("new_col"));
+                }
+            } catch (Exception e) {
+                e.printStackTrace();
+            }
+        });
+    }
+
+    @Test
+    @Tag("mpp-tests")
+    @DisplayName("ALTER TABLE DROP columna y validar inserción sin columna")
+    void testAlterTableDropColumn() throws Exception {
+        withTable("CREATE TABLE " + table + "(ID INTEGER, NAME VARCHAR, AGE INTEGER) PI=ID type='BIN'", () -> {
+            try {
+                // Primero agregamos columna para luego eliminarla
+                executeStatement(new String[]{"ALTER TABLE " + table + " ADD temp_col VARCHAR"}, "admin", "admin");
+                executeStatement(new String[]{"ALTER TABLE " + table + " DROP COLUMN temp_col"}, "admin", "admin");
+
+                // Verificación: podemos insertar sin la columna eliminada
+                insertRow("INSERT INTO " + table + "(ID, NAME, AGE) VALUES (1,'name1',30)");
+
+                try (ResultSet rs = selectFromTable("SELECT * FROM " + table + " WHERE ID=1")) {
+                    Assertions.assertTrue(rs.next(), "El ResultSet está vacío.");
+                    Assertions.assertEquals("name1", rs.getString("NAME"));
+                }
+            } catch (Exception e) {
+                e.printStackTrace();
+            }
+        });
+    }
+
 }

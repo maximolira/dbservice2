@@ -48,6 +48,7 @@ public class BaseMPPTest {
 	
 	private static Process node2;
     private static Process node3;
+    
 
     @BeforeAll
     static void startClusterNodes() throws Exception {
@@ -103,6 +104,7 @@ public class BaseMPPTest {
 
     @AfterAll
     static void stopClusterNodes() {
+    	
         if (node2 != null) node2.destroy();
         if (node3 != null) node3.destroy();
     }

@@ -1,13 +1,17 @@
 package cl.telemodem.jdbcservice2.integration;
 
+import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
+import java.util.Comparator;
+
 import cl.telemodem.jdbcservice2.infraestructure.jdbc.JDBCDriver;
 import org.apache.commons.lang.StringUtils;
 import org.junit.jupiter.api.BeforeAll;
@@ -22,10 +26,23 @@ public class BaseSQLTest {
 			tempDir = Files.createTempDirectory("bin_table_test_");
 			System.setProperty("TABLES_FILEPATH",tempDir.toString());
 			System.setProperty("CATALOG_SNAPSHOT_TIME","30000");
+			cleanDirectory(tempDir.toString());
 		} catch (IOException e) {
 			e.printStackTrace();
 		}
 	}
+
+	private static void cleanDirectory(String dirPath) throws IOException {
+        if (dirPath == null) return;
+        Path path = Paths.get(dirPath);
+        if (Files.exists(path)) {
+            Files.walk(path)
+                .sorted(Comparator.reverseOrder())
+                .map(Path::toFile)
+                .forEach(File::delete);
+        }
+        Files.createDirectories(path);
+    }
 	
 	protected ResultSet executeStatement(String[] sql,String username,String password) throws SQLException, ClassNotFoundException {
 		DriverManager.registerDriver(new JDBCDriver());
