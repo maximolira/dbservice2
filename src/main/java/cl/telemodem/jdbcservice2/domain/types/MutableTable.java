@@ -6,9 +6,12 @@ import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
+import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ConcurrentMap;
 import java.util.function.BiPredicate;
 import java.util.stream.Collectors;
 import cl.telemodem.jdbcservice2.domain.core.StreamingEnumerator;
@@ -104,7 +107,9 @@ public abstract class MutableTable implements ModifiableTable, CustomTable,Filte
 	@Getter
 	protected transient ConcurrentLRUCache<String, List<Map<String,Object>>> cache = new ConcurrentLRUCache<>(1500);
 
-		
+	@Getter
+	private ConcurrentMap<String,Integer> autonumbers = new ConcurrentHashMap<>();	
+	
 	@Getter
 	protected final Map<String, Map<String,Object>> triggers = new HashMap<>();
 	
@@ -365,12 +370,26 @@ public abstract class MutableTable implements ModifiableTable, CustomTable,Filte
         Map<String, Object> transformed = new HashMap<>();
         for (Map.Entry<String,Object> entry : row.entrySet()) {
             String col = entry.getKey().toUpperCase();
-            Object value = entry.getValue();
+            Object value = entry.getValue();	
             Map<String,Object> typeDef = getDataType(col);
-            Class<?> targetType = (Class<?>) typeDef.get("javaClass");
-            GenericConverter converter = new GenericConverter(targetType);
-            transformed.put(col, value == null ? null : converter.apply(String.valueOf(value)));
+            var columntype = columnSchema.get(col);
+            if(columntype.equals(SqlTypeName.DATE) && value instanceof Long) {
+            	transformed.put(col, ((Long) value).intValue());
+            } else if(columntype.equals(SqlTypeName.TIMESTAMP) && value instanceof Long) {
+            	transformed.put(col, value);
+            } else {
+            	Class<?> targetType = (Class<?>) typeDef.get("defaultJavaClass");
+                GenericConverter converter = new GenericConverter(targetType);
+                transformed.put(col, value == null ? null : converter.apply(String.valueOf(value)));	
+            }
         }
+        var keys = new ArrayList<>(autonumbers.keySet());
+        for (Iterator<String> iterator = keys.iterator(); iterator.hasNext();) {
+			String colauto = iterator.next();
+			Integer newvalue = autonumbers.get(colauto) + 1;
+			autonumbers.put(colauto, newvalue);
+			transformed.put(colauto,newvalue);
+		}
         return transformed;
     }
     protected boolean matches(Map<String, Object> row, Multimap<Condition.Operator, Condition> conditions) {

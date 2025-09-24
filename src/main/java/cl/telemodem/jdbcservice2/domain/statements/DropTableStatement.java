@@ -1,5 +1,7 @@
 package cl.telemodem.jdbcservice2.domain.statements;
 
+import org.modelmapper.internal.asm.tree.TryCatchBlockNode;
+
 import cl.telemodem.jdbcservice2.domain.core.DroolsGlobal;
 import cl.telemodem.jdbcservice2.domain.core.SqlStatementHandler;
 import cl.telemodem.jdbcservice2.domain.model.ProviderStatementDTO;
@@ -7,10 +9,12 @@ import cl.telemodem.jdbcservice2.domain.model.QueryContextDTO;
 import cl.telemodem.jdbcservice2.domain.model.StatementDTO;
 import cl.telemodem.jdbcservice2.domain.schemas.JdbcSchema;
 import cl.telemodem.jdbcservice2.domain.types.MutableTable;
+import lombok.extern.log4j.Log4j2;
 import net.sf.jsqlparser.JSQLParserException;
 import net.sf.jsqlparser.parser.CCJSqlParserUtil;
 import net.sf.jsqlparser.statement.drop.Drop;
 
+@Log4j2
 @DroolsGlobal
 public class DropTableStatement extends SqlStatementHandler  {
 
@@ -31,9 +35,13 @@ public class DropTableStatement extends SqlStatementHandler  {
 		if(schema.getLastReadOffset()	< query.getOffset()) {
 			schema.setLastReadOffset(query.getOffset());
 			String tablename = statementDTO.getTable();
-			((MutableTable) schema.getTableMap().get(tablename.trim().toUpperCase())).unattach();
 			schema.getTableMap().remove(tablename);
 			schema.setLastReadOffset(query.getOffset());
+			try {
+				((MutableTable) schema.getTableMap().get(tablename.trim().toUpperCase())).unattach();	
+			}catch (Exception e) {
+				log.info("drop error::{}",e.getMessage());
+			}
 			engine.getAllSchemas().put(statementDTO.getSchema(), schema);
 		}
 	}

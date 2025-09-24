@@ -17,6 +17,7 @@ public class ProviderStatementDTO {
 	private Map<String, Object> values;
 	private Multimap<Condition.Operator,Condition> conditions;
 	private List<Map<String, Object>> rowsToUpdate;
+	private List<String> autoincrementables;
 	private List<String> findedColumns; 
 	private String table;
 	private String schema;

@@ -320,6 +320,7 @@ public class EngineService implements EnginePort {
             "calciteType", SqlTypeName.VARCHAR.toString(),
             "expressionClass", net.sf.jsqlparser.expression.StringValue.class,
             "javaClass", String.class,
+            "defaultJavaClass", String.class,
             "converter", new GenericConverter(String.class)
         ));
 
@@ -330,6 +331,7 @@ public class EngineService implements EnginePort {
             "calciteType", SqlTypeName.INTEGER.toString(),
             "expressionClass", net.sf.jsqlparser.expression.LongValue.class,
             "javaClass", Integer.class,
+            "defaultJavaClass", Integer.class,
             "converter", new GenericConverter(Integer.class)
         ));
 
@@ -340,6 +342,7 @@ public class EngineService implements EnginePort {
             "calciteType", SqlTypeName.DECIMAL.toString(),
             "expressionClass", net.sf.jsqlparser.expression.DoubleValue.class,
             "javaClass", Double.class,
+            "defaultJavaClass", Double.class,
             "converter", new GenericConverter(Double.class)
         ));
 
@@ -350,6 +353,7 @@ public class EngineService implements EnginePort {
             "calciteType", SqlTypeName.BOOLEAN.toString(),
             "expressionClass", net.sf.jsqlparser.expression.BooleanValue.class,
             "javaClass", Boolean.class,
+            "defaultJavaClass", Boolean.class,
             "converter", new GenericConverter(Boolean.class)
         ));
 
@@ -360,6 +364,7 @@ public class EngineService implements EnginePort {
             "calciteType", SqlTypeName.DATE.toString(),
             "expressionClass", net.sf.jsqlparser.expression.DateValue.class,
             "javaClass", Integer.class,
+            "defaultJavaClass", java.sql.Date.class,
             "converter", new GenericConverter(java.sql.Date.class)
         ));
 
@@ -370,6 +375,7 @@ public class EngineService implements EnginePort {
             "calciteType", SqlTypeName.TIMESTAMP.toString(),
             "expressionClass", net.sf.jsqlparser.expression.TimestampValue.class,
             "javaClass", Long.class,
+            "defaultJavaClass", java.sql.Timestamp.class,
             "converter", new GenericConverter(java.sql.Timestamp.class)
         ));
 

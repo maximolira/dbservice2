@@ -12,7 +12,6 @@ import java.util.HashMap;
 import java.util.Iterator;
 import java.util.Set;
 import java.util.TimeZone;
-
 import org.apache.calcite.sql.type.SqlTypeName;
 import org.springframework.context.ApplicationContext;
 import com.google.common.collect.Multimap;
@@ -41,7 +40,7 @@ public class SaveableMutableTable extends MutableTable {
 	private static final long serialVersionUID = 1L;
 	
 	@Getter
-	private final List<IndexDTO> indexesList = new ArrayList<>(); 
+	private final List<IndexDTO> indexesList = new ArrayList<>();
 	
 	@Getter
 	private transient DataProviderOutputPort provider;
@@ -49,6 +48,8 @@ public class SaveableMutableTable extends MutableTable {
 	@Getter
 	private transient Map<String,Index<String, List<Map<String,Object>>>> box = new HashMap<>();
 
+	
+	
 	@Override
 	public void attach(DataProviderOutputPort provider) {
 		this.provider = provider;

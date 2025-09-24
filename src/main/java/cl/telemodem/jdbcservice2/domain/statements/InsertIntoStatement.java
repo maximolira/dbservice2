@@ -115,10 +115,13 @@ public class InsertIntoStatement extends SqlStatementHandler {
 	    } catch (NumberFormatException ignore) {}
 
 	    // Date (formato yyyy-MM-dd)
-	    try {
-	        new SimpleDateFormat("yyyy-MM-dd").parse(input);
-	        return new DateValue("'" + input + "'");
-	    } catch (java.text.ParseException ignore) {}
+	    if(!input.trim().contains(" ")) {
+	    	try {
+		        new SimpleDateFormat("yyyy-MM-dd").parse(input);
+		        return new DateValue("'" + input + "'");
+		    } catch (java.text.ParseException ignore) {}	
+	    }
+	    
 
 	    // Timestamp (formato yyyy-MM-dd HH:mm:ss)
 	    try {

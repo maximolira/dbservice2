@@ -1,5 +1,10 @@
 package cl.telemodem.jdbcservice2.domain.core;
 
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.ZoneOffset;
+import java.time.format.DateTimeFormatter;
 import java.util.function.Function;
 
 public class GenericConverter implements Function<String,Object> {
@@ -17,8 +22,18 @@ public class GenericConverter implements Function<String,Object> {
         if (target == Double.class) return Double.valueOf(s);
         if (target == Boolean.class) return Boolean.valueOf(s);
         if (target == Long.class) return Long.valueOf(s);
-        if (target == java.sql.Date.class) return java.sql.Date.valueOf(s);
-        if (target == java.sql.Timestamp.class) return java.sql.Timestamp.valueOf(s);
+        if (target == java.sql.Date.class) {
+        	java.sql.Date sqlDate = java.sql.Date.valueOf(s);
+        	LocalDate localDate = sqlDate.toLocalDate();
+        	return Long.valueOf(localDate.toEpochDay()).intValue();        	
+        }
+        if (target == java.sql.Timestamp.class) {
+        	DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss.S");
+        	LocalDateTime ldt = LocalDateTime.parse(s,formatter);
+        	Instant instant = ldt.toInstant(ZoneOffset.UTC); // convierte a UTC
+        	long millis = instant.toEpochMilli();
+            return Long.valueOf(millis);
+        }
         return s; // fallback
     }
 }

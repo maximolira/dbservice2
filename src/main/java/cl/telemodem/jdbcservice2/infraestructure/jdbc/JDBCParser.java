@@ -4,6 +4,9 @@ import java.sql.SQLException;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
+import lombok.extern.log4j.Log4j2;
+
+@Log4j2
 public class JDBCParser {
 
 	static public JDBCResultSet parseResultSet(String jsonResponse,String owner) throws SQLException {
@@ -23,12 +26,15 @@ public class JDBCParser {
 		try {
 			JSONArray jsonArray = new JSONArray(jsonResponse);
 		    JSONObject firstResult = jsonArray.getJSONObject(0);
-			if(firstResult.has("result")) {
+		    log.info("primer resultado::{}",firstResult);
+		    if(firstResult.has("result")) {
 				return firstResult.getJSONArray("result").length();
 			} else if(firstResult.has("error")) { 
 				throw new SQLException("Error in server", firstResult.getString("error"));
-			} else {
+			} else if(firstResult.has("updateInfo")) {
 				return firstResult.getJSONObject("updateInfo").getInt("rowsAffected");
+			} else {
+				return firstResult.getJSONArray("resultArray").length();
 			}
 	    } catch (Exception e) {
 	    	e.printStackTrace();

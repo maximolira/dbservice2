@@ -1,6 +1,8 @@
 package cl.telemodem.jdbcservice2.domain.statements;
 
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -34,6 +36,7 @@ public class CreateTableStatement extends SqlStatementHandler {
 			net.sf.jsqlparser.statement.Statement statement = CCJSqlParserUtil.parse(query.getQuery());
 	        returnable.setParsedStatement(statement);
 			CreateTable create = (CreateTable) statement;
+			List<String> autoincrementables = new ArrayList<>();
 	        Map<String, SqlTypeName> columnSchema = new LinkedHashMap<>();
 	        var defs = create.getColumnDefinitions();
 	        var list = create.getTableOptionsStrings();
@@ -46,6 +49,9 @@ public class CreateTableStatement extends SqlStatementHandler {
 	                String name = columnDefinition.getColumnName().toUpperCase().trim();
 	                var datatypeObj = this.mapSqlTypeToCalciteType(datatype.toUpperCase());
 	                columnSchema.put(name, datatypeObj);
+	                if(isAutoincrement(datatypeObj, columnDefinition)) {
+	                	autoincrementables.add(name);
+	                }
 	            }	
 	        	columnSchema.put("MVCC_VALID_TO", SqlTypeName.DECIMAL);
 	            columnSchema.put("MVCC_VALID_FROM", SqlTypeName.DECIMAL);
@@ -58,10 +64,27 @@ public class CreateTableStatement extends SqlStatementHandler {
 	        returnable.setTable(tablename);
 	        returnable.setSchema(owner1);
 	        returnable.setColumnSchema(columnSchema);
+	        returnable.setAutoincrementables(autoincrementables);
 	        returnable.setOptions(list);
 	        return returnable;
 	}
 
+	private Boolean isAutoincrement(SqlTypeName datatypeObj,ColumnDefinition columnDefinition) {
+		 boolean autoIncrement = false;
+		 if (datatypeObj == SqlTypeName.INTEGER) {
+		        var specs = columnDefinition.getColumnSpecs(); // puede ser null
+		        if (specs != null) {
+		            for (String spec : specs) {
+		                if (spec.equalsIgnoreCase("AUTO_INCREMENT") || spec.equalsIgnoreCase("IDENTITY")) {
+		                    autoIncrement = true;
+		                    break;
+		                }
+		            }
+		        }
+		 }
+		 return autoIncrement;
+	}
+	
 	@Override
 	protected void run(StatementDTO query, ProviderStatementDTO statementDTO,QueryContextDTO context) {
         var schema = engine.getAllSchemas().get(statementDTO.getSchema().toUpperCase());
@@ -83,8 +106,7 @@ public class CreateTableStatement extends SqlStatementHandler {
         
     }
 
-	private SaveableMutableTable createDefaultTable(ProviderStatementDTO statementDTO, String tablename,
-			String owner1) {
+	private SaveableMutableTable createDefaultTable(ProviderStatementDTO statementDTO, String tablename,String owner1) {
 		var table = new SaveableMutableTable();
 		table.setOwner1(owner1);
 		table.setTablename(tablename.trim().toUpperCase());
@@ -92,6 +114,11 @@ public class CreateTableStatement extends SqlStatementHandler {
 		table.setProtoRowType(new SerializableProtoRowType(statementDTO.getColumnSchema()));
 		table.attach(new BinDataProvider(tablename));
 		createIndexes(new HashMap<>(),table,"BIN");
+		var autos = statementDTO.getAutoincrementables();
+		for (Iterator<String> iterator = autos.iterator(); iterator.hasNext();) {
+			String colname = iterator.next();
+			table.getAutonumbers().put(colname, 0);
+		}
 		return table;
 	}
 
@@ -111,6 +138,11 @@ public class CreateTableStatement extends SqlStatementHandler {
 			table.attach(new ColumnarDataProvider());
 		}
 		createIndexes(optionsMap,table,type);
+		var autos = statementDTO.getAutoincrementables();
+		for (Iterator<String> iterator = autos.iterator(); iterator.hasNext();) {
+			String colname = iterator.next();
+			table.getAutonumbers().put(colname, 0);
+		}
 		return table;
 	}
 	
