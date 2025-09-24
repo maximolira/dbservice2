@@ -121,7 +121,8 @@ public class JDBCConnection implements Connection {
 
 	@Override
 	public void setAutoCommit(boolean autoCommit) throws SQLException {
-		throw new SQLFeatureNotSupportedException();
+		if(!autoCommit)
+			throw new SQLFeatureNotSupportedException();
 	}
 
 	@Override

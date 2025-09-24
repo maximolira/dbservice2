@@ -43,7 +43,7 @@ public class CreateTableStatement extends SqlStatementHandler {
 	                if (datatype.contains("(")) {
 	                    datatype = datatype.substring(0, datatype.indexOf("(")).trim();
 	                }
-	                String name = columnDefinition.getColumnName();
+	                String name = columnDefinition.getColumnName().toUpperCase().trim();
 	                var datatypeObj = this.mapSqlTypeToCalciteType(datatype.toUpperCase());
 	                columnSchema.put(name, datatypeObj);
 	            }	

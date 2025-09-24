@@ -77,7 +77,7 @@ public class InsertIntoStatement extends SqlStatementHandler {
 	    for (int i = 0; i < n; i++) {
 	        Column c = cols.get(i);
 	        Expression e = (Expression) row.get(i);
-	        if(e instanceof Function) {
+	        if(e instanceof Function || (e.toString().startsWith("BASE") || e.toString().endsWith(")") )) {
 	        	String sql = "select "+e.toString();
 	        	var list = engine.executeStatements(sql, engine.getOwner().get()); 
 	        	var resultarr = serializer.getResultArray(list.get(0).getResultIterator(),list.get(0).getHasResultSet());

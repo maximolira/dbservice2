@@ -679,7 +679,7 @@ public class SQLCatalogTest extends BaseSQLTest {
         String value = result.getString("EXPR$0");
         Assertions.assertNotNull(value);   
     }
-    
+
   
     @Test
     @Tag("collection-tests")
@@ -745,4 +745,14 @@ public class SQLCatalogTest extends BaseSQLTest {
     }
     
     
+    @Test
+    @Tag("basic-tests")
+    @DisplayName("Validación de function CURRENT_TMSTMP")
+    void validateSQL041() throws Exception {
+        String sql = "SELECT BASE.CURRENT_TMSTMP()";
+        ResultSet result = this.executeStatement(new String[] {sql},"admin","admin");
+        Assertions.assertTrue(result.next());
+        String value = result.getString("EXPR$0");
+        Assertions.assertNotNull(value);   
+    }
 }
