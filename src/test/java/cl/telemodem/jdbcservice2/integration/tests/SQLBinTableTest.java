@@ -18,317 +18,279 @@ import cl.telemodem.jdbcservice2.integration.BaseSQLTest;
 @TestPropertySource(properties = "spring.profiles.active=test")
 public class SQLBinTableTest extends BaseSQLTest {
 
-	@Test
+    @Test
     @Tag("binary-table-tests")
     @DisplayName("creacion de usuario, se valida GRANT. Se prueba sobre tabla con almacenamiento binario ")
     void validateSQL001() throws Exception {
-		String sql0 = "CREATE USER testuser IDENTIFIED BY 'testing'";
-    	this.executeStatement(new String[] {sql0},"admin","admin");
-    	String sql1 = "CREATE TABLE testuser.testtable(ID INTEGER,NAME VARCHAR(255),AGE INTEGER) type='BIN'";
-    	try {
-    		this.executeStatement(new String[] {sql1},"admin","admin");	
-		} catch (Exception e) {
-			String sql02 = "GRANT CREATE ON TESTUSER TO ADMIN";
-			String sql03 = "GRANT SELECT ON TESTUSER TO ADMIN";
-			String sql04 = "GRANT INSERT ON TESTUSER TO ADMIN";
-			String sql05 = "GRANT DROP ON TESTUSER TO ADMIN";
-			this.executeStatement(new String[] {sql02},"admin","admin");
-			this.executeStatement(new String[] {sql03},"admin","admin");
-			this.executeStatement(new String[] {sql04},"admin","admin");
-			this.executeStatement(new String[] {sql05},"admin","admin");
-			this.executeStatement(new String[] {sql1},"admin","admin");	
-		}
-    	String sql2 = "select * from testuser.testtable";
+        String user = "testuser001";
+        String table = "testtable001";
+
+        String sql0 = "CREATE USER " + user + " IDENTIFIED BY 'testing'";
+        this.executeStatement(new String[] {sql0},"admin","admin");
+        String sql1 = "CREATE TABLE " + user + "." + table + "(ID INTEGER,NAME VARCHAR(255),AGE INTEGER) type='BIN'";
+        try {
+            this.executeStatement(new String[] {sql1},"admin","admin");    
+        } catch (Exception e) {
+            String sql02 = "GRANT CREATE ON " + user + " TO ADMIN";
+            String sql03 = "GRANT SELECT ON " + user + " TO ADMIN";
+            String sql04 = "GRANT INSERT ON " + user + " TO ADMIN";
+            String sql05 = "GRANT DROP ON " + user + " TO ADMIN";
+            this.executeStatement(new String[] {sql02},"admin","admin");
+            this.executeStatement(new String[] {sql03},"admin","admin");
+            this.executeStatement(new String[] {sql04},"admin","admin");
+            this.executeStatement(new String[] {sql05},"admin","admin");
+            this.executeStatement(new String[] {sql1},"admin","admin");    
+        }
+        String sql2 = "select * from " + user + "." + table;
         ResultSet result = this.executeStatement(new String[] {sql2},"admin","admin");
         Assertions.assertFalse(result.next(), "La tabla debería estar vacía.");
-        
-        String sql4 = "INSERT INTO testuser.testtable(ID,NAME,AGE) values (1,'test',30);";
+
+        String sql4 = "INSERT INTO " + user + "." + table + "(ID,NAME,AGE) values (1,'test',30);";
         this.executeStatement(new String[] {sql4},"admin","admin");
-        
+
         ResultSet result2 = this.executeStatement(new String[] {sql2},"admin","admin");
         Assertions.assertTrue(result2.next(), "La tabla no debería estar vacía.");
-        
-        String sql3 = "drop table testuser.testtable";
-        this.executeStatement(new String[] {sql3},"admin","admin");
-        
-        String sql5 = "drop user testuser";
-        this.executeStatement(new String[] {sql5},"admin","admin");
-	}
 
-	@Test
-	@Tag("binary-table-tests")
+        String sql3 = "drop table " + user + "." + table;
+        this.executeStatement(new String[] {sql3},"admin","admin");
+
+        String sql5 = "drop user " + user;
+        this.executeStatement(new String[] {sql5},"admin","admin");
+    }
+
+    @Test
+    @Tag("binary-table-tests")
     @DisplayName("Validación de UPDATE sobre tabla BIN")
     void validateSQL002() throws Exception {
-        String createTable = "CREATE TABLE admin.testtable(ID INTEGER,NAME VARCHAR(255),AGE INTEGER) type='BIN'";
-        String selectQuery = "SELECT * FROM admin.testtable WHERE ID=1";
+        String table = "testtable002";
+        String createTable = "CREATE TABLE admin." + table + "(ID INTEGER,NAME VARCHAR(255),AGE INTEGER) type='BIN'";
+        String selectQuery = "SELECT * FROM admin." + table + " WHERE ID=1";
 
-        // Crear tabla
         this.executeStatement(new String[]{createTable}, "admin", "admin");
+        this.executeStatement(new String[]{"INSERT INTO admin." + table + "(ID,NAME,AGE) VALUES (1,'Alice',30)"}, "admin", "admin");
+        this.executeStatement(new String[]{"INSERT INTO admin." + table + "(ID,NAME,AGE) VALUES (2,'Bob',25)"}, "admin", "admin");
 
-        // Insertar filas
-        this.executeStatement(new String[]{"INSERT INTO admin.testtable(ID,NAME,AGE) VALUES (1,'Alice',30)"}, "admin", "admin");
-        this.executeStatement(new String[]{"INSERT INTO admin.testtable(ID,NAME,AGE) VALUES (2,'Bob',25)"}, "admin", "admin");
-        
-        // Verificar valores iniciales
         ResultSet result1 = this.executeStatement(new String[]{selectQuery}, "admin", "admin");
         Assertions.assertTrue(result1.next(), "Fila con ID=1 no encontrada");
         Assertions.assertEquals("Alice", result1.getString("NAME"));
         Assertions.assertEquals(30, result1.getInt("AGE"));
         result1.close();
 
-        // Ejecutar UPDATE
-        String updateSql = "UPDATE admin.testtable SET NAME='Charlie', AGE=31 WHERE ID=1";
+        String updateSql = "UPDATE admin." + table + " SET NAME='Charlie', AGE=31 WHERE ID=1";
         this.executeStatement(new String[]{updateSql}, "admin", "admin");
 
-        // Verificar que solo la fila con ID=1 se actualizó
         ResultSet result2 = this.executeStatement(new String[]{selectQuery}, "admin", "admin");
-        Assertions.assertTrue(result2.next(), "Fila con ID=1 no encontrada después del UPDATE");
-        Assertions.assertEquals("Charlie", result2.getString("NAME"), "El NAME no fue actualizado correctamente");
-        Assertions.assertEquals(31, result2.getInt("AGE"), "El AGE no fue actualizado correctamente");
-        Assertions.assertFalse(result2.next(), "No debería haber más de una fila con ID=1");
+        Assertions.assertTrue(result2.next());
+        Assertions.assertEquals("Charlie", result2.getString("NAME"));
+        Assertions.assertEquals(31, result2.getInt("AGE"));
+        Assertions.assertFalse(result2.next());
         result2.close();
 
-        // Verificar que la fila con ID=2 no cambió
-        ResultSet result3 = this.executeStatement(new String[]{"SELECT * FROM admin.testtable WHERE ID=2"}, "admin", "admin");
-        Assertions.assertTrue(result3.next(), "Fila con ID=2 no encontrada");
-        Assertions.assertEquals("Bob", result3.getString("NAME"), "Fila ID=2 NAME no debería haber cambiado");
-        Assertions.assertEquals(25, result3.getInt("AGE"), "Fila ID=2 AGE no debería haber cambiado");
+        ResultSet result3 = this.executeStatement(new String[]{"SELECT * FROM admin." + table + " WHERE ID=2"}, "admin", "admin");
+        Assertions.assertTrue(result3.next());
+        Assertions.assertEquals("Bob", result3.getString("NAME"));
+        Assertions.assertEquals(25, result3.getInt("AGE"));
         Assertions.assertFalse(result3.next());
         result3.close();
 
-        // Limpiar
-        this.executeStatement(new String[]{"DROP TABLE admin.testtable"}, "admin", "admin");
+        this.executeStatement(new String[]{"DROP TABLE admin." + table}, "admin", "admin");
     }
 
-	@Test
+    @Test
     @Tag("binary-table-tests")
     @DisplayName("Se prueba sobre tabla con almacenamiento binario, luego se realiza COMPACT ")
     void validateSQL003() throws Exception {
-		String sql0 = "CREATE USER testuser IDENTIFIED BY 'testing'";
-    	this.executeStatement(new String[] {sql0},"admin","admin");
-    	String sql1 = "CREATE TABLE testuser.testtable(ID INTEGER,NAME VARCHAR(255),AGE INTEGER) type='BIN'";
-    	try {
-    		this.executeStatement(new String[] {sql1},"admin","admin");	
-		} catch (Exception e) {
-			String sql02 = "GRANT CREATE ON TESTUSER TO ADMIN";
-			String sql03 = "GRANT SELECT ON TESTUSER TO ADMIN";
-			String sql04 = "GRANT INSERT ON TESTUSER TO ADMIN";
-			String sql05 = "GRANT DROP ON TESTUSER TO ADMIN";
-			this.executeStatement(new String[] {sql02},"admin","admin");
-			this.executeStatement(new String[] {sql03},"admin","admin");
-			this.executeStatement(new String[] {sql04},"admin","admin");
-			this.executeStatement(new String[] {sql05},"admin","admin");
-			this.executeStatement(new String[] {sql1},"admin","admin");	
-		}
-    	String sql2 = "select * from testuser.testtable";
+        String user = "testuser003";
+        String table = "testtable003";
+
+        String sql0 = "CREATE USER " + user + " IDENTIFIED BY 'testing'";
+        this.executeStatement(new String[] {sql0},"admin","admin");
+        String sql1 = "CREATE TABLE " + user + "." + table + "(ID INTEGER,NAME VARCHAR(255),AGE INTEGER) type='BIN'";
+        try {
+            this.executeStatement(new String[] {sql1},"admin","admin");    
+        } catch (Exception e) {
+            String sql02 = "GRANT CREATE ON " + user + " TO ADMIN";
+            String sql03 = "GRANT SELECT ON " + user + " TO ADMIN";
+            String sql04 = "GRANT INSERT ON " + user + " TO ADMIN";
+            String sql05 = "GRANT DROP ON " + user + " TO ADMIN";
+            this.executeStatement(new String[] {sql02},"admin","admin");
+            this.executeStatement(new String[] {sql03},"admin","admin");
+            this.executeStatement(new String[] {sql04},"admin","admin");
+            this.executeStatement(new String[] {sql05},"admin","admin");
+            this.executeStatement(new String[] {sql1},"admin","admin");    
+        }
+
+        String sql2 = "select * from " + user + "." + table;
         ResultSet result = this.executeStatement(new String[] {sql2},"admin","admin");
         Assertions.assertFalse(result.next(), "La tabla debería estar vacía.");
-        
-        String sql4 = "INSERT INTO testuser.testtable(ID,NAME,AGE) values (1,'test',30);";
-        this.executeStatement(new String[] {sql4},"admin","admin");
-        
-        String sql5 = "INSERT INTO testuser.testtable(ID,NAME,AGE) values (2,'test',30);";
-        this.executeStatement(new String[] {sql5},"admin","admin");
-        
-        String sql6 = "INSERT INTO testuser.testtable(ID,NAME,AGE) values (3,'test',30);";
-        this.executeStatement(new String[] {sql6},"admin","admin");
-        
+
+        this.executeStatement(new String[] {"INSERT INTO " + user + "." + table + "(ID,NAME,AGE) values (1,'test',30)"}, "admin","admin");
+        this.executeStatement(new String[] {"INSERT INTO " + user + "." + table + "(ID,NAME,AGE) values (2,'test',30)"}, "admin","admin");
+        this.executeStatement(new String[] {"INSERT INTO " + user + "." + table + "(ID,NAME,AGE) values (3,'test',30)"}, "admin","admin");
+
         ResultSet result2 = this.executeStatement(new String[] {sql2},"admin","admin");
         Assertions.assertTrue(result2.next(), "La tabla no debería estar vacía.");
-        
-        String sql7 = "CALL BASE.COMPACT('TESTUSER','TESTTABLE');";
-        this.executeStatement(new String[] {sql7},"admin","admin");
-        
-        String sql3 = "drop table testuser.testtable";
-        this.executeStatement(new String[] {sql3},"admin","admin");
-        
-        String sqlf = "drop user testuser";
-        this.executeStatement(new String[] {sqlf},"admin","admin");
-	}
 
-	@Test
-	@Tag("binary-table-tests")
+        String sql7 = "CALL BASE.COMPACT('" + user.toUpperCase() + "','" + table.toUpperCase() + "');";
+        this.executeStatement(new String[] {sql7},"admin","admin");
+
+        this.executeStatement(new String[] {"drop table " + user + "." + table},"admin","admin");
+        this.executeStatement(new String[] {"drop user " + user},"admin","admin");
+    }
+
+    @Test
+    @Tag("binary-table-tests")
     @DisplayName("creacion de usuario, se valida GRANT. Se prueba sobre tabla con almacenamiento binario con INDICE")
     void validateSQL004() throws Exception {
-		String sql0 = "CREATE USER testuser IDENTIFIED BY 'testing'";
-    	this.executeStatement(new String[] {sql0},"admin","admin");
-    	String sql1 = "CREATE TABLE testuser.testtable(ID INTEGER,NAME VARCHAR(255),AGE INTEGER) type='BIN' PI='ID'";
-    	try {
-    		this.executeStatement(new String[] {sql1},"admin","admin");	
-		} catch (Exception e) {
-			String sql02 = "GRANT CREATE ON TESTUSER TO ADMIN";
-			String sql03 = "GRANT SELECT ON TESTUSER TO ADMIN";
-			String sql04 = "GRANT INSERT ON TESTUSER TO ADMIN";
-			String sql05 = "GRANT DROP ON TESTUSER TO ADMIN";
-			this.executeStatement(new String[] {sql02},"admin","admin");
-			this.executeStatement(new String[] {sql03},"admin","admin");
-			this.executeStatement(new String[] {sql04},"admin","admin");
-			this.executeStatement(new String[] {sql05},"admin","admin");
-			this.executeStatement(new String[] {sql1},"admin","admin");	
-		}
-    	String sql2 = "select * from testuser.testtable";
+        String user = "testuser004";
+        String table = "testtable004";
+
+        this.executeStatement(new String[] {"CREATE USER " + user + " IDENTIFIED BY 'testing'"},"admin","admin");
+        String sql1 = "CREATE TABLE " + user + "." + table + "(ID INTEGER,NAME VARCHAR(255),AGE INTEGER) type='BIN' PI='ID'";
+        try {
+            this.executeStatement(new String[] {sql1},"admin","admin");    
+        } catch (Exception e) {
+            this.executeStatement(new String[] {"GRANT CREATE ON " + user + " TO ADMIN"},"admin","admin");
+            this.executeStatement(new String[] {"GRANT SELECT ON " + user + " TO ADMIN"},"admin","admin");
+            this.executeStatement(new String[] {"GRANT INSERT ON " + user + " TO ADMIN"},"admin","admin");
+            this.executeStatement(new String[] {"GRANT DROP ON " + user + " TO ADMIN"},"admin","admin");
+            this.executeStatement(new String[] {sql1},"admin","admin");    
+        }
+
+        String sql2 = "select * from " + user + "." + table;
         ResultSet result = this.executeStatement(new String[] {sql2},"admin","admin");
         Assertions.assertFalse(result.next(), "La tabla debería estar vacía.");
-        
-        String sql4 = "INSERT INTO testuser.testtable(ID,NAME,AGE) values (1,'test',30);";
-        this.executeStatement(new String[] {sql4},"admin","admin");
-        
+
+        this.executeStatement(new String[] {"INSERT INTO " + user + "." + table + "(ID,NAME,AGE) values (1,'test',30)"},"admin","admin");
+
         ResultSet result2 = this.executeStatement(new String[] {sql2},"admin","admin");
         Assertions.assertTrue(result2.next(), "La tabla no debería estar vacía.");
-        
-        ResultSet result3 = this.executeStatement(new String[] {"select * from testuser.testtable where ID = 1"},"admin","admin");
+
+        ResultSet result3 = this.executeStatement(new String[] {"select * from " + user + "." + table + " where ID = 1"},"admin","admin");
         Assertions.assertTrue(result3.next(), "La tabla no debería estar vacía.");
-        
-        String sql3 = "drop table testuser.testtable";
-        this.executeStatement(new String[] {sql3},"admin","admin");
-        
-        String sql5 = "drop user testuser";
-        this.executeStatement(new String[] {sql5},"admin","admin");
-	}
 
-	
-	@Test
-	@Tag("binary-table-tests")
-	@DisplayName("Prueba de INSERT sobre tabla BIN")
-	void validateSQL005() throws Exception {
-	    String createTable = "CREATE TABLE admin.testtable(ID INTEGER,NAME VARCHAR(255),AGE INTEGER) type='BIN'";
-	    this.executeStatement(new String[]{createTable}, "admin", "admin");
+        this.executeStatement(new String[] {"drop table " + user + "." + table},"admin","admin");
+        this.executeStatement(new String[] {"drop user " + user},"admin","admin");
+    }
 
-	    String insertSql = "INSERT INTO admin.testtable(ID,NAME,AGE) VALUES (1,'Alice',30)";
-	    this.executeStatement(new String[]{insertSql}, "admin", "admin");
+    @Test
+    @Tag("binary-table-tests")
+    @DisplayName("Prueba de INSERT sobre tabla BIN")
+    void validateSQL005() throws Exception {
+        String table = "testtable005";
+        String createTable = "CREATE TABLE admin." + table + "(ID INTEGER,NAME VARCHAR(255),AGE INTEGER) type='BIN'";
+        this.executeStatement(new String[]{createTable}, "admin", "admin");
 
-	    ResultSet result = this.executeStatement(new String[]{"SELECT * FROM admin.testtable WHERE ID=1"}, "admin", "admin");
-	    Assertions.assertTrue(result.next(), "Fila con ID=1 no encontrada");
-	    Assertions.assertEquals("Alice", result.getString("NAME"));
-	    Assertions.assertEquals(30, result.getInt("AGE"));
-	    Assertions.assertFalse(result.next(), "No debería haber más de una fila con ID=1");
-	    result.close();
+        this.executeStatement(new String[]{"INSERT INTO admin." + table + "(ID,NAME,AGE) VALUES (1,'Alice',30)"}, "admin", "admin");
 
-	    this.executeStatement(new String[]{"DROP TABLE admin.testtable"}, "admin", "admin");
-	}
+        ResultSet result = this.executeStatement(new String[]{"SELECT * FROM admin." + table + " WHERE ID=1"}, "admin", "admin");
+        Assertions.assertTrue(result.next());
+        Assertions.assertEquals("Alice", result.getString("NAME"));
+        Assertions.assertEquals(30, result.getInt("AGE"));
+        Assertions.assertFalse(result.next());
+        result.close();
 
-	@Test
-	@Tag("binary-table-tests")
-	@DisplayName("Prueba de UPDATE sobre tabla BIN")
-	void validateSQL006() throws Exception {
-	    String createTable = "CREATE TABLE admin.testtable(ID INTEGER,NAME VARCHAR(255),AGE INTEGER) type='BIN'";
-	    this.executeStatement(new String[]{createTable}, "admin", "admin");
+        this.executeStatement(new String[]{"DROP TABLE admin." + table}, "admin", "admin");
+    }
 
-	    this.executeStatement(new String[]{"INSERT INTO admin.testtable(ID,NAME,AGE) VALUES (1,'Alice',30)"}, "admin", "admin");
+    @Test
+    @Tag("binary-table-tests")
+    @DisplayName("Prueba de UPDATE sobre tabla BIN")
+    void validateSQL006() throws Exception {
+        String table = "testtable006";
+        String createTable = "CREATE TABLE admin." + table + "(ID INTEGER,NAME VARCHAR(255),AGE INTEGER) type='BIN'";
+        this.executeStatement(new String[]{createTable}, "admin", "admin");
 
-	    String updateSql = "UPDATE admin.testtable SET NAME='Bob', AGE=31 WHERE ID=1";
-	    this.executeStatement(new String[]{updateSql}, "admin", "admin");
+        this.executeStatement(new String[]{"INSERT INTO admin." + table + "(ID,NAME,AGE) VALUES (1,'Alice',30)"}, "admin", "admin");
 
-	    ResultSet result = this.executeStatement(new String[]{"SELECT * FROM admin.testtable WHERE ID=1"}, "admin", "admin");
-	    Assertions.assertTrue(result.next(), "Fila con ID=1 no encontrada después del UPDATE");
-	    Assertions.assertEquals("Bob", result.getString("NAME"));
-	    Assertions.assertEquals(31, result.getInt("AGE"));
-	    Assertions.assertFalse(result.next(), "No debería haber más de una fila con ID=1");
-	    result.close();
+        this.executeStatement(new String[]{"UPDATE admin." + table + " SET NAME='Bob', AGE=31 WHERE ID=1"}, "admin", "admin");
 
-	    this.executeStatement(new String[]{"DROP TABLE admin.testtable"}, "admin", "admin");
-	}
+        ResultSet result = this.executeStatement(new String[]{"SELECT * FROM admin." + table + " WHERE ID=1"}, "admin", "admin");
+        Assertions.assertTrue(result.next());
+        Assertions.assertEquals("Bob", result.getString("NAME"));
+        Assertions.assertEquals(31, result.getInt("AGE"));
+        Assertions.assertFalse(result.next());
+        result.close();
 
-	@Test
-	@Tag("binary-table-tests")
-	@DisplayName("Prueba de DELETE sobre tabla BIN")
-	void validateSQL007() throws Exception {
-	    String createTable = "CREATE TABLE admin.testtable(ID INTEGER,NAME VARCHAR(255),AGE INTEGER) type='BIN'";
-	    this.executeStatement(new String[]{createTable}, "admin", "admin");
+        this.executeStatement(new String[]{"DROP TABLE admin." + table}, "admin", "admin");
+    }
 
-	    this.executeStatement(new String[]{
-	        "INSERT INTO admin.testtable(ID,NAME,AGE) VALUES (1,'Alice',30)",
-	        "INSERT INTO admin.testtable(ID,NAME,AGE) VALUES (2,'Bob',25)"
-	    }, "admin", "admin");
+    @Test
+    @Tag("binary-table-tests")
+    @DisplayName("Prueba de DELETE sobre tabla BIN")
+    void validateSQL007() throws Exception {
+        String table = "testtable007";
+        String createTable = "CREATE TABLE admin." + table + "(ID INTEGER,NAME VARCHAR(255),AGE INTEGER) type='BIN'";
+        this.executeStatement(new String[]{createTable}, "admin", "admin");
 
-	    String deleteSql = "DELETE FROM admin.testtable WHERE ID=1";
-	    this.executeStatement(new String[]{deleteSql}, "admin", "admin");
+        this.executeStatement(new String[]{
+            "INSERT INTO admin." + table + "(ID,NAME,AGE) VALUES (1,'Alice',30)",
+            "INSERT INTO admin." + table + "(ID,NAME,AGE) VALUES (2,'Bob',25)"
+        }, "admin", "admin");
 
-	    ResultSet result1 = this.executeStatement(new String[]{"SELECT * FROM admin.testtable WHERE ID=1"}, "admin", "admin");
-	    Assertions.assertFalse(result1.next(), "Fila con ID=1 debería haber sido eliminada");
-	    result1.close();
+        this.executeStatement(new String[]{"DELETE FROM admin." + table + " WHERE ID=1"}, "admin", "admin");
 
-	    ResultSet result2 = this.executeStatement(new String[]{"SELECT * FROM admin.testtable WHERE ID=2"}, "admin", "admin");
-	    Assertions.assertTrue(result2.next(), "Fila con ID=2 no debería haber sido eliminada");
-	    Assertions.assertEquals("Bob", result2.getString("NAME"));
-	    Assertions.assertEquals(25, result2.getInt("AGE"));
-	    result2.close();
+        ResultSet result1 = this.executeStatement(new String[]{"SELECT * FROM admin." + table + " WHERE ID=1"}, "admin", "admin");
+        Assertions.assertFalse(result1.next());
+        result1.close();
 
-	    this.executeStatement(new String[]{"DROP TABLE admin.testtable"}, "admin", "admin");
-	}
+        ResultSet result2 = this.executeStatement(new String[]{"SELECT * FROM admin." + table + " WHERE ID=2"}, "admin", "admin");
+        Assertions.assertTrue(result2.next());
+        Assertions.assertEquals("Bob", result2.getString("NAME"));
+        Assertions.assertEquals(25, result2.getInt("AGE"));
+        Assertions.assertFalse(result2.next());
+        result2.close();
 
-	@Test
-	@Tag("profiled-tests")
-	@DisplayName("Insert masivo con conteo incremental en tabla BIN")
-	void validateSQL008() throws Exception {
-	    // Crear usuario
-	    String sql0 = "CREATE USER testuser IDENTIFIED BY 'testing'";
-	    this.executeStatement(new String[]{sql0}, "admin", "admin");
+        this.executeStatement(new String[]{"DROP TABLE admin." + table}, "admin", "admin");
+    }
 
-	    // Conceder permisos
-	    String sql02 = "GRANT CREATE ON TESTUSER TO ADMIN";
-	    String sql03 = "GRANT SELECT ON TESTUSER TO ADMIN";
-	    String sql04 = "GRANT INSERT ON TESTUSER TO ADMIN";
-	    String sql05 = "GRANT DROP ON TESTUSER TO ADMIN";
-	    this.executeStatement(new String[]{sql02}, "admin", "admin");
-	    this.executeStatement(new String[]{sql03}, "admin", "admin");
-	    this.executeStatement(new String[]{sql04}, "admin", "admin");
-	    this.executeStatement(new String[]{sql05}, "admin", "admin");
+    @Test
+    @Tag("profiled-tests")
+    @DisplayName("Insert masivo con conteo incremental en tabla BIN")
+    void validateSQL008() throws Exception {
+        String user = "testuser008";
+        String table = "testtable008";
 
-	    // Crear tabla HASHMAP
-	    String sql1 = "CREATE TABLE testuser.testtable(ID INTEGER,NAME VARCHAR(255),AGE INTEGER) type='BIN'";
-	    this.executeStatement(new String[]{sql1}, "admin", "admin");
+        this.executeStatement(new String[]{"CREATE USER " + user + " IDENTIFIED BY 'testing'"},"admin","admin");
+        this.executeStatement(new String[]{"GRANT CREATE ON " + user + " TO ADMIN"},"admin","admin");
+        this.executeStatement(new String[]{"GRANT SELECT ON " + user + " TO ADMIN"},"admin","admin");
+        this.executeStatement(new String[]{"GRANT INSERT ON " + user + " TO ADMIN"},"admin","admin");
+        this.executeStatement(new String[]{"GRANT DROP ON " + user + " TO ADMIN"},"admin","admin");
 
-	    // Insertar 100 registros y validar el conteo después de cada insert
-	    for (int i = 1; i <= 100; i++) {
-	        String insert = String.format(
-	            "INSERT INTO testuser.testtable(ID,NAME,AGE) VALUES (%d,'name%d',%d)", 
-	            i, i, 20 + (i % 50)
-	        );
-	        this.executeStatement(new String[]{insert}, "admin", "admin");
+        this.executeStatement(new String[]{"CREATE TABLE " + user + "." + table + "(ID INTEGER,NAME VARCHAR(255),AGE INTEGER) type='BIN'"},"admin","admin");
 
-	        String countSql = "SELECT COUNT(*) AS total FROM testuser.testtable";
-	        var rs = this.executeStatement(new String[]{countSql}, "admin", "admin");
-	        Assertions.assertTrue(rs.next(), "COUNT(*) debe retornar una fila.");
-	        int total = rs.getInt("TOTAL");
-	        Assertions.assertEquals(i, total, "El conteo de filas no coincide después de insertar el registro " + i);
-	    }
+        for (int i = 1; i <= 100; i++) {
+            this.executeStatement(new String[]{"INSERT INTO " + user + "." + table + "(ID,NAME,AGE) VALUES (" + i + ",'name" + i + "'," + (20 + (i%50)) + ")"},"admin","admin");
+            ResultSet rs = this.executeStatement(new String[]{"SELECT COUNT(*) AS total FROM " + user + "." + table},"admin","admin");
+            Assertions.assertTrue(rs.next());
+            Assertions.assertEquals(i, rs.getInt("TOTAL"));
+        }
 
-	    // Limpieza
-	    String sql6 = "DROP TABLE testuser.testtable";
-	    this.executeStatement(new String[]{sql6}, "admin", "admin");
+        this.executeStatement(new String[]{"DROP TABLE " + user + "." + table},"admin","admin");
+        this.executeStatement(new String[]{"DROP USER " + user},"admin","admin");
+    }
 
-	    String sql7 = "DROP USER testuser";
-	    this.executeStatement(new String[]{sql7}, "admin", "admin");
-	}
-
-	@Test
+    @Test
     @Tag("collection-tests")
     @DisplayName("CREATE INDEX con tabla BIN")
     void validateSQL009() throws Exception {
-        String sql1 = "CREATE TABLE admin.testtable(ID INTEGER,NAME VARCHAR(255),AGE INTEGER) PI=ID type='BIN'";
-        String sql2 = "select * from admin.testtable";
-        this.executeStatement(new String[] {sql1},"admin","admin");
-        ResultSet result = this.executeStatement(new String[] {sql2},"admin","admin");
-        Assertions.assertFalse(result.next(), "La tabla debería estar vacía.");
-        
-        this.executeStatement(new String[] {"INSERT INTO admin.testtable(ID,NAME,AGE) values (1,'test',31)"},"admin","admin");
-        this.executeStatement(new String[] {"INSERT INTO admin.testtable(ID,NAME,AGE) values (2,'test1',32)"},"admin","admin");
-        this.executeStatement(new String[] {"INSERT INTO admin.testtable(ID,NAME,AGE) values (3,'test',33)"},"admin","admin");
-        
-        
-        this.executeStatement(new String[] {"CREATE INDEX idx_name ON admin.testtable(NAME)"},"admin","admin");
-        
-        ResultSet result1 = this.executeStatement(new String[] {"select * from admin.testtable where NAME = 'test'"},"admin","admin");
-        Assertions.assertTrue(result1.next(), "La tabla no debería estar vacía.");
-        String valuen = result1.getString("NAME");
-        Assertions.assertEquals("test",valuen);   
-        
-        
-        String sql3 = "drop table admin.testtable";
-        this.executeStatement(new String[] {sql3},"admin","admin");
-        
-        Assertions.assertTrue(true);
-    }
+        String table = "testtable009";
 
+        this.executeStatement(new String[]{"CREATE TABLE admin." + table + "(ID INTEGER,NAME VARCHAR(255),AGE INTEGER) PI=ID type='BIN'"},"admin","admin");
+
+        ResultSet result = this.executeStatement(new String[]{"select * from admin." + table},"admin","admin");
+        Assertions.assertFalse(result.next());
+
+        this.executeStatement(new String[]{"INSERT INTO admin." + table + "(ID,NAME,AGE) values (1,'test',31)"},"admin","admin");
+        this.executeStatement(new String[]{"INSERT INTO admin." + table + "(ID,NAME,AGE) values (2,'test1',32)"},"admin","admin");
+        this.executeStatement(new String[]{"INSERT INTO admin." + table + "(ID,NAME,AGE) values (3,'test',33)"},"admin","admin");
+
+        this.executeStatement(new String[]{"CREATE INDEX idx_name ON admin." + table + "(NAME)"},"admin","admin");
+
+        ResultSet result1 = this.executeStatement(new String[]{"select * from admin." + table + " where NAME = 'test'"},"admin","admin");
+        Assertions.assertTrue(result1.next());
+        Assertions.assertEquals("test", result1.getString("NAME"));
+
+        this.executeStatement(new String[]{"drop table admin." + table},"admin","admin");
+    }
 }

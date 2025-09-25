@@ -1,5 +1,6 @@
 package cl.telemodem.jdbcservice2.integration.tests;
 
+import java.security.SecureRandom;
 import java.sql.ResultSet;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
@@ -10,10 +11,21 @@ import org.junit.jupiter.api.Assertions;
 
 public class SQLMppTest extends BaseMPPTest {
 
-    private final String table = "admin.testtable";
+	private static final String ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
+    private static final SecureRandom RANDOM = new SecureRandom();
+
+    public static String randomAlphaString(int length) {
+        StringBuilder sb = new StringBuilder(length);
+        for (int i = 0; i < length; i++) {
+            int index = RANDOM.nextInt(ALPHABET.length());
+            sb.append(ALPHABET.charAt(index));
+        }
+        return sb.toString();
+    }
+	
 
     // --- Helpers ---
-    private void withTable(String createSQL, Runnable testBody) throws Exception {
+    private void withTable(String createSQL, Runnable testBody,String table) throws Exception {
         try {
             executeStatement(new String[]{createSQL}, "admin", "admin");
             testBody.run();
@@ -44,6 +56,7 @@ public class SQLMppTest extends BaseMPPTest {
     @Tag("mpp-tests")
     @DisplayName("Insertar 3 registros y validar")
     void testInsertThreeRecords() throws Exception {
+    	String table = "admin.testtable_001";
         withTable("CREATE TABLE " + table + "(ID INTEGER, NAME VARCHAR(255), AGE INTEGER) PI=ID type='BIN'", () -> {
             try {
             	insertRow("INSERT INTO " + table + "(ID, NAME, AGE) VALUES (1,'name1',30)");
@@ -59,13 +72,14 @@ public class SQLMppTest extends BaseMPPTest {
 			} catch (Exception e) {
 				e.printStackTrace();
 			}
-        });
+        },table);
     }
 
     @Test
     @Tag("mpp-tests")
     @DisplayName("Actualizar 3 registros y validar")
     void testUpdateThreeRecords() throws Exception {
+    	String table = "admin.testtable_002";
         withTable("CREATE TABLE " + table + "(ID INTEGER, NAME VARCHAR(255), AGE INTEGER) PI=ID type='BIN'", () -> {
             try {
             	insertRow("INSERT INTO " + table + "(ID, NAME, AGE) VALUES (1,'name1',30)");
@@ -86,13 +100,14 @@ public class SQLMppTest extends BaseMPPTest {
 				e.printStackTrace();
 			}
         	
-        });
+        },table);
     }
 
     @Test
     @Tag("mpp-tests")
     @DisplayName("Eliminar 3 registros uno a uno y validar")
     void testDeleteRecordsIndividually() throws Exception {
+    	String table = "admin.testtable_003";
         withTable("CREATE TABLE " + table + "(ID INTEGER, NAME VARCHAR(255), AGE INTEGER) PI=ID type='BIN'", () -> {
             try {
             	insertRow("INSERT INTO " + table + "(ID, NAME, AGE) VALUES (1,'name1',30)");
@@ -108,14 +123,14 @@ public class SQLMppTest extends BaseMPPTest {
 			} catch (Exception e) {
 				e.printStackTrace();
 			}
-        	
-        });
+        },table);
     }
 
     @Test
     @Tag("mpp-tests")
     @DisplayName("Actualizar todos los nombres a la vez y validar")
     void testUpdateAllNames() throws Exception {
+    	String table = "admin.testtable_004";
         withTable("CREATE TABLE " + table + "(ID INTEGER, NAME VARCHAR(255), AGE INTEGER) PI=ID type='BIN'", () -> {
             try {
             	insertRow("INSERT INTO " + table + "(ID, NAME, AGE) VALUES (1,'name1',30)");
@@ -132,13 +147,14 @@ public class SQLMppTest extends BaseMPPTest {
 			} catch (Exception e) {
 				e.printStackTrace();
 			}
-        });
+        },table);
     }
 
     @Test
     @Tag("mpp-tests")
     @DisplayName("Eliminar todos los registros a la vez y validar")
     void testDeleteAllRecords() throws Exception {
+    	String table = "admin.testtable_005";
         withTable("CREATE TABLE " + table + "(ID INTEGER, NAME VARCHAR(255), AGE INTEGER) PI=ID type='BIN'", () -> {
             try {
             	insertRow("INSERT INTO " + table + "(ID, NAME, AGE) VALUES (1,'name1',30)");
@@ -156,12 +172,13 @@ public class SQLMppTest extends BaseMPPTest {
 			} catch (Exception e) {
 				e.printStackTrace();
 			}
-        });
+        },table);
     }
     @Test
     @Tag("mpp-tests")
     @DisplayName("ALTER TABLE ADD nueva columna y validar inserción")
     void testAlterTableAddColumn() throws Exception {
+    	String table = "admin.testtable_006";
         withTable("CREATE TABLE " + table + "(ID INTEGER, NAME VARCHAR, AGE INTEGER) PI=ID type='BIN'", () -> {
             try {
                 executeStatement(new String[]{"ALTER TABLE " + table + " ADD new_col VARCHAR"}, "admin", "admin");
@@ -177,13 +194,14 @@ public class SQLMppTest extends BaseMPPTest {
             } catch (Exception e) {
                 e.printStackTrace();
             }
-        });
+        },table);
     }
 
     @Test
     @Tag("mpp-tests")
     @DisplayName("ALTER TABLE DROP columna y validar inserción sin columna")
     void testAlterTableDropColumn() throws Exception {
+    	String table = "admin.testtable_007";
         withTable("CREATE TABLE " + table + "(ID INTEGER, NAME VARCHAR, AGE INTEGER) PI=ID type='BIN'", () -> {
             try {
                 // Primero agregamos columna para luego eliminarla
@@ -200,7 +218,7 @@ public class SQLMppTest extends BaseMPPTest {
             } catch (Exception e) {
                 e.printStackTrace();
             }
-        });
+        },table);
     }
 
 }
