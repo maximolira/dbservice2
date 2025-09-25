@@ -64,7 +64,7 @@ public class SQLJdbcTableTest extends BaseSQLTest {
         if (dbTestpath.startsWith("/")) {
         	dbTestpath = dbTestpath.substring(1);
         }
-        String sql1 = String.format("CALL BASE.REGISTER_SERVICE('test','%s','sa','admin');",dbTestpath);
+        String sql1 = String.format("CALL BASE.REGISTER_SERVICE('test1','%s','sa','admin');",dbTestpath);
     	this.executeStatement(new String[] {sql1},"admin","admin");
     	String sql4 = "select * from BASE.SERVICES";
         ResultSet result = this.executeStatement(new String[] {sql4 },"admin","admin");
@@ -82,7 +82,7 @@ public class SQLJdbcTableTest extends BaseSQLTest {
         if (dbTestpath.startsWith("/")) {
         	dbTestpath = dbTestpath.substring(1);
         }
-        String sql1 = String.format("CALL BASE.REGISTER_SERVICE('test','%s','sa','admin');","jdbc:sqlite:"+dbTestpath);
+        String sql1 = String.format("CALL BASE.REGISTER_SERVICE('test2','%s','sa','admin');","jdbc:sqlite:"+dbTestpath);
     	this.executeStatement(new String[] {sql1},"admin","admin");
     	String sql4 = "select * from BASE.SERVICES";
         ResultSet result = this.executeStatement(new String[] {sql4 },"admin","admin");
@@ -90,7 +90,7 @@ public class SQLJdbcTableTest extends BaseSQLTest {
         String value = result.getString("NAME");
         Assertions.assertNotNull(value);    	
         
-        String sql5 = "CREATE VIEW ADMIN.EXTERNA as SELECT * FROM productos WITH(test)";
+        String sql5 = "CREATE VIEW ADMIN.EXTERNA as SELECT * FROM productos WITH(test2)";
         this.executeStatement(new String[] {sql5},"admin","admin");
         
         
@@ -100,6 +100,8 @@ public class SQLJdbcTableTest extends BaseSQLTest {
         String value2 = result2.getString("SKU");
         Assertions.assertNotNull(value2);    
         
+        String sql7 = "DROP VIEW ADMIN.EXTERNA;";
+        this.executeStatement(new String[] {sql7},"admin","admin");
     }
     
     @Test
@@ -111,7 +113,7 @@ public class SQLJdbcTableTest extends BaseSQLTest {
         if (dbTestpath.startsWith("/")) {
         	dbTestpath = dbTestpath.substring(1);
         }
-        String sql1 = String.format("CALL BASE.REGISTER_SERVICE('test','%s','sa','admin');","jdbc:sqlite:"+dbTestpath);
+        String sql1 = String.format("CALL BASE.REGISTER_SERVICE('test3','%s','sa','admin');","jdbc:sqlite:"+dbTestpath);
     	this.executeStatement(new String[] {sql1},"admin","admin");
     	
     	String sql4 = "select * from BASE.SERVICES";
@@ -120,20 +122,20 @@ public class SQLJdbcTableTest extends BaseSQLTest {
         String value = result.getString("NAME");
         Assertions.assertNotNull(value);    	
         
-        String sql5 = "CREATE VIEW ADMIN.EXTERNA as SELECT * FROM productos WITH(test)";
+        String sql5 = "CREATE VIEW ADMIN.EXTERNA3 as SELECT * FROM productos WITH(test3)";
         this.executeStatement(new String[] {sql5},"admin","admin");
         
         
-        String sql6 = "select * from ADMIN.EXTERNA";
+        String sql6 = "select * from ADMIN.EXTERNA3";
         ResultSet result2 = this.executeStatement(new String[] {sql6 },"admin","admin");
         Assertions.assertTrue(result2.next());
         String value2 = result2.getString("SKU");
         Assertions.assertNotNull(value2);    
         
-        String sql7 = "DROP VIEW ADMIN.EXTERNA;";
-        this.executeStatement(new String[] {sql7																																																														},"admin","admin");
+        String sql7 = "DROP VIEW ADMIN.EXTERNA3;";
+        this.executeStatement(new String[] {sql7},"admin","admin");
         
-        String sql8 = "select * from BASE.TABLES where TABLE_NAME = 'EXTERNA'";
+        String sql8 = "select * from BASE.TABLES where TABLE_NAME = 'EXTERNA3'";
         ResultSet result3 = this.executeStatement(new String[] {sql8 },"admin","admin");
         Assertions.assertFalse(result3.next());
            

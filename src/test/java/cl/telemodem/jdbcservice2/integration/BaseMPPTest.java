@@ -102,12 +102,37 @@ public class BaseMPPTest {
             .until(() -> clusterMap.get(nodekeyfinal+"_entry") != null);
     }
 
+    
+    
     @AfterAll
     static void stopClusterNodes() {
-    	
-        if (node2 != null) node2.destroy();
-        if (node3 != null) node3.destroy();
+        if (node2 != null) {
+            node2.destroy();
+            try {
+                if (!node2.waitFor(10, TimeUnit.SECONDS)) {
+                    // Si no terminó en 10s, forzar la terminación
+                    node2.destroyForcibly();
+                    node2.waitFor();
+                }
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+        }
+
+        if (node3 != null) {
+            node3.destroy();
+            try {
+                if (!node3.waitFor(10, TimeUnit.SECONDS)) {
+                    node3.destroyForcibly();
+                    node3.waitFor();
+                }
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+        }
     }
+
+    
 
     private static void cleanDirectory(String dirPath) throws IOException {
         if (dirPath == null) return;
