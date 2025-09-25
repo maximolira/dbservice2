@@ -189,7 +189,7 @@ public class SQLMppTest extends BaseMPPTest {
 
                 try (ResultSet rs = selectFromTable("SELECT new_col FROM " + table + " WHERE ID=1")) {
                     Assertions.assertTrue(rs.next(), "El ResultSet está vacío.");
-                    Assertions.assertEquals("extra", rs.getString("new_col"));
+                    Assertions.assertEquals("extra", rs.getString("NEW_COL"));
                 }
             } catch (Exception e) {
                 e.printStackTrace();
