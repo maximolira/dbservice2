@@ -5,7 +5,6 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
-import java.security.SecureRandom;
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.ResultSet;
@@ -30,40 +29,10 @@ import com.hazelcast.core.HazelcastInstance;
 import com.hazelcast.map.IMap;
 
 public class BaseMPPTest {
-	private String jdbcUrl = "jdbc:service:localhost:8081";
-	
-	 private static final String ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
-	    private static final SecureRandom RANDOM = new SecureRandom();
+    private static Connection connection;
 
-	    public static String randomAlphaString(int length) {
-	        StringBuilder sb = new StringBuilder(length);
-	        for (int i = 0; i < length; i++) {
-	            int index = RANDOM.nextInt(ALPHABET.length());
-	            sb.append(ALPHABET.charAt(index));
-	        }
-	        return sb.toString();
-	    }
-
-	
-	
-	protected ResultSet executeStatement(String[] sql,String username,String password) throws SQLException, ClassNotFoundException {
-		DriverManager.registerDriver(new JDBCDriver());
-	    try (Connection connection = DriverManager.getConnection(jdbcUrl, username, password);
-	        Statement statement = connection.createStatement()) {
-	        boolean isResultSet = statement.execute(StringUtils.join(sql, ";"));
-	        if (isResultSet) {
-	            return statement.getResultSet();
-	        } else {
-	            return null;
-	        }
-	    } catch (Exception e) {
-			throw new SQLException(e);
-		}
-	}
-	
-	private static Process node2;
+    private static Process node2;
     private static Process node3;
-    
 
     @BeforeAll
     static void startClusterNodes() throws Exception {
@@ -80,7 +49,6 @@ public class BaseMPPTest {
             nodekey = props.getProperty("cluster.clusterID");
         }
 
-        // Ruta del jar ya compilado
         String jarPath = "target/jdbcservice2-0.0.1-SNAPSHOT.jar";
 
         ConfigurableApplicationContext node1 =
@@ -91,23 +59,20 @@ public class BaseMPPTest {
                     )
                     .run();
 
-        // Levantar nodo2
         node2 = new ProcessBuilder(
                 "java",
                 "-Dspring.profiles.active=dev2",
                 "-jar", jarPath
         ).inheritIO().start();
 
-        // Levantar nodo3
         node3 = new ProcessBuilder(
                 "java",
                 "-Dspring.profiles.active=dev3",
                 "-jar", jarPath
         ).inheritIO().start();
 
-        // 👇 darle tiempo para que arranquen antes de correr tests
         Thread.sleep(5000);
-        
+
         HazelcastInstance hz1 = node1.getBean(HazelcastInstance.class);
         IMap<String, String> clusterMap = hz1.getMap("leader-map");
         final String nodekeyfinal = nodekey;
@@ -115,17 +80,33 @@ public class BaseMPPTest {
             .atMost(120, TimeUnit.SECONDS)
             .pollInterval(1, TimeUnit.SECONDS)
             .until(() -> clusterMap.get(nodekeyfinal+"_entry") != null);
+
+        // 👇 Abrir conexión solo una vez
+        DriverManager.registerDriver(new JDBCDriver());
+        connection = DriverManager.getConnection("jdbc:service:localhost:8081", "admin", "admin");
     }
 
-    
-    
+    protected ResultSet executeStatement(String[] sql) throws SQLException {
+        try (Statement statement = connection.createStatement()) {
+            boolean isResultSet = statement.execute(StringUtils.join(sql, ";"));
+            return isResultSet ? statement.getResultSet() : null;
+        }
+    }
+
     @AfterAll
     static void stopClusterNodes() {
+        try {
+            if (connection != null && !connection.isClosed()) {
+                connection.close(); // 👈 cerrar conexión aquí
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+
         if (node2 != null) {
             node2.destroy();
             try {
                 if (!node2.waitFor(10, TimeUnit.SECONDS)) {
-                    // Si no terminó en 10s, forzar la terminación
                     node2.destroyForcibly();
                     node2.waitFor();
                 }
@@ -147,8 +128,6 @@ public class BaseMPPTest {
         }
     }
 
-    
-
     private static void cleanDirectory(String dirPath) throws IOException {
         if (dirPath == null) return;
         Path path = Paths.get(dirPath);
@@ -160,5 +139,4 @@ public class BaseMPPTest {
         }
         Files.createDirectories(path);
     }
-
 }

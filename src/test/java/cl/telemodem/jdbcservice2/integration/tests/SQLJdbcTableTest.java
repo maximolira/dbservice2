@@ -18,8 +18,6 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.annotation.DirtiesContext.ClassMode;
 import org.springframework.test.context.TestPropertySource;
-
-import cl.telemodem.jdbcservice2.integration.BaseSQLTest;
 import cl.telemodem.jdbcservice2.integration.BaseWALTest;
 
 

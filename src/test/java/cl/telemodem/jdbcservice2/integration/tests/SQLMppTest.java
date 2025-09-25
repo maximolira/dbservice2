@@ -27,20 +27,20 @@ public class SQLMppTest extends BaseMPPTest {
     // --- Helpers ---
     private void withTable(String createSQL, Runnable testBody,String table) throws Exception {
         try {
-            executeStatement(new String[]{createSQL}, "admin", "admin");
+            executeStatement(new String[]{createSQL});
             testBody.run();
         } finally {
             // DROP TABLE sin IF EXISTS
-            executeStatement(new String[]{"DROP TABLE " + table}, "admin", "admin");
+            executeStatement(new String[]{"DROP TABLE " + table});
         }
     }
 
     private void insertRow(String sql) throws Exception {
-        executeStatement(new String[]{sql}, "admin", "admin");
+        executeStatement(new String[]{sql});
     }
 
     private ResultSet selectFromTable(String sql) throws Exception {
-        return executeStatement(new String[]{sql}, "admin", "admin");
+        return executeStatement(new String[]{sql});
     }
 
     private void assertRowExists(ResultSet rs, String expectedName) throws Exception {
@@ -88,7 +88,7 @@ public class SQLMppTest extends BaseMPPTest {
 
                 // Actualizar todos
                 for (int id = 1; id <= 3; id++) {
-                    executeStatement(new String[]{"UPDATE " + table + " SET NAME='updated" + id + "' WHERE ID=" + id}, "admin", "admin");
+                    executeStatement(new String[]{"UPDATE " + table + " SET NAME='updated" + id + "' WHERE ID=" + id});
                 }
 
                 for (int id = 1; id <= 3; id++) {
@@ -115,7 +115,7 @@ public class SQLMppTest extends BaseMPPTest {
                 insertRow("INSERT INTO " + table + "(ID, NAME, AGE) VALUES (3,'name3',40)");
 
                 for (int id = 1; id <= 3; id++) {
-                    executeStatement(new String[]{"DELETE FROM " + table + " WHERE ID=" + id}, "admin", "admin");
+                    executeStatement(new String[]{"DELETE FROM " + table + " WHERE ID=" + id});
                     try (ResultSet rs = selectFromTable("SELECT * FROM " + table + " WHERE ID=" + id)) {
                         Assertions.assertFalse(rs.next(), "El registro con ID=" + id + " debería estar eliminado.");
                     }
@@ -137,7 +137,7 @@ public class SQLMppTest extends BaseMPPTest {
                 insertRow("INSERT INTO " + table + "(ID, NAME, AGE) VALUES (2,'name2',25)");
                 insertRow("INSERT INTO " + table + "(ID, NAME, AGE) VALUES (3,'name3',40)");
 
-                executeStatement(new String[]{"UPDATE " + table + " SET NAME='updatedAll'"}, "admin", "admin");
+                executeStatement(new String[]{"UPDATE " + table + " SET NAME='updatedAll'"});
 
                 for (int id = 1; id <= 3; id++) {
                     try (ResultSet rs = selectFromTable("SELECT * FROM " + table + " WHERE ID=" + id)) {
@@ -161,7 +161,7 @@ public class SQLMppTest extends BaseMPPTest {
                 insertRow("INSERT INTO " + table + "(ID, NAME, AGE) VALUES (2,'name2',25)");
                 insertRow("INSERT INTO " + table + "(ID, NAME, AGE) VALUES (3,'name3',40)");
 
-                executeStatement(new String[]{"DELETE FROM " + table}, "admin", "admin");
+                executeStatement(new String[]{"DELETE FROM " + table});
 
                 for (int id = 1; id <= 3; id++) {
                     try (ResultSet rs = selectFromTable("SELECT * FROM " + table + " WHERE ID=" + id)) {
@@ -181,7 +181,7 @@ public class SQLMppTest extends BaseMPPTest {
     	String table = "admin.testtable_006_"+randomAlphaString(5);
         withTable("CREATE TABLE " + table + "(ID INTEGER, NAME VARCHAR, AGE INTEGER) PI=ID type='BIN'", () -> {
             try {
-                executeStatement(new String[]{"ALTER TABLE " + table + " ADD new_col VARCHAR"}, "admin", "admin");
+                executeStatement(new String[]{"ALTER TABLE " + table + " ADD new_col VARCHAR"});
                 
                 Thread.sleep(1000);
                 
@@ -205,8 +205,8 @@ public class SQLMppTest extends BaseMPPTest {
         withTable("CREATE TABLE " + table + "(ID INTEGER, NAME VARCHAR, AGE INTEGER) PI=ID type='BIN'", () -> {
             try {
                 // Primero agregamos columna para luego eliminarla
-                executeStatement(new String[]{"ALTER TABLE " + table + " ADD temp_col VARCHAR"}, "admin", "admin");
-                executeStatement(new String[]{"ALTER TABLE " + table + " DROP COLUMN temp_col"}, "admin", "admin");
+                executeStatement(new String[]{"ALTER TABLE " + table + " ADD temp_col VARCHAR"});
+                executeStatement(new String[]{"ALTER TABLE " + table + " DROP COLUMN temp_col"});
 
                 // Verificación: podemos insertar sin la columna eliminada
                 insertRow("INSERT INTO " + table + "(ID, NAME, AGE) VALUES (1,'name1',30)");
