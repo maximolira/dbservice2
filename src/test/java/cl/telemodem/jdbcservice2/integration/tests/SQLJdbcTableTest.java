@@ -20,13 +20,14 @@ import org.springframework.test.annotation.DirtiesContext.ClassMode;
 import org.springframework.test.context.TestPropertySource;
 
 import cl.telemodem.jdbcservice2.integration.BaseSQLTest;
+import cl.telemodem.jdbcservice2.integration.BaseWALTest;
 
 
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.DEFINED_PORT)
 @DirtiesContext(classMode = ClassMode.AFTER_CLASS)
 @TestPropertySource(properties = "spring.profiles.active=test")
-public class SQLJdbcTableTest extends BaseSQLTest {
+public class SQLJdbcTableTest extends BaseWALTest {
 
 	private String resourcesLocation = "C:\\Users\\diego\\Documents\\GitHub\\dbservice2\\src\\main\\resources";
 	
