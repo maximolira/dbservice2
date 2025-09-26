@@ -5,6 +5,7 @@ import lombok.extern.log4j.Log4j2;
 
 import java.net.URI;
 import java.sql.SQLException;
+import java.util.Base64;
 import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.LinkedBlockingQueue;
@@ -65,8 +66,8 @@ public class JDBCSocketClient {
             // Limpiar respuestas anteriores
             responses.clear();
 
-            // Enviar consulta
-            session.getAsyncRemote().sendText("{\"sql\":\"" + sql + "\"}");
+            
+            session.getAsyncRemote().sendText(sql);
 
             // Builder para acumular los chunks
             StringBuilder fullResponse = new StringBuilder();
@@ -150,8 +151,10 @@ public class JDBCSocketClient {
             }
             return; // NO encolar el handshake en responses
         }
-
-        // Handshake ya hecho -> mensajes normales de respuesta (chunks)
+        if (message != null && (message.startsWith("ws://") || message.startsWith("wss://"))) {
+        	 connectionFuture.completeExceptionally(new JDBCRedirectException(message));
+        	 return;
+        }
         responses.offer(message);
     }
 

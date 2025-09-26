@@ -2,6 +2,7 @@ package cl.telemodem.jdbcservice2.infraestructure.input.websocket;
 
 import java.io.IOException;
 import java.util.Arrays;
+import java.util.Base64;
 import java.util.Iterator;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
@@ -130,6 +131,27 @@ public class JdbcWebSocketHandler extends TextWebSocketHandler {
         }
     }
     
+    private String removeQuotes(String sql) {
+        StringBuilder result = new StringBuilder();
+        boolean inSingleQuote = false;
+
+        for (int i = 0; i < sql.length(); i++) {
+            char c = sql.charAt(i);
+
+            if (c == '\'') {
+                inSingleQuote = !inSingleQuote; // invertimos flag cuando encontramos comilla simple
+                result.append(c);
+            } else if (c == '"' && !inSingleQuote) {
+                // ignoramos la comilla doble solo si NO estamos dentro de un literal
+                continue;
+            } else {
+                result.append(c);
+            }
+        }
+
+        return result.toString();
+    }
+    
     @Override
     public void handleTextMessage(WebSocketSession webSocketSession, TextMessage message) {
     	log.info("handler::"+message);
@@ -149,9 +171,8 @@ public class JdbcWebSocketHandler extends TextWebSocketHandler {
 
             // ⚡ 2. Si somos líder, procesamos normalmente
             String payload = sanitizeBody(message.getPayload());
-            JSONObject request = new JSONObject(payload);
             JSONArray result = new JSONArray();
-            String queryStatement = request.getString("sql");
+            String queryStatement = removeQuotes(payload);
             log.info("WebSocket consulta recibida. sql={}", queryStatement);
 
             var list = this.engine.executeStatements(queryStatement, username,direct);

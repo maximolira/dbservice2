@@ -265,7 +265,7 @@ public class SQLCatalogTest extends BaseSQLTest {
     @Tag("basic-tests")
     @DisplayName("Validación de funcion JSONPATH")
     void validateSQL019() throws Exception {
-        String sql = "SELECT BASE.JSONPATH('{\\\"test\\\":2}','$.test') FROM BASE.TABLES";
+        String sql = "SELECT BASE.JSONPATH('{\"test\":2}','$.test') FROM BASE.TABLES";
         ResultSet result = this.executeStatement(new String[] {sql},"admin","admin");
         Assertions.assertTrue(result.next());
         String value = result.getString("EXPR$0");
