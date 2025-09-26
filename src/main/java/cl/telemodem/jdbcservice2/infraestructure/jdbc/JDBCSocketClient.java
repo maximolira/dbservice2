@@ -5,7 +5,6 @@ import lombok.extern.log4j.Log4j2;
 
 import java.net.URI;
 import java.sql.SQLException;
-import java.util.Base64;
 import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.LinkedBlockingQueue;

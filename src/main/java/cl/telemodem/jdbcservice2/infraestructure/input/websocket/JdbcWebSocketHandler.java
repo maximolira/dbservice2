@@ -2,7 +2,6 @@ package cl.telemodem.jdbcservice2.infraestructure.input.websocket;
 
 import java.io.IOException;
 import java.util.Arrays;
-import java.util.Base64;
 import java.util.Iterator;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;

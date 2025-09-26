@@ -211,6 +211,7 @@ public class SQLMppTest extends BaseMPPTest {
                 // Verificación: podemos insertar sin la columna eliminada
                 insertRow("INSERT INTO " + table + "(ID, NAME, AGE) VALUES (1,'name1',30)");
 
+                Thread.sleep(1000);
                 try (ResultSet rs = selectFromTable("SELECT * FROM " + table + " WHERE ID=1")) {
                     Assertions.assertTrue(rs.next(), "El ResultSet está vacío.");
                     Assertions.assertEquals("name1", rs.getString("NAME"));
