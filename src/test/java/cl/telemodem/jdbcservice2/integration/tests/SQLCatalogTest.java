@@ -755,4 +755,13 @@ public class SQLCatalogTest extends BaseSQLTest {
         String value = result.getString("EXPR$0");
         Assertions.assertNotNull(value);   
     }
+    
+    @Test
+    @Tag("basic-tests")
+    @DisplayName("Validación de SQL SELECT en BASE.TABLES con QUOTES")
+    void validateSQL042() throws Exception {
+        String sql = "SELECT * FROM \"BASE.TABLES\"";
+        ResultSet result = this.executeStatement(new String[] {sql},"admin","admin");
+        Assertions.assertTrue(result.next());
+    }
 }
