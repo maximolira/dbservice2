@@ -78,6 +78,8 @@ public class QueryService {
         QueryResultIterator iter = new QueryResultIterator(allRows, metadata);
         query.setResultIterator(iter);
         query.setHasResultSet(true);
+        CompletableFuture<QueryContextDTO> futurewal = engine.getPending().get(query.getQueryId()+"toWAL");
+        if(futurewal != null) futurewal.complete(query);
     }
 
 	private void oneMember(QueryContextDTO query, ExecutorService executor,

@@ -19,6 +19,9 @@ import java.util.Properties;
 import java.util.concurrent.Executor;
 import java.util.concurrent.TimeUnit;
 
+import lombok.extern.log4j.Log4j2;
+
+@Log4j2
 public class JDBCConnection implements Connection {
 
 	private Boolean active;
@@ -121,8 +124,8 @@ public class JDBCConnection implements Connection {
 
 	@Override
 	public void setAutoCommit(boolean autoCommit) throws SQLException {
-		if(!autoCommit)
-			throw new SQLFeatureNotSupportedException();
+		log.info("auto commit disable not supported. autocommit always enabled");
+		
 	}
 
 	@Override
@@ -132,7 +135,7 @@ public class JDBCConnection implements Connection {
 
 	@Override
 	public void commit() throws SQLException {
-		throw new SQLFeatureNotSupportedException();
+		log.info("autocommit enable, disabled is not supported");
 		
 	}
 

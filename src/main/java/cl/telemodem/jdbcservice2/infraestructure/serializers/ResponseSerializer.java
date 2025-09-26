@@ -3,6 +3,7 @@ package cl.telemodem.jdbcservice2.infraestructure.serializers;
 import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 
@@ -32,8 +33,26 @@ public class ResponseSerializer implements ResponseOutputPort {
             json.put("resultArray", new JSONArray(resultArray));
             json.put("metadataArray", new JSONArray(metadataArray));
         } else {
-            json.put("resultArray", new JSONArray());
-            json.put("metadataArray", new JSONArray());
+        	if(dto.getQuery().trim().startsWith("INSERT")) {
+        		var row = dto.getAutonumbers();
+        		List<Map<String, Integer>> copy = List.of(row);
+        		json.put("resultArray", new JSONArray(copy));
+        		var cols = row.keySet();
+        		List<Map<String, Object>> metaList = new ArrayList<>();
+        		for (Iterator<String> iterator = cols.iterator(); iterator.hasNext();) {
+					String column = iterator.next();
+					Map<String, Object> m = new HashMap<>();
+		            m.put("name", column);
+		            m.put("type", "INTEGER");
+		            m.put("size", 11);
+		            m.put("isNullable", false);
+		            metaList.add(m);
+				}
+                json.put("metadataArray", new JSONArray(metaList));
+        	} else {
+        		json.put("resultArray", new JSONArray());
+                json.put("metadataArray", new JSONArray());	
+        	}
         }
 
         return json;
