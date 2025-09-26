@@ -33,6 +33,7 @@ public class BaseMPPTest {
 
     private static Process node2;
     private static Process node3;
+    private static ConfigurableApplicationContext node1;
 
     @BeforeAll
     static void startClusterNodes() throws Exception {
@@ -51,7 +52,7 @@ public class BaseMPPTest {
 
         String jarPath = "target/jdbcservice2-0.0.1-SNAPSHOT.jar";
 
-        ConfigurableApplicationContext node1 =
+        node1 =
                 new SpringApplicationBuilder(Jdbcservice2Application.class)
                     .properties(
                         "spring.config.location=classpath:/application-dev1.properties",
@@ -81,7 +82,6 @@ public class BaseMPPTest {
             .pollInterval(1, TimeUnit.SECONDS)
             .until(() -> clusterMap.get(nodekeyfinal+"_entry") != null);
 
-        // 👇 Abrir conexión solo una vez
         DriverManager.registerDriver(new JDBCDriver());
         connection = DriverManager.getConnection("jdbc:service:localhost:8081", "admin", "admin");
     }
@@ -95,36 +95,37 @@ public class BaseMPPTest {
 
     @AfterAll
     static void stopClusterNodes() {
+        // Cerrar conexión JDBC
         try {
             if (connection != null && !connection.isClosed()) {
-                connection.close(); // 👈 cerrar conexión aquí
+                connection.close();
             }
         } catch (SQLException e) {
             e.printStackTrace();
         }
 
-        if (node2 != null) {
-            node2.destroy();
-            try {
-                if (!node2.waitFor(10, TimeUnit.SECONDS)) {
-                    node2.destroyForcibly();
-                    node2.waitFor();
-                }
-            } catch (InterruptedException e) {
-                Thread.currentThread().interrupt();
-            }
+        // Cerrar node1 (Spring Boot embebido)
+        if (node1 != null && node1.isActive()) {
+            node1.close();
         }
 
-        if (node3 != null) {
-            node3.destroy();
-            try {
-                if (!node3.waitFor(10, TimeUnit.SECONDS)) {
-                    node3.destroyForcibly();
-                    node3.waitFor();
-                }
-            } catch (InterruptedException e) {
-                Thread.currentThread().interrupt();
+        // Cerrar node2
+        stopProcess(node2);
+
+        // Cerrar node3
+        stopProcess(node3);
+    }
+
+    private static void stopProcess(Process process) {
+        if (process == null) return;
+        process.destroy();
+        try {
+            if (!process.waitFor(10, TimeUnit.SECONDS)) {
+                process.destroyForcibly();
+                process.waitFor();
             }
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
         }
     }
 

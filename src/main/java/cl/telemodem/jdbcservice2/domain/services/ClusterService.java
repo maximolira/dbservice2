@@ -11,6 +11,7 @@ import org.springframework.stereotype.Service;
 import com.hazelcast.map.IMap;
 
 import cl.telemodem.jdbcservice2.application.input.ClusterPort;
+import jakarta.annotation.PostConstruct;
 import lombok.Getter;
 import lombok.extern.log4j.Log4j2;
 
@@ -21,6 +22,7 @@ public class ClusterService implements ClusterPort {
 	@Value("${cluster.stomp.endpoint}")
 	private String stompEndpointLocal;
 	
+	@Getter
 	@Value("${cluster.entry.endpoint}")
 	private String entryEndpointLocal;
 	

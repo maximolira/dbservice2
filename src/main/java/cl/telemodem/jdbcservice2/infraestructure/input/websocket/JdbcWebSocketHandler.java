@@ -1,6 +1,7 @@
 package cl.telemodem.jdbcservice2.infraestructure.input.websocket;
 
 import java.io.IOException;
+import java.sql.SQLException;
 import java.util.Arrays;
 import java.util.Iterator;
 import java.util.Map;
@@ -40,6 +41,7 @@ public class JdbcWebSocketHandler extends TextWebSocketHandler {
         this.engine = engine;
         this.serializer = serializer;
         this.cluster = cluster;
+        
     }
     public void afterConnectionEstablished(WebSocketSession webSocketSession) {
         log.info("Nueva conexión establecida: {}", webSocketSession.getId());
@@ -85,9 +87,14 @@ public class JdbcWebSocketHandler extends TextWebSocketHandler {
     /** Método helper para reintentar envío */
     private void sendInitialMessageWithRetry(WebSocketSession session, String username, int attempt) {
         try {
-        	log.info("cluster initial entry::{}",cluster.getEntryEndpointUrl());
-            session.sendMessage(new TextMessage(cluster.getEntryEndpointUrl()));
-            log.info("entrypoint inicial enviado a {}", username);
+        	if(cluster.getEntryEndpointUrl()!=null) {
+        		log.info("cluster initial entry::{}",cluster.getEntryEndpointUrl());
+            	session.sendMessage(new TextMessage(cluster.getEntryEndpointUrl()));
+                log.info("entrypoint inicial enviado a {}", username);	
+        	} else {
+        		log.info("cluster initial entry not found");
+        		throw new SQLException("entry point not found yet");
+        	}
         } catch (Exception e) {
             if (attempt < 3) { // máximo 3 intentos
                 int nextAttempt = attempt + 1;

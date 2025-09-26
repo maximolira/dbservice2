@@ -78,8 +78,6 @@ public class StompPublisher implements BackgroundOutputPort, PublisherOutputPort
             headers.add("clusterID", engine.getClusterID()); // 👈 Header custom
 
             stompSession.send(headers, msg);
-            log.info("📤 Mensaje enviado a {} con clusterId={} ({} bytes)",
-                     destination, engine.getClusterID(), msg.length);
         } else {
             log.warn("⚠️ No hay sesión STOMP activa, mensaje no enviado");
         }
