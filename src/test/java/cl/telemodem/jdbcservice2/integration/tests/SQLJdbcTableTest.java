@@ -65,6 +65,7 @@ public class SQLJdbcTableTest extends BaseWALTest {
         }
         String sql1 = String.format("CALL BASE.REGISTER_SERVICE('test1','%s','sa','admin');",dbTestpath);
     	this.executeStatement(new String[] {sql1},"admin","admin");
+    	Thread.sleep(1000);
     	String sql4 = "select * from BASE.SERVICES";
         ResultSet result = this.executeStatement(new String[] {sql4 },"admin","admin");
         Assertions.assertTrue(result.next());
