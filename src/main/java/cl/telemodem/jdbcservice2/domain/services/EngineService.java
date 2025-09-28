@@ -242,22 +242,20 @@ public class EngineService implements EnginePort {
     
     
     private QueryContextDTO resolveToWal(String originalSql, String owner, Long snapshotId, Boolean isBg, Boolean isDirect) {
-        try {
+    	this.owner.set(owner.toUpperCase());
+        String queryId = this.generateRandomString(10); 
+    	var queryDTO = new QueryContextDTO();
+        queryDTO.setSnapshotId(snapshotId);
+        queryDTO.setQueryId(queryId);
+        queryDTO.setQuery(originalSql);
+        queryDTO.setUndone(false);
+        queryDTO.setBackground(isBg);
+        queryDTO.setDirect(isDirect);
+        queryDTO.setOwner(owner.toUpperCase().trim());
+ 		queryDTO.setHasResultSet(false);
+ 		queryDTO.setHasError(false);
+    	try {
         	
-            this.owner.set(owner.toUpperCase());
-            String queryId = this.generateRandomString(10);
-            
-            var queryDTO = new QueryContextDTO();
-            queryDTO.setSnapshotId(snapshotId);
-            queryDTO.setQueryId(queryId);
-            queryDTO.setQuery(originalSql);
-            queryDTO.setUndone(false);
-            queryDTO.setBackground(isBg);
-            queryDTO.setDirect(isDirect);
-            queryDTO.setOwner(owner.toUpperCase().trim());
-    		queryDTO.setHasResultSet(false);
-    		queryDTO.setHasError(false);
-            
     		walHandler.resolveDescribe(queryDTO);
     		walHandler.resolveWith(queryDTO);
     		CompletableFuture<QueryContextDTO> future = new CompletableFuture<>();
@@ -283,7 +281,9 @@ public class EngineService implements EnginePort {
         	}
             return queryDTO;
         } catch (Throwable e) {
-            throw new RuntimeException(e.getMessage(), e);
+        	queryDTO.setHasError(true);
+            queryDTO.setException(new Exception(e));
+            return queryDTO;
         }
     }
 
@@ -459,10 +459,10 @@ public class EngineService implements EnginePort {
 				byte[] serializado = WAL.commit(query);
 				stompPublisher.sendMessage("/app/wal", serializado);
 				if(!query.getBackground()) {
-					query = future.get();
-					CompletableFuture<QueryContextDTO> futurewal = getPending().get(query.getQueryId()+"toWAL");
-			        if(futurewal != null) futurewal.complete(query);
+					query = future.get();	
 				}
+				CompletableFuture<QueryContextDTO> futurewal = getPending().get(query.getQueryId()+"toWAL");
+		        if(futurewal != null) futurewal.complete(query);
 			} catch (Exception e) {
 				e.printStackTrace();
 				this.rollback(query.getSnapshotId());

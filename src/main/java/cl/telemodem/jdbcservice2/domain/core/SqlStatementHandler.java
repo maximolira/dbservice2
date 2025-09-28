@@ -65,17 +65,17 @@ public abstract class SqlStatementHandler {
         	dto.setOffset(offset);
         	var statementDTO = this.parse(dto);
             this.run(dto,statementDTO,query);	
-            CompletableFuture<QueryContextDTO> futurewal = engine.getPending().get(query.getQueryId()+"toWAL");
-	        if(futurewal != null) {
-	        	if(!futurewal.isDone()) {
-	        		futurewal.complete(query);	
-	        	}
-	        }
+            
 		} catch (Exception e) {
 			query.setHasError(true);
 			query.setException(e);
 		}
-    	
+        CompletableFuture<QueryContextDTO> futurewal = engine.getPending().get(query.getQueryId()+"toWAL");
+        if(futurewal != null) {
+        	if(!futurewal.isDone()) {
+        		futurewal.complete(query);	
+        	}
+        }
     }
     protected SqlTypeName mapSqlTypeToCalciteType(String sqlType) {
         ApplicationContext appCtx = ApplicationContextUtils.getApplicationContext();

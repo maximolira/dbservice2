@@ -61,7 +61,7 @@ public class CreateTableStatement extends SqlStatementHandler {
 	        } 
 	        String tablename = create.getTable().getFullyQualifiedName().split("\\.")[1];
 	        String owner1 = create.getTable().getFullyQualifiedName().split("\\.")[0];
-	        returnable.setTable(tablename);
+	        returnable.setTable(tablename.toUpperCase().trim());
 	        returnable.setSchema(owner1);
 	        returnable.setColumnSchema(columnSchema);
 	        returnable.setAutoincrementables(autoincrementables);
@@ -179,7 +179,7 @@ public class CreateTableStatement extends SqlStatementHandler {
         net.sf.jsqlparser.statement.Statement ctst = CCJSqlParserUtil.parse(query.getQuery());
     	CreateTable ct = (CreateTable) ctst;
     	var to = ct.getTable().getFullyQualifiedName().split("\\.")[0];
-        return (pservice.isAbleTo("CREATE", to,  query.getOwner().toUpperCase().trim()));
+        return (pservice.isAbleTo("CREATE", to.toUpperCase().trim(),  query.getOwner().toUpperCase().trim()));
     }
 	
 	

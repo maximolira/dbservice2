@@ -78,7 +78,7 @@ public class CreateProcedureStatement extends SqlStatementHandler{
 	public Boolean isAbleTo(QueryContextDTO query) throws Exception {
 		StatementDTO dto = modelMapper.map(query, StatementDTO.class);
 		var dto1 = this.parse(dto);
-		return (pservice.isAbleTo("CREATE_PROCEDURE",dto1.getCreator(),engine.getOwner().get()));
+		return (pservice.isAbleTo("CREATE_PROCEDURE",dto1.getCreator().trim().toUpperCase(),engine.getOwner().get()));
 	}
 
 }
