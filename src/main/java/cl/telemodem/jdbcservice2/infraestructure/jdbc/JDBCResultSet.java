@@ -255,7 +255,40 @@ public class JDBCResultSet implements ResultSet {
 
     @Override
     public Object getObject(String columnLabel) throws SQLException {
-        return currentRow.opt(columnLabel);
+    	if (currentRow == null) return null;
+
+        // Buscar metadata de la columna
+        JSONObject columnMeta = null;
+        for (int i = 0; i < metadataArray.length(); i++) {
+            JSONObject col = metadataArray.getJSONObject(i);
+            if (col.getString("name").equalsIgnoreCase(columnLabel)) {
+                columnMeta = col;
+                break;
+            }
+        }
+        if (columnMeta == null) {
+            throw new SQLException("Column not found in metadata: " + columnLabel);
+        }
+
+        String type = columnMeta.optString("type", "VARCHAR").toUpperCase();
+        Object value = currentRow.opt(columnLabel);
+        if (value == null || value.equals(JSONObject.NULL)) return null;
+
+        switch (type) {
+            case "INTEGER":
+                return Integer.valueOf(value.toString());
+            case "DECIMAL":
+                return new BigDecimal(value.toString());
+            case "BOOLEAN":
+                return Boolean.valueOf(value.toString());
+            case "DATE":
+                return Date.valueOf(value.toString());
+            case "TIMESTAMP":
+                return Timestamp.valueOf(value.toString());
+            case "VARCHAR":
+            default:
+                return value.toString();
+        }
     }
 
     @Override

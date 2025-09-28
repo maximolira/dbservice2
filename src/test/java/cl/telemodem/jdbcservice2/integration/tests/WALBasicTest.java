@@ -68,11 +68,12 @@ public class WALBasicTest extends BaseWALTest {
     @Tag("wal-tests")
     @DisplayName("Se prueba CREATE PROCEDURE con parametros y su ejecucion con Error y se comprueba ROLLBACK.")
     void validateSQL003() throws Exception {
-    	this.executeStatement(new String[] {"CREATE TABLE admin.testtable2(ID INTEGER,NAME VARCHAR(255),AGE INTEGER) PI=ID type='HASHMAP'"},"admin","admin");
-    	String sql1 = "CREATE PROCEDURE admin.PRUEBA2(tablename VARCHAR) AS BEGIN INSERT INTO admin.testtable2(ID,NAME,AGE) values (1,@tablename,31);INSERT INTO admin.testtable2(ID,NAME,AGE) values (uno,'test',31); END";
+    	String table = "admin.testtable2_"+randomAlphaString(4);
+    	this.executeStatement(new String[] {"CREATE TABLE "+table+"(ID INTEGER,NAME VARCHAR(255),AGE INTEGER) PI=ID type='HASHMAP'"},"admin","admin");
+    	String sql1 = "CREATE PROCEDURE admin.PRUEBA2(tablename VARCHAR) AS BEGIN INSERT INTO "+table+"(ID,NAME,AGE) values (1,@tablename,31);INSERT INTO "+table+"(ID,NAME,AGE) values (uno,'test',31); END";
     	this.executeStatement(new String[] {sql1},"admin","admin");
     	this.executeStatement(new String[] {"CALL admin.PRUEBA2('TABLES')"},"admin","admin");
-    	String sql2 = "select * from admin.testtable2";
+    	String sql2 = "select * from "+table;
         ResultSet result = this.executeStatement(new String[] {sql2},"admin","admin");
         Assertions.assertFalse(result.next());
     }
