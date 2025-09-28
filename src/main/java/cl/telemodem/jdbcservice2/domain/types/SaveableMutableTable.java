@@ -362,16 +362,15 @@ public class SaveableMutableTable extends MutableTable {
 	}
 
 	
-	public Map<String,Integer> insert(List<Map<String, Object>> newRows) {
+	public void insert(List<Map<String, Object>> newRows) {
 		 String sourceQueId = QueryContextConfiguration.getQuery().getQueryId();
 	     List<Map<String, Object>> transformedRows = new ArrayList<>();
 	     ApplicationContext appCtx = ApplicationContextUtils.getApplicationContext();
 		 var engine =  appCtx.getBean("engineService", EngineService.class); 
 		 var clusterRouter = appCtx.getBean("configClusterRouter", ClusterRouter.class);
 		 List<String> assignedPartitions = engine.getAssignedPartitions();
-	     Map<String,Integer> newautonumbers = new HashMap<>();
-		 for (Map<String, Object> row : newRows) {
-	        	Map<String, Object> transformedRow = this.convertRow(row,newautonumbers);
+	     for (Map<String, Object> row : newRows) {
+	        	Map<String, Object> transformedRow = this.convertRow(row);
 	        	String queryId = QueryContextConfiguration.getQuery().getQueryId();
 	        	String rowId = generateRowId(tablename, queryId);
 	        	if(box.get("MVCC_ROW_ID").search(rowId) != null) {
@@ -392,7 +391,6 @@ public class SaveableMutableTable extends MutableTable {
 	     List<Long> offsets = provider.addAll(transformedRows);
 	     updateIndexes(offsets, transformedRows);
 	     callTrigger("INSERT", transformedRows);
-	     return newautonumbers;
 	}
 	
 	private void updateIndexes(List<Long> offsets, List<Map<String, Object>> transformedRows) {

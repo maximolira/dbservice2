@@ -1,7 +1,5 @@
 package cl.telemodem.jdbcservice2.domain.model;
 
-import java.util.Map;
-
 import cl.telemodem.jdbcservice2.domain.core.QueryResultIterator;
 import lombok.Data;
 import lombok.Getter;
@@ -25,5 +23,4 @@ public class QueryContextDTO {
     private Boolean background;
     private Boolean direct;
     private String affectedNode;
-    private Map<String,Integer> autonumbers;
 }

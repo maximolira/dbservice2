@@ -38,8 +38,6 @@ public class JDBCCallableStatement implements CallableStatement {
 	private Integer  resultSetType;
 	private Integer  resultSetConcurrency;
 	private Integer resultSetHoldability;
-	private JSONArray resultUpd = new JSONArray();
-	private JSONArray metadataResultUpd = new JSONArray();
 	
 	public JDBCCallableStatement(JDBCConnection connection, String sql, int resultSetType,int resultSetConcurrency) {
 		this.connection = connection;
@@ -418,10 +416,7 @@ public class JDBCCallableStatement implements CallableStatement {
 	        this.sql = sql;
 	        // Enviar la consulta usando WebSocket y obtener String
 	        String response = this.connection.sendQuery(sql);
-	        JSONArray arr = new JSONArray(response);
-	        var resultobj = arr.getJSONObject(0);
-	        this.resultUpd = resultobj.getJSONArray("resultArray");
-	        this.metadataResultUpd = resultobj.getJSONArray("metadataArray");
+	        // Parsear directamente el update count
 	        return JDBCParser.readUpdateCount(response);
 	    } catch (Exception e) {
 	        throw new SQLException("Error executing update via WebSocket: " + e.getMessage(), e);
@@ -598,7 +593,8 @@ public class JDBCCallableStatement implements CallableStatement {
 
 	@Override
 	public JDBCResultSet getGeneratedKeys() throws SQLException {
-		return new JDBCResultSet(this.resultUpd, this.metadataResultUpd, connection.getHandler().getUsername());
+		
+		return null;
 	}
 
 	@Override

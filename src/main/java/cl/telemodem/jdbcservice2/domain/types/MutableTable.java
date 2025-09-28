@@ -100,7 +100,7 @@ public abstract class MutableTable implements ModifiableTable, CustomTable,Filte
 	public abstract void unattach();
 	public abstract void compact();
 	public abstract void delete(Multimap<Condition.Operator,Condition> conditions);
-	public abstract Map<String,Integer> insert(List<Map<String, Object>> newRow);
+	public abstract void insert(List<Map<String, Object>> newRow);
 	public abstract void update(Multimap<Condition.Operator,Condition> conditions, List<Map<String, Object>> updatedData);
 	public abstract void alterAdd(AlterExpression expr);
 	public abstract void alterRemove(AlterExpression expr);
@@ -366,7 +366,7 @@ public abstract class MutableTable implements ModifiableTable, CustomTable,Filte
         throw new IllegalArgumentException("Tipo de dato no soportado para columna: " + columnName);
     }
     
-    protected Map<String, Object> convertRow(Map<String, Object> row,Map<String,Integer> newautonumbers) {
+    protected Map<String, Object> convertRow(Map<String, Object> row) {
         Map<String, Object> transformed = new HashMap<>();
         for (Map.Entry<String,Object> entry : row.entrySet()) {
             String col = entry.getKey().toUpperCase();
@@ -387,7 +387,6 @@ public abstract class MutableTable implements ModifiableTable, CustomTable,Filte
         for (Iterator<String> iterator = keys.iterator(); iterator.hasNext();) {
 			String colauto = iterator.next();
 			Integer newvalue = autonumbers.get(colauto) + 1;
-			newautonumbers.put(colauto, newvalue);
 			autonumbers.put(colauto, newvalue);
 			transformed.put(colauto,newvalue);
 		}

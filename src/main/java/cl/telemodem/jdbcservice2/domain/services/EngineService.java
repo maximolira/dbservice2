@@ -243,7 +243,6 @@ public class EngineService implements EnginePort {
     
     private QueryContextDTO resolveToWal(String originalSql, String owner, Long snapshotId, Boolean isBg, Boolean isDirect) {
         try {
-        	
             this.owner.set(owner.toUpperCase());
             String queryId = this.generateRandomString(10);
             
@@ -260,9 +259,9 @@ public class EngineService implements EnginePort {
             
     		walHandler.resolveDescribe(queryDTO);
     		walHandler.resolveWith(queryDTO);
-    		CompletableFuture<QueryContextDTO> future = new CompletableFuture<>();
-    		pending.put(queryDTO.getQueryId()+"toWAL", future);
-    		
+            
+            
+            
             QueryContextConfiguration.setQuery(queryDTO);
             KieSession kieSession = kieContainer.newKieSession();
             Map<String, String> salida = new HashMap<>();
@@ -277,10 +276,6 @@ public class EngineService implements EnginePort {
             kieSession.getAgenda().getAgendaGroup("wal-evaluator").setFocus();
             kieSession.fireAllRules();
             kieSession.dispose();
-            queryDTO = future.get();
-            if(queryDTO.getHasError()) {
-            	throw queryDTO.getException();
-        	}
             return queryDTO;
         } catch (Throwable e) {
             throw new RuntimeException(e.getMessage(), e);
@@ -459,10 +454,11 @@ public class EngineService implements EnginePort {
 				byte[] serializado = WAL.commit(query);
 				stompPublisher.sendMessage("/app/wal", serializado);
 				if(!query.getBackground()) {
-					query = future.get();
-					CompletableFuture<QueryContextDTO> futurewal = getPending().get(query.getQueryId()+"toWAL");
-			        if(futurewal != null) futurewal.complete(query);
+					query = future.get();	
 				}
+				if(query.getHasError()) {
+	            	throw query.getException();
+	            }
 			} catch (Exception e) {
 				e.printStackTrace();
 				this.rollback(query.getSnapshotId());
