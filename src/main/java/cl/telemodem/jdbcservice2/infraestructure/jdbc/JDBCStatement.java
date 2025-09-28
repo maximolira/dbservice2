@@ -29,6 +29,8 @@ public class JDBCStatement implements Statement {
 	private Integer queryTimeout = 5;
 	private Boolean active;
 	private JDBCResultSet result = null;
+	private JSONArray resultUpd = new JSONArray();
+	private JSONArray metadataResultUpd = new JSONArray();
 	
 	public JDBCStatement(JDBCConnection connection) {
 		log.info("JDBCStatement");
@@ -77,9 +79,11 @@ public class JDBCStatement implements Statement {
 	public int executeUpdate(String sql) throws SQLException {
 	    try {
 	        this.sql = sql;
-	        // Enviar la consulta usando WebSocket y obtener String
 	        String response = this.connection.sendQuery(sql);
-	        // Parsear directamente el update count
+	        JSONArray arr = new JSONArray(response);
+	        var resultobj = arr.getJSONObject(0);
+	        this.resultUpd = resultobj.getJSONArray("resultArray");
+	        this.metadataResultUpd = resultobj.getJSONArray("metadataArray");
 	        return JDBCParser.readUpdateCount(response);
 	    } catch (Exception e) {
 	        throw new SQLException("Error executing update via WebSocket: " + e.getMessage(), e);
@@ -235,8 +239,7 @@ public class JDBCStatement implements Statement {
 
 	@Override
 	public JDBCResultSet getGeneratedKeys() throws SQLException {
-		
-		return null;
+		return new JDBCResultSet(this.resultUpd, this.metadataResultUpd, connection.getHandler().getUsername());
 	}
 
 	@Override
