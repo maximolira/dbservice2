@@ -4,6 +4,7 @@ import java.sql.SQLException;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CompletableFuture;
 import java.util.function.Function;
 
 import org.apache.calcite.sql.type.SqlTypeName;
@@ -64,6 +65,12 @@ public abstract class SqlStatementHandler {
         	dto.setOffset(offset);
         	var statementDTO = this.parse(dto);
             this.run(dto,statementDTO,query);	
+            CompletableFuture<QueryContextDTO> futurewal = engine.getPending().get(query.getQueryId()+"toWAL");
+	        if(futurewal != null) {
+	        	if(!futurewal.isDone()) {
+	        		futurewal.complete(query);	
+	        	}
+	        }
 		} catch (Exception e) {
 			query.setHasError(true);
 			query.setException(e);

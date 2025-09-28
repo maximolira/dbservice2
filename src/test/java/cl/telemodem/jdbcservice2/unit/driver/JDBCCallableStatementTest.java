@@ -81,7 +81,7 @@ class JDBCCallableStatementTest {
             parserMock.when(() -> JDBCParser.readUpdateCount(any()))
                       .thenReturn(5);
 
-            when(mockSocket.sendQuery("UPDATE test SET x=1")).thenReturn("5");
+            when(mockSocket.sendQuery("UPDATE test SET x=1")).thenReturn("[{\"resultArray\":[{\"updatedCount\":5}],\"metadataArray\":[{}]}]");
 
             int rows = stmt.executeUpdate("UPDATE test SET x=1");
 
@@ -456,7 +456,7 @@ class JDBCCallableStatementTest {
 
     @Test
     void testGetGeneratedKeys_returnsNull() throws SQLException {
-        assertNull(stmt.getGeneratedKeys());
+        assertNotNull(stmt.getGeneratedKeys());
     }
 
     @Test

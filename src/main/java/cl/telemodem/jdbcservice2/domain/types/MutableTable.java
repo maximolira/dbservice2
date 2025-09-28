@@ -293,16 +293,20 @@ public abstract class MutableTable implements ModifiableTable, CustomTable,Filte
 			        "cl.telemodem.jdbcservice2.domain.types.SaveableMutableTable",
 			        "select"
 			);
-			//var list1 = this.select(columns, snapshotId, indexesToApply);
 			return Linq4j.asEnumerable(list1);	
 		} else {
-			Enumerator<Object[]> streamingEnumerator = getStreamingEnumerator(columns,snapshotId,null);
-			return new AbstractEnumerable<Object[]>() {
-		        @Override
-		        public Enumerator<Object[]> enumerator() {
-		            return streamingEnumerator;
-		        }
-		    };
+			try {
+				Enumerator<Object[]> streamingEnumerator = getStreamingEnumerator(columns,snapshotId,null);
+				return new AbstractEnumerable<Object[]>() {
+			        @Override
+			        public Enumerator<Object[]> enumerator() {
+			            return streamingEnumerator;
+			        }
+			    };	
+			} catch (Exception e) {
+				return Linq4j.asEnumerable(new ArrayList<>());
+			}
+			
 		}
 	}
 	

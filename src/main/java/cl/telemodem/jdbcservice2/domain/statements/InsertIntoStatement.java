@@ -172,11 +172,16 @@ public class InsertIntoStatement extends SqlStatementHandler {
 		var table = (MutableTable) schema.getTableMap().get(statementDTO.getTable());
 		table.getCache().clear();
 		var row = statementDTO.getValues();
-		var newvalues = table.insert(List.of(row));
-		context.setAutonumbers(newvalues);
-		schema.getTableMap().put(statementDTO.getTable(), table);
-		schema.setLastReadOffset(query.getOffset());
-		engine.getAllSchemas().put(statementDTO.getSchema(), schema);
+		try {
+			var newvalues = table.insert(List.of(row));
+			context.setAutonumbers(newvalues);
+			schema.getTableMap().put(statementDTO.getTable(), table);
+			schema.setLastReadOffset(query.getOffset());
+			engine.getAllSchemas().put(statementDTO.getSchema(), schema);	
+		} catch (Exception e) {
+			context.setHasError(true);
+			context.setException(e);
+		}
 	}
 
 	@Override

@@ -371,22 +371,25 @@ public class SaveableMutableTable extends MutableTable {
 		 List<String> assignedPartitions = engine.getAssignedPartitions();
 	     Map<String,Integer> newautonumbers = new HashMap<>();
 		 for (Map<String, Object> row : newRows) {
-	        	Map<String, Object> transformedRow = this.convertRow(row,newautonumbers);
-	        	String queryId = QueryContextConfiguration.getQuery().getQueryId();
-	        	String rowId = generateRowId(tablename, queryId);
-	        	if(box.get("MVCC_ROW_ID").search(rowId) != null) {
-	        		continue;
-	        	}    	
-	        	transformedRow.put("MVCC_VALID_FROM", new Date().getTime() );
-	        	transformedRow.put("MVCC_VALID_TO", Long.MAX_VALUE );
-	        	transformedRow.put("MVCC_ROW_ID", rowId );
-	        	transformedRow.put("MVCC_SOURCE", sourceQueId );
-	        	String targetNodeClusterID = clusterRouter.resolveTargetNode(rowId);
-	        	transformedRow.put("MPP_PARTITION",targetNodeClusterID );
-	        	if (assignedPartitions.contains(targetNodeClusterID)) {
-		                transformedRows.add(transformedRow);
-		        }
 	        	
+	        		Map<String, Object> transformedRow = this.convertRow(row,newautonumbers);
+		        	String queryId = QueryContextConfiguration.getQuery().getQueryId();
+		        	String rowId = generateRowId(tablename, queryId);
+		        	if(box.get("MVCC_ROW_ID").search(rowId) != null) {
+		        		continue;
+		        	}    	
+		        	transformedRow.put("MVCC_VALID_FROM", new Date().getTime() );
+		        	transformedRow.put("MVCC_VALID_TO", Long.MAX_VALUE );
+		        	transformedRow.put("MVCC_ROW_ID", rowId );
+		        	transformedRow.put("MVCC_SOURCE", sourceQueId );
+		        	String targetNodeClusterID = clusterRouter.resolveTargetNode(rowId);
+		        	transformedRow.put("MPP_PARTITION",targetNodeClusterID );
+		        	if (assignedPartitions.contains(targetNodeClusterID)) {
+			                transformedRows.add(transformedRow);
+			        }
+	
+				
+			 		        	
 	     }
 	     
 	     List<Long> offsets = provider.addAll(transformedRows);

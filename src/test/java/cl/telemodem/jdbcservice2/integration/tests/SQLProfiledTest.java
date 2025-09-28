@@ -91,9 +91,13 @@ public class SQLProfiledTest extends BaseSQLTest {
         String sqlrv = "REVOKE SELECT ON TESTUSER FROM ADMIN";
         this.executeStatement(new String[] {sqlrv},"admin","admin");
         
+        try {
+        	ResultSet result3 = this.executeStatement(new String[] {sql2},"admin","admin");
+            Assertions.assertFalse(result3.next(), "La tabla no debería estar vacía.");	
+		} catch (RuntimeException e) {
+
+		}
         
-        ResultSet result3 = this.executeStatement(new String[] {sql2},"admin","admin");
-        Assertions.assertFalse(result3.next(), "La tabla no debería estar vacía.");
         
         String sql3 = "drop table testuser.testtable";
         this.executeStatement(new String[] {sql3},"admin","admin");

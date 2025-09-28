@@ -80,7 +80,7 @@ class JDBCStatementTest {
     void testExecuteUpdateOk() throws Exception {
         JDBCStatement stmt = new JDBCStatement(mockConnection);
 
-        when(mockConnection.sendQuery(anyString())).thenReturn("{\"updateCount\":5}");
+        when(mockConnection.sendQuery(anyString())).thenReturn("[{\"resultArray\":[{\"updatedCount\":5}],\"metadataArray\":[{}]}]");
 
         try (MockedStatic<JDBCParser> mockedParser = mockStatic(JDBCParser.class)) {
             mockedParser.when(() -> JDBCParser.readUpdateCount(anyString()))
