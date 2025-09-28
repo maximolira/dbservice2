@@ -51,7 +51,8 @@ public class InsertSelectStatement extends SqlStatementHandler {
 		table.getCache().clear();
 		var resultarr = serializer.getResultArray(dtocontext.getResultIterator(),dtocontext.getHasResultSet());
 		log.info("size of insert...select  bulk: {}",resultarr.size());
-		table.insert(resultarr);
+		var newvalues = table.insert(resultarr);
+		context.setAutonumbers(newvalues);
 		schema.getTableMap().put(statementDTO.getTable(), table);
 		schema.setLastReadOffset(query.getOffset());
 		engine.getAllSchemas().put(statementDTO.getSchema(), schema);

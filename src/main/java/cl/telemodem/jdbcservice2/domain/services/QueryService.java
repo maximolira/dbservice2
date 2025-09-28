@@ -131,27 +131,38 @@ public class QueryService {
 	private List<Map<String, Object>> processRemote(QueryContextDTO query, JdbcSchema schema, List<ColumnMeta> metadata,
 			String node) {
 		log.info("conectando a nodo {} con url: {}",node,localNode.getEntryUrl(node));
-		String url = localNode.getEntryUrl(node).replace("ws://", "jdbc:service:").replace("/ws/jdbc", "");
-		Properties props = new Properties();
-		props.setProperty("user", engine.getOwner().get());
-		props.setProperty("password", schema.getPwd());
-		props.setProperty("direct", "true"); // propiedad extra
-		try (Connection conn = DriverManager.getConnection(url, props);
-		    Statement stmt = conn.createStatement()) {
-			String queryre = this.rewriteSql(query.getQuery(),node);
-			log.info("Ejecutando query en nodo remoto {}: {}", node, queryre);
-		    stmt.execute(queryre);
-		    ResultSet rs = stmt.getResultSet();
+		if(localNode.getEntryUrl(node) != null) {
+			String url = localNode.getEntryUrl(node).replace("ws://", "jdbc:service:").replace("/ws/jdbc", "");
+			Properties props = new Properties();
+			props.setProperty("user", engine.getOwner().get());
+			props.setProperty("password", schema.getPwd());
+			props.setProperty("direct", "true"); // propiedad extra
+			try (Connection conn = DriverManager.getConnection(url, props);
+			    Statement stmt = conn.createStatement()) {
+				String queryre = this.rewriteSql(query.getQuery(),node);
+				log.info("Ejecutando query en nodo remoto {}: {}", node, queryre);
+			    stmt.execute(queryre);
+			    ResultSet rs = stmt.getResultSet();
 
-		    synchronized (metadata) {
-		        if (metadata.isEmpty()) {
-		            metadata.addAll(toMetadata(rs.getMetaData()));
-		        }
-		    }
-		    return toList(rs);
-		} catch (Exception e) {
-			e.printStackTrace();
-			throw new RuntimeException("Error ejecutando query en nodo remoto" + node, e);
+			    synchronized (metadata) {
+			        if (metadata.isEmpty()) {
+			            metadata.addAll(toMetadata(rs.getMetaData()));
+			        }
+			    }
+			    return toList(rs);
+			} catch (Exception e) {
+				e.printStackTrace();
+				throw new RuntimeException("Error ejecutando query en nodo remoto" + node, e);
+			}
+		} else {
+			try {
+				Thread.sleep(1000);
+				return this.processRemote(query, schema, metadata, node);	
+			} catch (Exception e) {
+				e.printStackTrace();
+				throw new RuntimeException(e);
+			}
+			
 		}
 	}
 

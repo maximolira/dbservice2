@@ -127,7 +127,7 @@ public class CreateTableStatement extends SqlStatementHandler {
 		String tablename = create.getTable().getFullyQualifiedName().split("\\.")[1];
 		var table = new SaveableMutableTable();
 		table.setOwner1(owner1);
-		table.setTablename(tablename);
+		table.setTablename(tablename.trim().toUpperCase());
 		table.setColumnSchema(statementDTO.getColumnSchema());
 		table.setProtoRowType(new SerializableProtoRowType(statementDTO.getColumnSchema()));
 		if(type.equals("HASHMAP")) {
