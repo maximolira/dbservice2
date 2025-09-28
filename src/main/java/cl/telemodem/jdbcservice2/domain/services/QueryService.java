@@ -10,6 +10,8 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import net.sf.jsqlparser.expression.Expression;
+
+import org.apache.calcite.jdbc.CalciteConnection;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
@@ -167,10 +169,11 @@ public class QueryService {
 	}
 
 	private List<Map<String, Object>> processLocal(QueryContextDTO query, List<ColumnMeta> metadata, String node) {
-		try (Statement stmt = engine.getCalciteConnection().createStatement()) {
+		CalciteConnection conn = engine.getCalciteConnection();
+		try (Statement stmt = conn.createStatement()) {
+			conn.setSchema(query.getOwner());
 			log.info(this.rewriteSql(query.getQuery(),node));
 			String queryre = this.rewriteSql(query.getQuery(),node);
-			//String queryre = query.getQuery();
 			log.info("Ejecutando query en nodo local: {}", queryre);
 		    stmt.execute(queryre);
 		    ResultSet rs = stmt.getResultSet();
@@ -220,16 +223,12 @@ public class QueryService {
         net.sf.jsqlparser.statement.Statement stmt1 = CCJSqlParserUtil.parse(originalSQL);
         Select select = (Select) stmt1;
         PlainSelect plainSelect = (PlainSelect) select.getSelectBody();
-
-        // construimos una condición "dummy" inicial (1=0)
         Expression finalCondition = new EqualsTo(new LongValue(1), new LongValue(1));
         Boolean found = false;
-        // procesar tabla principal (from)
         FromItem from = plainSelect.getFromItem();
         if (from instanceof Table table) {
         	found = true;
             EqualsTo condition = new EqualsTo();
-            //String tablename = table.getFullyQualifiedName().split("\\.")[1];
             condition.setLeftExpression(new Column((table.getAlias() != null ? table.getAlias().getName()+"." : "") + "MPP_PARTITION"));
             condition.setRightExpression(new StringValue(node));
             finalCondition = new AndExpression(finalCondition, condition);
