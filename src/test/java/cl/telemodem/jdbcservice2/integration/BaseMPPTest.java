@@ -2,6 +2,7 @@ package cl.telemodem.jdbcservice2.integration;
 
 import java.io.File;
 import java.io.IOException;
+import java.net.Socket;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
@@ -16,6 +17,8 @@ import java.util.concurrent.TimeUnit;
 
 import cl.telemodem.jdbcservice2.Jdbcservice2Application;
 import cl.telemodem.jdbcservice2.infraestructure.jdbc.JDBCDriver;
+import lombok.extern.log4j.Log4j2;
+
 import org.apache.commons.lang.StringUtils;
 import org.awaitility.Awaitility;
 import org.junit.jupiter.api.AfterAll;
@@ -28,62 +31,68 @@ import org.springframework.core.io.support.PropertiesLoaderUtils;
 import com.hazelcast.core.HazelcastInstance;
 import com.hazelcast.map.IMap;
 
+@Log4j2
 public class BaseMPPTest {
     private static Connection connection;
 
+    private static Process node1;
     private static Process node2;
     private static Process node3;
-    private static ConfigurableApplicationContext node1;
 
     @BeforeAll
     static void startClusterNodes() throws Exception {
+        String jarPath = "target/jdbcservice2-0.0.1-SNAPSHOT.jar";
         String[] profiles = {"dev1", "dev2", "dev3"};
-        String nodekey = "";
-        for (String profile : profiles) {
-            String resourcePath = "application-" + profile + ".properties";
-            ClassPathResource resource = new ClassPathResource(resourcePath);
-            Properties props = PropertiesLoaderUtils.loadProperties(resource);
+        Process[] nodes = new Process[3];
 
+        // Limpiar directorios WAL y catálogo
+        for (String profile : profiles) {
+            Properties props = PropertiesLoaderUtils.loadProperties(
+                new ClassPathResource("application-" + profile + ".properties")
+            );
             cleanDirectory(props.getProperty("wal.filepath"));
             cleanDirectory(props.getProperty("catalog.persistence.filepath"));
             cleanDirectory(props.getProperty("tables.bin.filepath"));
-            nodekey = props.getProperty("cluster.clusterID");
         }
 
-        String jarPath = "target/jdbcservice2-0.0.1-SNAPSHOT.jar";
+        // Arrancar nodos externos
+        for (int i = 0; i < profiles.length; i++) {
+            String profile = profiles[i];
+            nodes[i] = new ProcessBuilder(
+                    "java",
+                    "-Dspring.profiles.active=" + profile,
+                    "-jar", jarPath
+            ).inheritIO().start();
+        }
 
-        node1 =
-                new SpringApplicationBuilder(Jdbcservice2Application.class)
-                    .properties(
-                        "spring.config.location=classpath:/application-dev1.properties",
-                        "spring.profiles.active=dev1"
-                    )
-                    .run();
+        node1 = nodes[0];
+        node2 = nodes[1];
+        node3 = nodes[2];
 
-        node2 = new ProcessBuilder(
-                "java",
-                "-Dspring.profiles.active=dev2",
-                "-jar", jarPath
-        ).inheritIO().start();
-
-        node3 = new ProcessBuilder(
-                "java",
-                "-Dspring.profiles.active=dev3",
-                "-jar", jarPath
-        ).inheritIO().start();
-
-        Thread.sleep(5000);
-
-        HazelcastInstance hz1 = node1.getBean(HazelcastInstance.class);
-        IMap<String, String> clusterMap = hz1.getMap("leader-map");
-        final String nodekeyfinal = nodekey;
-        Awaitility.await()
-            .atMost(120, TimeUnit.SECONDS)
-            .pollInterval(1, TimeUnit.SECONDS)
-            .until(() -> clusterMap.get(nodekeyfinal+"_entry") != null);
-
+        log.info("Esperando que al menos un nodo abra el puerto JDBC (8081)...");
+       
+        waitForPort("localhost", 8081);
+        waitForPort("localhost", 8082);
+        waitForPort("localhost", 8083);
+        log.info("Puerto JDBC abierto, registrando driver y creando conexión...");
+        // Registrar el driver y crear la conexión
         DriverManager.registerDriver(new JDBCDriver());
         connection = DriverManager.getConnection("jdbc:service:localhost:8081", "admin", "admin");
+        log.info("Conexión JDBC establecida.");
+    }
+
+
+     static void waitForPort(String host, int port) throws InterruptedException {
+        int retries = 10;
+        log.info("esperando a {}:{}.",host,port);
+        while (retries-- > 0) {
+            try (Socket s = new Socket(host, port)) {
+                return;
+            } catch (IOException e) {
+                Thread.sleep(10000);
+            }
+        }
+        throw new IllegalStateException("Port not ready: " + port);
     }
 
     protected ResultSet executeStatement(String[] sql) throws SQLException {
@@ -104,11 +113,8 @@ public class BaseMPPTest {
             e.printStackTrace();
         }
 
-        // Cerrar node1 (Spring Boot embebido)
-        if (node1 != null && node1.isActive()) {
-            node1.close();
-        }
-
+       
+        stopProcess(node1);
         // Cerrar node2
         stopProcess(node2);
 

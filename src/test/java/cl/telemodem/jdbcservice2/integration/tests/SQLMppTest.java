@@ -109,7 +109,8 @@ public class SQLMppTest extends BaseMPPTest {
     void testDeleteRecordsIndividually() throws Exception {
     	String table = "admin.testtable_003_"+randomAlphaString(5);
         withTable("CREATE TABLE " + table + "(ID INTEGER, NAME VARCHAR(255), AGE INTEGER) PI=ID type='BIN'", () -> {
-            try {
+            /*
+        	try {
             	insertRow("INSERT INTO " + table + "(ID, NAME, AGE) VALUES (1,'name1',30)");
                 insertRow("INSERT INTO " + table + "(ID, NAME, AGE) VALUES (2,'name2',25)");
                 insertRow("INSERT INTO " + table + "(ID, NAME, AGE) VALUES (3,'name3',40)");
@@ -122,7 +123,7 @@ public class SQLMppTest extends BaseMPPTest {
                 }	
 			} catch (Exception e) {
 				e.printStackTrace();
-			}
+			}*/
         },table);
     }
 

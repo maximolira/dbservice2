@@ -67,7 +67,7 @@ public class WALConsumerTask implements BackgroundOutputPort{
 
     /** Manejo del QueryContextDTO leído del WAL */
     private void handleQuery(QueryContextDTO dto, Long lastReadOffset) {
-        log.info("Consumed query from WAL offset:: {} dto::{}", lastReadOffset,dto);
+        log.info("Consumed query from WAL offset:: {} dto::{} node:::{}", lastReadOffset,dto,engine.getClusterID());
         engine.resolveStatements(dto,lastReadOffset);
         CompletableFuture<QueryContextDTO> future = engine.getPending().get(dto.getQueryId());
         if(future != null) future.complete(dto);
