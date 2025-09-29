@@ -30,7 +30,7 @@ public class InsertSelectStatement extends SqlStatementHandler {
 		net.sf.jsqlparser.statement.Statement statement = CCJSqlParserUtil.parse(query.getQuery());
     	Insert insert = (Insert) statement;
     	String[] parts = insert.getTable().getFullyQualifiedName().split("\\.", 2);
-	    String schema = parts.length > 1 ? parts[0] : null;
+	    String schema = parts.length > 1 ? parts[0] : engine.getOwner().get().trim().toUpperCase();
 	    String table = parts.length > 1 ? parts[1] : parts[0];
     	String originalSql = insert.getSelect().toString();
     	dto.setRelatedSQL(originalSql);
@@ -62,8 +62,13 @@ public class InsertSelectStatement extends SqlStatementHandler {
 	public Boolean isAbleTo(QueryContextDTO query) throws JSQLParserException {
 		net.sf.jsqlparser.statement.Statement ctst = CCJSqlParserUtil.parse(query.getQuery());
 		Insert ct = (Insert) ctst;
-		var to = ct.getTable().getFullyQualifiedName().split("\\.")[0];
-    	return (pservice.isAbleTo("INSERT", to,  query.getOwner().toUpperCase().trim()));
+		if(ct.getTable().getFullyQualifiedName().contains(".")) {
+			var to = ct.getTable().getFullyQualifiedName().split("\\.")[0];
+	    	return (pservice.isAbleTo("INSERT", to,  query.getOwner().toUpperCase().trim()));	
+		} else {
+	    	return (pservice.isAbleTo("INSERT", query.getOwner().toUpperCase().trim(),  query.getOwner().toUpperCase().trim()));
+		}
+		
 	}
 
 }

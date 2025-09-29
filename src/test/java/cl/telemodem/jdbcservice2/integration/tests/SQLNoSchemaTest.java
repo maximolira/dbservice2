@@ -492,4 +492,37 @@ public class SQLNoSchemaTest extends BaseWALTest{
 	    this.executeStatement(new String[]{"drop table admin.testtable"}, "admin", "admin");
 	}
 
+	@Test
+	@Tag("no-schema-tests")
+	@DisplayName("Validación básica de INSERT ... SELECT compatible con DEFAULT_SCHEMA")
+	void validateSQL018() throws Exception {
+	    String createTable1 = "CREATE TABLE admin.sourceTable(ID INTEGER,NAME VARCHAR(255),AGE INTEGER) type='HASHMAP'";
+	    String createTable2 = "CREATE TABLE admin.targetTable(ID INTEGER,NAME VARCHAR(255),AGE INTEGER) type='HASHMAP'";
+	    String countQuery = "select count(*) as cantidad from admin.targetTable";
+
+	    // Crear tablas
+	    this.executeStatement(new String[]{createTable1}, "admin", "admin");
+	    this.executeStatement(new String[]{createTable2}, "admin", "admin");
+
+	    // Insertar datos en sourceTable
+	    this.executeStatement(new String[]{"INSERT INTO admin.sourceTable(ID,NAME,AGE) values (1,'Alice',30)"}, "admin", "admin");
+	    this.executeStatement(new String[]{"INSERT INTO admin.sourceTable(ID,NAME,AGE) values (2,'Bob',25)"}, "admin", "admin");
+	    this.executeStatement(new String[]{"INSERT INTO admin.sourceTable(ID,NAME,AGE) values (3,'Charlie',35)"}, "admin", "admin");
+
+	    // Ejecutar INSERT ... SELECT: copiar todos los registros de sourceTable a targetTable
+	    this.executeStatement(new String[]{
+	        "INSERT INTO targetTable(ID,NAME,AGE) SELECT ID,NAME,AGE FROM admin.sourceTable"
+	    }, "admin", "admin");
+
+	    // Verificar que targetTable tenga 3 registros
+	    ResultSet result = this.executeStatement(new String[]{countQuery}, "admin", "admin");
+	    Assertions.assertTrue(result.next(), "No se obtuvo resultado para count(*) de targetTable");
+	    Assertions.assertEquals(3, result.getInt("CANTIDAD"), "El count después de INSERT ... SELECT no es 3");
+	    result.close();
+
+	    // Limpiar
+	    this.executeStatement(new String[]{"drop table admin.sourceTable"}, "admin", "admin");
+	    this.executeStatement(new String[]{"drop table admin.targetTable"}, "admin", "admin");
+	}
+
 }
