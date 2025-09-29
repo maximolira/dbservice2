@@ -17,7 +17,7 @@ public class DropProcedureStatement extends SqlStatementHandler {
         String[] parts = clean.split("\\s+");
         if (parts.length >= 3 && parts[0].equalsIgnoreCase("DROP") && parts[1].equalsIgnoreCase("PROCEDURE")) {
             String[] nameParts = parts[2].split("\\.");
-            String schema = nameParts.length > 1 ? nameParts[0] : null;
+            String schema = nameParts.length > 1 ? nameParts[0] : engine.getOwner().get().trim().toUpperCase();
             String procedure = nameParts.length > 1 ? nameParts[1] : nameParts[0];
             dto.setProcedureName(procedure);
 		    dto.setSchema(schema);

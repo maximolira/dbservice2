@@ -381,4 +381,27 @@ public class SQLNoSchemaTest extends BaseWALTest{
         
         Assertions.assertTrue(true);
     }
+	
+	@Test
+	@Tag("no-schema-tests")
+    @DisplayName("Se prueba DROP PROCEDURE y su ejecucion con DEFAULT_SCHEMA")
+    void validateSQL014() throws Exception {
+    	String sql02 = "GRANT CREATE_PROCEDURE ON ADMIN TO ADMIN";
+    	this.executeStatement(new String[] {sql02},"admin","admin");
+    	String sql1 = "CREATE PROCEDURE ADMIN.PRUEBA AS BEGIN select * from BASE.COLUMNS; END";
+    	this.executeStatement(new String[] {sql1},"admin","admin");
+    	String sql2 = "select * from BASE.PROCEDURES where PROCEDURE_NAME = 'PRUEBA'";
+        ResultSet result = this.executeStatement(new String[] {sql2},"admin","admin");
+        Assertions.assertTrue(result.next());
+        String procedureName = result.getString("PROCEDURE_NAME");
+        Assertions.assertNotNull(procedureName);
+        
+        String sqlu6 = "drop procedure PRUEBA;";
+        this.executeStatement(new String[] {sqlu6},"admin","admin");
+        
+        String sql3 = "select * from BASE.PROCEDURES where PROCEDURE_NAME = 'PRUEBA'";
+        ResultSet result2 = this.executeStatement(new String[] {sql3},"admin","admin");
+        Assertions.assertFalse(result2.next());
+        
+    }
 }
