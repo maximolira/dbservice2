@@ -447,5 +447,49 @@ public class SQLNoSchemaTest extends BaseWALTest{
         String sql7 = "DROP VIEW EXTERNA;";
         this.executeStatement(new String[] {sql7},"admin","admin");
     }
-    
+	@Test
+	@Tag("no-schema-tests")
+	@DisplayName("Validación de insert, delete y count con WHERE en diferentes formas, compatible con DEFAULT_SCHEMA")
+	void validateSQL017() throws Exception {
+	    String createTable = "CREATE TABLE admin.testtable(ID INTEGER,NAME VARCHAR(255),AGE INTEGER) type='HASHMAP'";
+	    String countQuery = "select count(*) as cantidad from admin.testtable";
+
+	    // Crear tabla
+	    this.executeStatement(new String[]{createTable}, "admin", "admin");
+
+	    // Insertar dos registros (uno por vez)
+	    this.executeStatement(new String[]{"INSERT INTO testtable(ID,NAME,AGE) values (1,'test',30)"}, "admin", "admin");
+	    this.executeStatement(new String[]{"INSERT INTO testtable(ID,NAME,AGE) values (2,'test1',30)"}, "admin", "admin");
+
+	    // Verificar que el count sea 2
+	    ResultSet result1 = this.executeStatement(new String[]{countQuery}, "admin", "admin");
+	    Assertions.assertTrue(result1.next(), "No se obtuvo resultado para count(*)");
+	    Assertions.assertEquals(2, result1.getInt("CANTIDAD"), "El count inicial no es 2");
+	    result1.close();
+
+	    // Eliminar por ID usando WHERE
+	    this.executeStatement(new String[]{"delete from admin.testtable where ID = 2"}, "admin", "admin");
+
+	    // Verificar que el count sea 1
+	    ResultSet result2 = this.executeStatement(new String[]{countQuery}, "admin", "admin");
+	    Assertions.assertTrue(result2.next(), "No se obtuvo resultado para count(*) después del delete");
+	    Assertions.assertEquals(1, result2.getInt("CANTIDAD"), "El count después del delete no es 1");
+	    result2.close();
+
+	    // Insertar nuevamente el ID 2
+	    this.executeStatement(new String[]{"INSERT INTO testtable(ID,NAME,AGE) values (2,'test1',30)"}, "admin", "admin");
+
+	    // Eliminar usando WHERE invertido (2 = ID)
+	    this.executeStatement(new String[]{"delete from admin.testtable where 2 = ID"}, "admin", "admin");
+
+	    // Verificar que el count sea 1 otra vez
+	    ResultSet result3 = this.executeStatement(new String[]{countQuery}, "admin", "admin");
+	    Assertions.assertTrue(result3.next(), "No se obtuvo resultado para count(*) después del segundo delete");
+	    Assertions.assertEquals(1, result3.getInt("CANTIDAD"), "El count después del segundo delete no es 1");
+	    result3.close();
+
+	    // Eliminar tabla
+	    this.executeStatement(new String[]{"drop table admin.testtable"}, "admin", "admin");
+	}
+
 }
