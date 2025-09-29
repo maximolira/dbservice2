@@ -29,7 +29,7 @@ public class UpdateStatement extends SqlStatementHandler {
         ProviderStatementDTO dto = new ProviderStatementDTO();
         Update update = (Update) CCJSqlParserUtil.parse(query.getQuery());
         String[] parts = update.getTable().getFullyQualifiedName().split("\\.", 2);
-        String schema = parts.length > 1 ? parts[0] : null;
+        String schema = parts.length > 1 ? parts[0] : engine.getOwner().get().trim().toUpperCase();
         var schemaobj = engine.getAllSchemas().get(schema.trim().toUpperCase());
         var columns = metadata.getColumns(schemaobj);
         List<Object[]> columnsAll = columns.stream()
@@ -59,7 +59,7 @@ public class UpdateStatement extends SqlStatementHandler {
         }
 
         dto.setTable(update.getTable().getName().trim().toUpperCase());
-        dto.setSchema(schema != null ? schema.trim().toUpperCase() : null);
+        dto.setSchema(schema);
         dto.setRowsToUpdate(List.of (rowMap));     // mapa con SET + pares del WHERE
         dto.setConditions(conditions);
         return dto;
@@ -80,7 +80,11 @@ public class UpdateStatement extends SqlStatementHandler {
     @Override
     public Boolean isAbleTo(QueryContextDTO query) throws JSQLParserException {
         Update ct = (Update) CCJSqlParserUtil.parse(query.getQuery());
-        var to = ct.getTable().getFullyQualifiedName().split("\\.")[0];
-        return (pservice.isAbleTo("UPDATE", to,  query.getOwner().toUpperCase().trim()));
+        if(ct.getTable().getFullyQualifiedName().contains(".")) {
+        	var to = ct.getTable().getFullyQualifiedName().split("\\.")[0];
+            return (pservice.isAbleTo("UPDATE", to,  query.getOwner().toUpperCase().trim()));	
+        } else {
+            return (pservice.isAbleTo("UPDATE", query.getOwner().toUpperCase().trim(),  query.getOwner().toUpperCase().trim()));
+        }
     }
 }
