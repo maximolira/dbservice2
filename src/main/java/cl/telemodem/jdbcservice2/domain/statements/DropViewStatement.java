@@ -27,7 +27,7 @@ public class DropViewStatement extends SqlStatementHandler {
 	        schema = parts[0];
 	        viewName = parts[1];
 	    } else {
-	        schema = ""; // o schema por defecto
+	        schema = engine.getOwner().get().trim().toUpperCase();
 	        viewName = fullViewName;
 	    }
 	    ProviderStatementDTO dto = new ProviderStatementDTO();
