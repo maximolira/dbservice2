@@ -59,10 +59,16 @@ public class CreateTableStatement extends SqlStatementHandler {
 	            columnSchema.put("MVCC_SOURCE", SqlTypeName.VARCHAR);
 	            columnSchema.put("MPP_PARTITION", SqlTypeName.VARCHAR);
 	        } 
-	        String tablename = create.getTable().getFullyQualifiedName().split("\\.")[1];
-	        String owner1 = create.getTable().getFullyQualifiedName().split("\\.")[0];
-	        returnable.setTable(tablename.toUpperCase().trim());
-	        returnable.setSchema(owner1);
+	        if(create.getTable().getFullyQualifiedName().contains(".")) {
+	        	String tablename = create.getTable().getFullyQualifiedName().split("\\.")[1];
+		        String owner1 = create.getTable().getFullyQualifiedName().split("\\.")[0];
+		        returnable.setTable(tablename.toUpperCase().trim());
+		        returnable.setSchema(owner1);	
+	        } else {
+	        	String tablename = create.getTable().getFullyQualifiedName();
+		        returnable.setTable(tablename.toUpperCase().trim());
+		        returnable.setSchema(engine.getOwner().get().trim().toUpperCase());
+	        }
 	        returnable.setColumnSchema(columnSchema);
 	        returnable.setAutoincrementables(autoincrementables);
 	        returnable.setOptions(list);
@@ -96,7 +102,7 @@ public class CreateTableStatement extends SqlStatementHandler {
 	            } else {
 	            	Map<String, String> optionsMap = parseOptionsList(statementDTO.getOptions());
 	             	String typet = optionsMap.get("TYPE").toUpperCase();
-	             	schema.getTableMap().put(statementDTO.getTable().toUpperCase().trim(), this.createTable(typet, statementDTO,statementDTO.getSchema().toUpperCase(),optionsMap));
+	             	schema.getTableMap().put(statementDTO.getTable().toUpperCase().trim(), this.createTable(typet, statementDTO,statementDTO.getSchema().toUpperCase(),optionsMap,statementDTO.getTable().toUpperCase().trim()));
 	            }
 	        	schema.setLastReadOffset(query.getOffset());
 	        	engine.getAllSchemas().put(statementDTO.getSchema().toUpperCase(), schema);
@@ -122,9 +128,7 @@ public class CreateTableStatement extends SqlStatementHandler {
 		return table;
 	}
 
-	private MutableTable createTable(String type,ProviderStatementDTO statementDTO,String owner1, Map<String, String> optionsMap) {
-		CreateTable create = (CreateTable) statementDTO.getParsedStatement();
-		String tablename = create.getTable().getFullyQualifiedName().split("\\.")[1];
+	private MutableTable createTable(String type,ProviderStatementDTO statementDTO,String owner1, Map<String, String> optionsMap,String tablename) {
 		var table = new SaveableMutableTable();
 		table.setOwner1(owner1);
 		table.setTablename(tablename.trim().toUpperCase());
@@ -178,8 +182,12 @@ public class CreateTableStatement extends SqlStatementHandler {
 	public Boolean isAbleTo(QueryContextDTO query) throws JSQLParserException {
         net.sf.jsqlparser.statement.Statement ctst = CCJSqlParserUtil.parse(query.getQuery());
     	CreateTable ct = (CreateTable) ctst;
-    	var to = ct.getTable().getFullyQualifiedName().split("\\.")[0];
-        return (pservice.isAbleTo("CREATE", to.toUpperCase().trim(),  query.getOwner().toUpperCase().trim()));
+    	if(ct.getTable().getFullyQualifiedName().contains(".")) {
+    		var to = ct.getTable().getFullyQualifiedName().split("\\.")[0];
+            return (pservice.isAbleTo("CREATE", to.toUpperCase().trim(),  query.getOwner().toUpperCase().trim()));	
+    	} else {
+            return (pservice.isAbleTo("CREATE", query.getOwner().toUpperCase().trim(),  query.getOwner().toUpperCase().trim()));
+    	}
     }
 	
 	
