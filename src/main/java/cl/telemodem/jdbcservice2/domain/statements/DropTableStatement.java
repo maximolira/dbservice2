@@ -21,9 +21,15 @@ public class DropTableStatement extends SqlStatementHandler  {
 			net.sf.jsqlparser.statement.Statement statement = CCJSqlParserUtil.parse(query.getQuery());
 	        Drop drop = (Drop) statement;
 			ProviderStatementDTO provider = new ProviderStatementDTO();
-			provider.setTable(drop.getName().getName().toUpperCase());
-			provider.setSchema(drop.getName().getSchemaName().toUpperCase());
-			return provider;	
+			if(drop.getName().getFullyQualifiedName().contains(".")) {
+				provider.setTable(drop.getName().getName().toUpperCase());
+				provider.setSchema(drop.getName().getSchemaName().toUpperCase());
+					
+			} else {
+				provider.setTable(drop.getName().getName().toUpperCase());
+				provider.setSchema(engine.getOwner().get().trim().toUpperCase());
+			}
+			return provider;
 	}
 
 	@Override
@@ -49,9 +55,13 @@ public class DropTableStatement extends SqlStatementHandler  {
         	net.sf.jsqlparser.statement.Statement ctst = CCJSqlParserUtil.parse(query.getQuery());
         	 Drop drop = (Drop) ctst;
              if ("TABLE".equalsIgnoreCase(drop.getType())) { 
-            	 String fullName = drop.getName().getFullyQualifiedName(); 
-            	 var to = fullName.split("\\.")[0];
-             	return (pservice.isAbleTo("DROP", to,  query.getOwner().toUpperCase().trim()));
+            	 String fullName = drop.getName().getFullyQualifiedName();
+            	 if(fullName.contains(".")) {
+            		var to = fullName.split("\\.")[0];
+                  	return (pservice.isAbleTo("DROP", to,  query.getOwner().toUpperCase().trim()));	 
+            	 } else {
+                  	return (pservice.isAbleTo("DROP", query.getOwner().toUpperCase().trim(),  query.getOwner().toUpperCase().trim()));
+            	 }
              } else {
             	 throw new IllegalAccessError("Unauthorized");
              }

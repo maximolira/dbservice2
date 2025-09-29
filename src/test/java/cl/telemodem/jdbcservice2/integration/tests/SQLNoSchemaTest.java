@@ -404,4 +404,16 @@ public class SQLNoSchemaTest extends BaseWALTest{
         Assertions.assertFalse(result2.next());
         
     }
+	@Test
+	@Tag("no-schema-tests")
+    @DisplayName("DROP TABLE con soporte para DEFAULT_SCHEMA")
+    void validateSQL015() throws Exception {
+        String sql1 = "CREATE TABLE admin.testtable(ID INTEGER,NAME VARCHAR(255),AGE INTEGER) type='HASHMAP'";
+        String sql2 = "select * from admin.testtable";
+        this.executeStatement(new String[] {sql1},"admin","admin");
+        ResultSet result = this.executeStatement(new String[] {sql2},"admin","admin");
+        Assertions.assertFalse(result.next(), "La tabla debería estar vacía.");
+        String sql3 = "drop table testtable";
+        this.executeStatement(new String[] {sql3},"admin","admin");
+    }
 }
