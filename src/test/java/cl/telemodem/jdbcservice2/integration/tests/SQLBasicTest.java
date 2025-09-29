@@ -1233,6 +1233,8 @@ public class SQLBasicTest extends BaseSQLTest {
 	        
 	        this.executeStatement(new String[] {"INSERT INTO admin.testtable(ID,NAME,AGE) values (1,'test',30)"},"admin","admin");
 	        
+	        Thread.sleep(5000);
+	        
 	        ResultSet result1 = this.executeStatement(new String[] {"select * from admin.testtable2"},"admin","admin");
 	        Assertions.assertTrue(result1.next(), "el resultado no deberia estar vacío.");
 	        

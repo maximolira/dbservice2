@@ -59,7 +59,7 @@ public class UpdateStatement extends SqlStatementHandler {
         }
 
         dto.setTable(update.getTable().getName().trim().toUpperCase());
-        dto.setSchema(schema);
+        dto.setSchema(schema.trim().toUpperCase());
         dto.setRowsToUpdate(List.of (rowMap));     // mapa con SET + pares del WHERE
         dto.setConditions(conditions);
         return dto;
