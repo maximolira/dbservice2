@@ -136,7 +136,7 @@ public class SQLNoSchemaTest extends BaseWALTest{
 	}
 	
 	@Test
-	@Tag("basic-tests")
+	@Tag("no-schema-tests")
 	@DisplayName("Validación de COMMENT ON TABLE en ADMIN reflejado en BASE.TABLES (TABLE_COMMENT) con DEFAULT_SCHEMA")
 	void validateSQL005() throws Exception {
 	    try {
@@ -165,7 +165,7 @@ public class SQLNoSchemaTest extends BaseWALTest{
 	}
 
 	@Test
-	@Tag("basic-tests")
+	@Tag("no-schema-tests")
 	@DisplayName("Validación de COMMENT ON COLUMN reflejado en BASE.COLUMNS (COLUMN_COMMENT)")
 	void validateSQL006() throws Exception {
 	    try {
@@ -194,7 +194,7 @@ public class SQLNoSchemaTest extends BaseWALTest{
 	}
 
 	@Test
-    @Tag("collection-tests")
+	@Tag("no-schema-tests")
     @DisplayName("CREATE INDEX con tabla COLUMNAR, usando DEFAULT_SCHEMA")
     void validateSQL007() throws Exception {
         String sql1 = "CREATE TABLE admin.testtable(ID INTEGER,NAME VARCHAR(255),AGE INTEGER) PI=ID type='COLUMNS'";
@@ -218,6 +218,24 @@ public class SQLNoSchemaTest extends BaseWALTest{
         
         String sql3 = "drop table admin.testtable";
         this.executeStatement(new String[] {sql3},"admin","admin");
+    }
+    
+	@Test
+	@Tag("no-schema-tests")
+    @DisplayName("Se prueba CREATE PROCEDURE y su ejecucion con DEFAULT_SCHEMA")
+    void validateSQL008() throws Exception {
+    	String sql02 = "GRANT CREATE_PROCEDURE ON ADMIN TO ADMIN";
+    	this.executeStatement(new String[] {sql02},"admin","admin");
+    	String sql1 = "CREATE PROCEDURE PRUEBA AS BEGIN select * from BASE.COLUMNS; END";
+    	this.executeStatement(new String[] {sql1},"admin","admin");
+    	String sql2 = "select * from BASE.PROCEDURES where PROCEDURE_NAME = 'PRUEBA'";
+        ResultSet result = this.executeStatement(new String[] {sql2},"admin","admin");
+        Assertions.assertTrue(result.next());
+        String procedureName = result.getString("PROCEDURE_NAME");
+        Assertions.assertNotNull(procedureName);
+        
+        String sqlu6 = "drop procedure admin.PRUEBA;";
+        this.executeStatement(new String[] {sqlu6},"admin","admin");
     }
     
 }

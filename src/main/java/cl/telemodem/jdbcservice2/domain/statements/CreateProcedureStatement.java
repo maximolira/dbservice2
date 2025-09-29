@@ -28,11 +28,18 @@ public class CreateProcedureStatement extends SqlStatementHandler{
 
 	    if (matcher.find()) {
 	        procedureName = matcher.group(2); // "testuser.PRUEBA"
-	        //paramsBlock queda en null
-	        String paramsBlock = matcher.group(4); // "TableName VARCHAR, Id INTEGER"
-	        
+	        if(procedureName.contains(".")) {
+	        	var targetn = procedureName.split("\\.")[0];
+		        var procName = procedureName.split("\\.")[1];
+		        dto.setCreator(targetn);
+		        dto.setProcName(procName);	
+	        } else {
+	        	var procName = procedureName;
+	        	dto.setCreator(engine.getOwner().get().trim().toUpperCase());
+		        dto.setProcName(procName);
+	        }
+	        String paramsBlock = matcher.group(4); // "TableName VARCHAR, Id INTEGER"	        
 	        var parameters = new HashMap<String,String>();
-
 	        if (paramsBlock != null && !paramsBlock.isBlank()) {
 	            // 2) Partir por comas y luego dividir nombre y tipo
 	            String[] params = paramsBlock.split(",");
@@ -46,8 +53,7 @@ public class CreateProcedureStatement extends SqlStatementHandler{
 	            }
 	        }
 
-	        var targetn = procedureName.split("\\.")[0];
-	        var procName = procedureName.split("\\.")[1];
+	        
 
 	        int beginIndex = query.getQuery().toUpperCase().indexOf("BEGIN");
 	        int endIndex = query.getQuery().toUpperCase().lastIndexOf("END");
@@ -57,9 +63,6 @@ public class CreateProcedureStatement extends SqlStatementHandler{
 	        } else {
 	            throw new IllegalArgumentException("Invalid Procedure body");
 	        }
-
-	        dto.setCreator(targetn);
-	        dto.setProcName(procName);
 	        dto.setProcBody(procedureBody);
 	        dto.setParameters(parameters); // ✅ Ahora pasas parámetros
 	        return dto;
