@@ -35,7 +35,7 @@ public class DropIndexStatement extends SqlStatementHandler{
 	        schema = parts[0];
 	        tableName = parts[1];
 	    } else {
-	        schema = ""; // o schema por defecto
+	        schema = engine.getOwner().get().trim().toUpperCase();
 	        tableName = fullTableName;
 	    }
 	    ProviderStatementDTO dto = new ProviderStatementDTO();
