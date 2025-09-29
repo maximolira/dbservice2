@@ -104,4 +104,31 @@ public class SQLNoSchemaTest extends BaseWALTest{
 		 this.executeStatement(new String[]{"drop table admin.testtable"}, "admin","admin");
 		 Assertions.assertTrue(true);
 	}
+	@Test
+    @Tag("no-schema-tests")
+    @DisplayName("Validación de CALL PROCEDURE con DEFAULT_SCHEMA")
+    void validateSQL004() throws Exception {
+		
+    	String sql01 = "GRANT EXECUTE ON ADMIN TO ADMIN";
+    	String sql02 = "GRANT CREATE_PROCEDURE ON ADMIN TO ADMIN";
+    	String createTable = "CREATE TABLE admin.testtable(ID INTEGER,NAME VARCHAR(255),AGE INTEGER) type='HASHMAP'";
+    	this.executeStatement(new String[] {sql01,sql02,createTable},"admin","admin");
+    	String sql1 = "CREATE PROCEDURE ADMIN.PRUEBA(tablename VARCHAR) AS BEGIN INSERT INTO admin.testtable(ID,NAME,AGE) values (1,@tablename,30); END";
+    	this.executeStatement(new String[] {sql1},"admin","admin");
+    	String sql2 = "select * from BASE.PROCEDURES where PROCEDURE_NAME = 'PRUEBA'";
+        ResultSet result = this.executeStatement(new String[] {sql2},"admin","admin");
+        Assertions.assertTrue(result.next());
+        String procedureName = result.getString("PROCEDURE_NAME");
+        Assertions.assertNotNull(procedureName);
+        String sql3 = "CALL PRUEBA('TABLES')";
+        this.executeStatement(new String[] {sql3},"admin","admin");
+        ResultSet result1 = this.executeStatement(new String[] {"select * from admin.testtable"},"admin","admin");
+        Assertions.assertTrue(result1.next());
+        String value = result1.getString("NAME");
+        Assertions.assertNotNull(value);
+        String sqlu6 = "drop procedure admin.PRUEBA";
+        this.executeStatement(new String[] {sqlu6},"admin","admin");
+        String sqlu7 = "drop table admin.testtable";
+        this.executeStatement(new String[] {sqlu7},"admin","admin");
+	}
 }
