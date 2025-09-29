@@ -312,4 +312,35 @@ public class SQLNoSchemaTest extends BaseWALTest{
         this.executeStatement(new String[] {sql7},"admin","admin");
     }
     
+	@Test
+	@Tag("no-schema-tests")
+    @DisplayName("Create y Drop Table basico, se valida delete sin where, compatible con DEFAULT_SCHEMA")
+    void validateSQL012() throws Exception {
+        String sql1 = "CREATE TABLE admin.testtable(ID INTEGER,NAME VARCHAR(255),AGE INTEGER) type='HASHMAP'";
+        String sql2 = "select * from admin.testtable";
+        this.executeStatement(new String[] {sql1},"admin","admin");
+        ResultSet result = this.executeStatement(new String[] {sql2},"admin","admin");
+        Assertions.assertFalse(result.next(), "La tabla debería estar vacía.");
+        
+        String sql4 = "INSERT INTO admin.testtable(ID,NAME,AGE) values (1,'test',30);";
+        this.executeStatement(new String[] {sql4},"admin","admin");
+        
+        ResultSet result2 = this.executeStatement(new String[] {sql2},"admin","admin");
+        Assertions.assertTrue(result2.next(), "La tabla no debería estar vacía.");
+        
+        // Verificar valores de los 3 campos
+        Assertions.assertEquals(1, result2.getInt("ID"), "El ID no coincide");
+        Assertions.assertEquals("test", result2.getString("NAME"), "El NAME no coincide");
+        Assertions.assertEquals(30, result2.getInt("AGE"), "El AGE no coincide");
+        // Verificar que no hay más filas
+        Assertions.assertFalse(result2.next(), "No debería haber más de un registro");
+
+        String sql = "delete from testtable";
+        ResultSet result3 = this.executeStatement(new String[] {sql},"admin","admin");
+        Assertions.assertFalse(result3.next(), "La tabla debería estar vacía.");
+        
+        String sql3 = "drop table admin.testtable";
+        this.executeStatement(new String[] {sql3},"admin","admin");
+    }
+
 }

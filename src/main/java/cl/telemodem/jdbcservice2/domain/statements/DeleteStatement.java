@@ -24,7 +24,7 @@ public class DeleteStatement extends SqlStatementHandler {
 	    net.sf.jsqlparser.statement.Statement statement = CCJSqlParserUtil.parse(query.getQuery());
 	    var delete = (Delete) statement;
 	    String[] parts = delete.getTable().getFullyQualifiedName().split("\\.", 2);
-	    String schema = parts.length > 1 ? parts[0] : null;
+	    String schema = parts.length > 1 ? parts[0] : engine.getOwner().get().trim().toUpperCase();
 	    var schemaObj = engine.getAllSchemas().get(schema.trim().toUpperCase());
 	    var columns = metadata.getColumns(schemaObj);
 	    var columnsAll = columns.stream()
@@ -57,9 +57,13 @@ public class DeleteStatement extends SqlStatementHandler {
 	@Override
 	public Boolean isAbleTo(QueryContextDTO query) throws JSQLParserException {
 		net.sf.jsqlparser.statement.Statement ctst = CCJSqlParserUtil.parse(query.getQuery());
-		Delete ct = (Delete) ctst;
-		var to = ct.getTable().getFullyQualifiedName().split("\\.")[0];
-    	return (pservice.isAbleTo("DELETE", to,  query.getOwner().toUpperCase().trim()));
+		Delete dele = (Delete) ctst;
+		if(dele.getTable().getFullyQualifiedName().contains(".")) {
+			var to = dele.getTable().getFullyQualifiedName().split("\\.")[0];
+	    	return (pservice.isAbleTo("DELETE", to,  query.getOwner().toUpperCase().trim()));	
+		} else {
+	    	return (pservice.isAbleTo("DELETE", query.getOwner().toUpperCase().trim(),  query.getOwner().toUpperCase().trim()));
+		}
 	}
 	
 }
