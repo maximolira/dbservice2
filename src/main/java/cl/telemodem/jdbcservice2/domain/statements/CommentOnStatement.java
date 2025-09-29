@@ -24,19 +24,40 @@ public class CommentOnStatement extends SqlStatementHandler{
 	    Matcher matcher = pattern.matcher(query.getQuery().trim());
 	    if (matcher.matches()) {
 	        String objectType = matcher.group(1).toUpperCase(); // "COLUMN" o "TABLE"
-	        String objectName = matcher.group(2).toUpperCase(); // "SCHEMA.TABLE.COLUMN" o "SCHEMA.TABLE"
-	        String target = objectName.split("\\.")[0];
-	        String tablename = objectName.split("\\.")[1];
-	        String comment = matcher.group(3).replace("''", "'"); // Reemplazar '' por ' para escapar comillas
-	       
 	        
+	        String objectName = matcher.group(2).toUpperCase(); // "SCHEMA.TABLE.COLUMN" o "SCHEMA.TABLE"
+	        String target = "";
+	        String tablename = "";
+	        String columnname = "";
+	        if(objectType.equals("COLUMN")) {
+	        	String[] splites = objectName.split("\\.");
+	        	if(splites.length == 1) {
+	        		throw new IllegalArgumentException("Invalid Comment syntax: " + query.getQuery());
+	        	} else if(splites.length == 2) {
+	        		target = engine.getOwner().get().trim().toUpperCase(); 
+	    	        tablename = objectName.split("\\.")[0];
+	        		columnname = objectName.split("\\.")[1];
+	        	} else if(splites.length == 3) {
+	        		target = objectName.split("\\.")[0]; 
+	    	        tablename = objectName.split("\\.")[1];
+	        		columnname = objectName.split("\\.")[2];
+	        	}
+	        } else if(objectType.equals("TABLE")) {
+	        	if(objectName.contains(".")) {
+	        		target = objectName.split("\\.")[0];
+	    	        tablename = objectName.split("\\.")[1];		
+	        	} else {
+	        		target = engine.getOwner().get().trim().toUpperCase();
+	        		tablename = objectName;
+	        	}
+	        }
+	        String comment = matcher.group(3).replace("''", "'"); // Reemplazar '' por ' para escapar comillas
 	        dto.setObjectType(objectType);
 	        dto.setSchema(target.trim().toUpperCase());
 	        dto.setTable(tablename.trim().toUpperCase());
 	        dto.setTarget(target);
 	        dto.setComment(comment);
 	        if(objectType.equals("COLUMN")) {
-	        	String columnname = objectName.split("\\.")[2];
 	        	dto.setColumname(columnname.trim().toUpperCase());
 	        }
 	        return dto;

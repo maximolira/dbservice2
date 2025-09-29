@@ -122,6 +122,9 @@ public class SQLNoSchemaTest extends BaseWALTest{
         Assertions.assertNotNull(procedureName);
         String sql3 = "CALL PRUEBA('TABLES')";
         this.executeStatement(new String[] {sql3},"admin","admin");
+        
+        Thread.sleep(5000);
+        
         ResultSet result1 = this.executeStatement(new String[] {"select * from admin.testtable"},"admin","admin");
         Assertions.assertTrue(result1.next());
         String value = result1.getString("NAME");
@@ -131,4 +134,64 @@ public class SQLNoSchemaTest extends BaseWALTest{
         String sqlu7 = "drop table admin.testtable";
         this.executeStatement(new String[] {sqlu7},"admin","admin");
 	}
+	
+	@Test
+	@Tag("basic-tests")
+	@DisplayName("Validación de COMMENT ON TABLE en ADMIN reflejado en BASE.TABLES (TABLE_COMMENT) con DEFAULT_SCHEMA")
+	void validateSQL005() throws Exception {
+	    try {
+	        // Paso 1: Crear tabla en esquema ADMIN
+	        String createSQL = "CREATE TABLE ADMIN.TEST_COMMENT_TABLE (ID INTEGER)";
+	        this.executeStatement(new String[] { createSQL }, "admin", "admin");
+
+	        // Paso 2: Asignar comentario a la tabla
+	        String commentSQL = "COMMENT ON TABLE TEST_COMMENT_TABLE IS 'comentario de prueba'";
+	        this.executeStatement(new String[] { commentSQL }, "admin", "admin");
+
+	        // Paso 3: Consultar el catálogo BASE.TABLES para verificar el comentario
+	        String selectSQL = "SELECT TABLE_COMMENT FROM BASE.TABLES " +
+	                           "WHERE TABLE_NAME = 'TEST_COMMENT_TABLE'";
+	        ResultSet result = this.executeStatement(new String[] { selectSQL }, "admin", "admin");
+
+	        Assertions.assertTrue(result.next(), "No se encontró la tabla comentada en BASE.TABLES");
+	        String tableComment = result.getString("TABLE_COMMENT");
+	        Assertions.assertNotNull(tableComment, "El campo TABLE_COMMENT es null");
+	        Assertions.assertEquals("comentario de prueba", tableComment, "El comentario no coincide en BASE.TABLES");
+	    } finally {
+	        // Paso 4: Eliminar tabla de prueba
+	        String dropSQL = "DROP TABLE ADMIN.TEST_COMMENT_TABLE";
+	        this.executeStatement(new String[] { dropSQL }, "admin", "admin");
+	    }
+	}
+
+	@Test
+	@Tag("basic-tests")
+	@DisplayName("Validación de COMMENT ON COLUMN reflejado en BASE.COLUMNS (COLUMN_COMMENT)")
+	void validateSQL006() throws Exception {
+	    try {
+	        // Paso 1: Crear tabla en esquema ADMIN con columna fija
+	        String createSQL = "CREATE TABLE ADMIN.TEST_COMMENT_TABLE (COLUMNA INTEGER)";
+	        this.executeStatement(new String[] { createSQL }, "admin", "admin");
+
+	        // Paso 2: Asignar comentario a la columna
+	        String commentSQL = "COMMENT ON COLUMN TEST_COMMENT_TABLE.COLUMNA IS 'blabla'";
+	        this.executeStatement(new String[] { commentSQL }, "admin", "admin");
+
+	        // Paso 3: Consultar el catálogo BASE.COLUMNS para verificar el comentario
+	        String selectSQL = "SELECT COLUMN_COMMENT FROM BASE.COLUMNS " +
+	                           "WHERE TABLE_NAME = 'TEST_COMMENT_TABLE' AND COLUMN_NAME = 'COLUMNA'";
+	        ResultSet result = this.executeStatement(new String[] { selectSQL }, "admin", "admin");
+
+	        Assertions.assertTrue(result.next(), "No se encontró la columna comentada en BASE.COLUMNS");
+	        String columnComment = result.getString("COLUMN_COMMENT");
+	        Assertions.assertNotNull(columnComment, "El campo COLUMN_COMMENT es null");
+	        Assertions.assertEquals("blabla", columnComment, "El comentario de la columna no coincide en BASE.COLUMNS");
+	    } finally {
+	        // Paso 4: Eliminar tabla de prueba
+	        String dropSQL = "DROP TABLE ADMIN.TEST_COMMENT_TABLE";
+	        this.executeStatement(new String[] { dropSQL }, "admin", "admin");
+	    }
+	}
+
+
 }

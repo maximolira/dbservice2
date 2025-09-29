@@ -25,6 +25,7 @@ public class CallStatement extends SqlStatementHandler {
 	    }
 	    // Parte antes del paréntesis → esquema y procedimiento
 	    String schemaAndProc = body.substring(0, parenIndex).trim();
+	    
 	    String[] schemaSplit = schemaAndProc.split("\\.");
 	    String schema = null;
 	    String procName;
@@ -34,6 +35,7 @@ public class CallStatement extends SqlStatementHandler {
 	        procName = schemaSplit[1].trim();
 	    } else {
 	        procName = schemaAndProc.trim();
+	        schema = engine.getOwner().get().trim().toUpperCase();
 	    }
 	    // Parte dentro del paréntesis → parámetros
 	    String paramsSection = body.substring(parenIndex + 1, body.length() - 1).trim();
