@@ -27,16 +27,21 @@ public class CreateIndexStatement extends SqlStatementHandler {
 		ProviderStatementDTO returnable = new ProviderStatementDTO();
 		Statement stmt = CCJSqlParserUtil.parse(query.getQuery());
 		CreateIndex ci = (CreateIndex) stmt;
-		var to = ci.getTable().getFullyQualifiedName().split("\\.")[0];
-		var tablename = ci.getTable().getFullyQualifiedName().split("\\.")[1];
+		if(ci.getTable().getFullyQualifiedName().contains(".")) {
+			var to = ci.getTable().getFullyQualifiedName().split("\\.")[0];
+			var tablename = ci.getTable().getFullyQualifiedName().split("\\.")[1];
+			returnable.setSchema(to);
+			returnable.setTable(tablename);
+		} else {
+			var tablename = ci.getTable().getFullyQualifiedName();
+			returnable.setSchema(engine.getOwner().get().trim().toUpperCase());
+			returnable.setTable(tablename);
+		}
 		var columns = ci.getIndex().getColumnsNames();
 		if(columns.size() > 1) {
 			throw new IllegalArgumentException("multi columns index not supported");
 		}
-		
 		returnable.setColumname(columns.getFirst());
-		returnable.setSchema(to);
-		returnable.setTable(tablename);
 		returnable.setIndexName(ci.getIndex().getName());
 		return returnable;
 	}
@@ -74,8 +79,11 @@ public class CreateIndexStatement extends SqlStatementHandler {
 	public Boolean isAbleTo(QueryContextDTO query) throws Exception {
 		Statement stmt = CCJSqlParserUtil.parse(query.getQuery());
 		CreateIndex ci = (CreateIndex) stmt;
-		var to = ci.getTable().getFullyQualifiedName().split("\\.")[0];
-		return (pservice.isAbleTo("CREATE", to,  query.getOwner().toUpperCase().trim()));
+		if(ci.getTable().getFullyQualifiedName().contains(".")) {
+			var to = ci.getTable().getFullyQualifiedName().split("\\.")[0];
+			return (pservice.isAbleTo("CREATE", to,  query.getOwner().toUpperCase().trim()));	
+		} else {
+			return (pservice.isAbleTo("CREATE", query.getOwner().toUpperCase().trim(),  query.getOwner().toUpperCase().trim()));
+		}
 	}
-
 }
