@@ -19,7 +19,7 @@ public class TriggersEventListener implements ApplicationListener<EventSQLStatem
 	@Override
 	public void onApplicationEvent(EventSQLStatement event) {
 		log.debug("SQL TRIGGER {}, OWNER {}", event.getSql(),event.getOwner());		
-		this.engine.executeStatements(event.getSql(), event.getOwner());
+		this.engine.executeStatements(event.getSql(), event.getOwner(),true,false);
 	}
 
 }

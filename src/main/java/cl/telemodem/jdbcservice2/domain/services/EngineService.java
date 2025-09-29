@@ -216,11 +216,17 @@ public class EngineService implements EnginePort {
     	return this.executeStatements(originalSql, owner, new Date().getTime(),false,direct);
 	}
     
+    @Override
+    public List<QueryContextDTO> executeStatements(String originalSql, String owner, Boolean isBG,Boolean direct) {
+    	return this.executeStatements(originalSql, owner, new Date().getTime(),isBG,direct);
+    }
     
     @Override
     public List<QueryContextDTO> executeStatements(String originalSql, String owner) {
     	return this.executeStatements(originalSql, owner, new Date().getTime(),false,false);
     }
+    
+    
     
     public List<QueryContextDTO> executeStatements(String originalSql, String owner, Long snapshot, Boolean isBg) {
     	return this.executeStatements(originalSql, owner, snapshot,isBg,false);

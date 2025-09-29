@@ -29,11 +29,18 @@ public class CreateTriggerStatement extends SqlStatementHandler {
 	    m = java.util.regex.Pattern.compile(eventRegex).matcher(sql);
 	    if (m.find()) {
 	        dto.setTriggerEvent(m.group(2).toUpperCase());
+	    
 	        String tablec = m.group(3);
-	        String target = tablec.split("\\.")[0];
-	        String tablename = tablec.split("\\.")[1];
-	        dto.setSchema(target.trim().toUpperCase());
-	        dto.setTableName(tablename.trim().toUpperCase());
+	        if(tablec.contains(".")) {
+	        	String target = tablec.split("\\.")[0];
+		        String tablename = tablec.split("\\.")[1];
+		        dto.setSchema(target.trim().toUpperCase());
+		        dto.setTableName(tablename.trim().toUpperCase());	
+	        } else {
+		        dto.setSchema(engine.getOwner().get().trim().toUpperCase());
+		        dto.setTableName(tablec);
+	        }
+	        
 	    } else {
 	        throw new Exception("No se pudo parsear evento o tabla del trigger");
 	    }
