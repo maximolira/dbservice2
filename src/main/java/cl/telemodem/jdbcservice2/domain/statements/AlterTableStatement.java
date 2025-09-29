@@ -22,11 +22,16 @@ public class AlterTableStatement extends SqlStatementHandler{
 		ProviderStatementDTO returnable = new ProviderStatementDTO();
 		net.sf.jsqlparser.statement.Statement statement = CCJSqlParserUtil.parse(query.getQuery());
 		Alter alter = (Alter) statement;
-        JdbcSchema schema = engine.getAllSchemas().get(alter.getTable().getSchemaName().toUpperCase());
-        returnable.setParsedStatement(statement);
-	    returnable.setTable(alter.getTable().getName().toUpperCase().trim());
-	    returnable.setSchema(schema.getName());	    
-		return returnable;
+		returnable.setTable(alter.getTable().getName().toUpperCase().trim());
+		returnable.setParsedStatement(statement);
+		if(alter.getTable().getFullyQualifiedName().contains(".")) {
+			JdbcSchema schema = engine.getAllSchemas().get(engine.getOwner().get().trim().toUpperCase());
+		    returnable.setSchema(schema.getName());
+		} else {
+			JdbcSchema schema = engine.getAllSchemas().get(engine.getOwner().get().toUpperCase().trim());
+		    returnable.setSchema(schema.getName());	
+		}
+	    return returnable;
 	}
 
 	@Override
@@ -53,9 +58,14 @@ public class AlterTableStatement extends SqlStatementHandler{
 	@Override
 	public Boolean isAbleTo(QueryContextDTO query) throws JSQLParserException {
 		net.sf.jsqlparser.statement.Statement ctst = CCJSqlParserUtil.parse(query.getQuery());
-		Alter ct = (Alter) ctst;
-		var to = ct.getTable().getFullyQualifiedName().split("\\.")[0];
-    	return (pservice.isAbleTo("ALTER", to, query.getOwner().toUpperCase().trim()));
+		Alter alter = (Alter) ctst;
+		if(alter.getTable().getFullyQualifiedName().contains(".")) {
+			var to = alter.getTable().getFullyQualifiedName().split("\\.")[0];
+			return (pservice.isAbleTo("ALTER", to, query.getOwner().toUpperCase().trim()));	
+		} else {
+			return (pservice.isAbleTo("ALTER", engine.getOwner().get().trim().toUpperCase(), query.getOwner().toUpperCase().trim()));
+		}
 	}
+
 
 }

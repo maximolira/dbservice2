@@ -59,13 +59,14 @@ public abstract class SqlStatementHandler {
     protected abstract void run(StatementDTO query, ProviderStatementDTO statementDTO,QueryContextDTO context) throws Exception;
     public abstract Boolean isAbleTo(QueryContextDTO query) throws Exception;
     
+    
+    
     public void execute(QueryContextDTO query,Long offset) {
         try {
         	StatementDTO dto = modelMapper.map(query, StatementDTO.class);
         	dto.setOffset(offset);
         	var statementDTO = this.parse(dto);
-            this.run(dto,statementDTO,query);	
-            
+        	this.run(dto,statementDTO,query);	
 		} catch (Exception e) {
 			query.setHasError(true);
 			query.setException(e);
