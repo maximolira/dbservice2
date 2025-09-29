@@ -33,12 +33,17 @@ public class CreateViewStatement extends SqlStatementHandler  {
 	    String cleanedQuery = sqlQuery.substring(0, matcher.start()).trim();
 	    net.sf.jsqlparser.statement.Statement stmt = CCJSqlParserUtil.parse(cleanedQuery);
 	    CreateView cv = (CreateView) stmt;
-	    String name = cv.getView().getFullyQualifiedName().split("\\.")[1];
-        String owner1 = cv.getView().getFullyQualifiedName().split("\\.")[0];
+	    if(cv.getView().getFullyQualifiedName().contains(".")) {
+	    	String name = cv.getView().getFullyQualifiedName().split("\\.")[1];
+	        String owner1 = cv.getView().getFullyQualifiedName().split("\\.")[0];
+	        dto.setViewname(name);
+		    dto.setSchema(owner1);
+	    } else {
+	    	dto.setViewname(cv.getView().getFullyQualifiedName());
+		    dto.setSchema(engine.getOwner().get().trim().toUpperCase());
+	    }
 	    String sql = cv.getSelect().toString();
 	    dto.setDatasourcename(datasourceName);
-	    dto.setViewname(name);
-	    dto.setSchema(owner1);
 	    dto.setViewSQL(sql);
 	    return dto;
 	}
