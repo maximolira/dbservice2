@@ -31,12 +31,12 @@ public class CreateProcedureStatement extends SqlStatementHandler{
 	        if(procedureName.contains(".")) {
 	        	var targetn = procedureName.split("\\.")[0];
 		        var procName = procedureName.split("\\.")[1];
-		        dto.setCreator(targetn);
-		        dto.setProcName(procName);	
+		        dto.setCreator(targetn.trim().toUpperCase());
+		        dto.setProcName(procName.trim().toUpperCase());	
 	        } else {
 	        	var procName = procedureName;
 	        	dto.setCreator(engine.getOwner().get().trim().toUpperCase());
-		        dto.setProcName(procName);
+		        dto.setProcName(procName.trim().toUpperCase());
 	        }
 	        String paramsBlock = matcher.group(4); // "TableName VARCHAR, Id INTEGER"	        
 	        var parameters = new HashMap<String,String>();

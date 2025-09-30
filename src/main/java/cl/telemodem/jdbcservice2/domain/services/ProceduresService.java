@@ -77,6 +77,7 @@ public class ProceduresService {
 	public QueryResultIterator execute(String schemaName, String procname, Map<String,String> params, Long snapshot, Long offset) {
 	    JdbcSchema schema = engine.getAllSchemas().get(schemaName.toUpperCase().trim());
 	    var prockey = schemaName.toUpperCase().trim() + "." + procname.trim().toUpperCase();
+	    log.info("ejecutando procedure {}",prockey);
 	    ProcedureExecutor customproc = schema.getProcedures().get(prockey);	    
 	    if(customproc instanceof VolatileProcedure && !offset.equals(0L)) {
 	    	throw new RuntimeException("Volatile "+customproc+" pero se llamo mediante CALL");

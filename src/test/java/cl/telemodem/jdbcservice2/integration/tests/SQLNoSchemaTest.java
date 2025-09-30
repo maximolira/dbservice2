@@ -274,6 +274,9 @@ public class SQLNoSchemaTest extends BaseWALTest{
         ResultSet result1 = this.executeStatement(new String[] {"select * from admin.testtable2"},"admin","admin");
         Assertions.assertTrue(result1.next(), "el resultado no deberia estar vacío.");
         
+        String sqlfi = "drop procedure admin.testing";
+        this.executeStatement(new String[] {sqlfi},"admin","admin");
+        
         String sqlf = "drop table admin.testtable";
         this.executeStatement(new String[] {sqlf},"admin","admin");
         
