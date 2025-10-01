@@ -28,7 +28,7 @@ public class GenericConverter implements Function<String,Object> {
         	return Long.valueOf(localDate.toEpochDay()).intValue();        	
         }
         if (target == java.sql.Timestamp.class) {
-        	DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss.S");
+        	DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
         	LocalDateTime ldt = LocalDateTime.parse(s,formatter);
         	Instant instant = ldt.toInstant(ZoneOffset.UTC); // convierte a UTC
         	long millis = instant.toEpochMilli();

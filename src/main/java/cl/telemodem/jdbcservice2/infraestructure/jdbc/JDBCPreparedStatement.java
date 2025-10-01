@@ -98,6 +98,11 @@ public class JDBCPreparedStatement implements PreparedStatement {
 	            strValue = "'" + value.toString().replace("'", "''") + "'";
 	        } else if (value instanceof Boolean) {
 	            strValue = ((Boolean) value) ? "TRUE" : "FALSE";
+	        } else if (value instanceof java.util.Date) {
+	            java.text.SimpleDateFormat sdf = new java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss");
+	            strValue = "'" + sdf.format((java.util.Date) value) + "'";
+	        } else if (value instanceof byte[]) {
+	            strValue = "'" + java.util.Base64.getEncoder().encodeToString((byte[]) value) + "'";
 	        } else {
 	            strValue = value.toString();
 	        }
@@ -106,6 +111,7 @@ public class JDBCPreparedStatement implements PreparedStatement {
 	    }
 	    return finalSql;
 	}
+
 
 	
 	@Override
