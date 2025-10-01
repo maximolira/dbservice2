@@ -25,6 +25,9 @@ import java.util.Map;
 
 import org.json.JSONArray;
 
+import lombok.extern.log4j.Log4j2;
+
+@Log4j2
 public class JDBCPreparedStatement implements PreparedStatement {
 
 	private JDBCConnection connection; 
@@ -89,28 +92,43 @@ public class JDBCPreparedStatement implements PreparedStatement {
 	private String buildSqlWithParameters() {
 	    String finalSql = sql;
 	    int paramIndex = 1;
+
 	    while (finalSql.contains("?")) {
 	        Object value = parameters.get(paramIndex);
 	        String strValue;
+
 	        if (value == null) {
 	            strValue = "NULL";
 	        } else if (value instanceof String || value instanceof Character) {
-	            strValue = "'" + value.toString().replace("'", "''") + "'";
+	            // Escapamos comillas simples
+	            String escaped = value.toString().replace("'", "''");
+	            // Pre-escapamos los '?' dentro del valor para no confundir placeholders
+	            escaped = escaped.replace("?", "__QUESTION_MARK__");
+	            strValue = "'" + escaped + "'";
 	        } else if (value instanceof Boolean) {
 	            strValue = ((Boolean) value) ? "TRUE" : "FALSE";
 	        } else if (value instanceof java.util.Date) {
 	            java.text.SimpleDateFormat sdf = new java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss");
+	            sdf.setTimeZone(java.util.TimeZone.getTimeZone("UTC"));
 	            strValue = "'" + sdf.format((java.util.Date) value) + "'";
 	        } else if (value instanceof byte[]) {
-	            strValue = "'" + java.util.Base64.getEncoder().encodeToString((byte[]) value) + "'";
+	            String b64 = java.util.Base64.getEncoder().encodeToString((byte[]) value);
+	            strValue = (b64.isEmpty() ? "NULL" : "'" + b64 + "'");
 	        } else {
 	            strValue = value.toString();
 	        }
-	        finalSql = finalSql.replaceFirst("\\?", strValue);
+
+	        // Reemplazo seguro de un placeholder
+	        finalSql = finalSql.replaceFirst("\\?", java.util.regex.Matcher.quoteReplacement(strValue));
 	        paramIndex++;
 	    }
+
+	    // Restauramos los '?' dentro de los valores
+	    finalSql = finalSql.replace("__QUESTION_MARK__", "?");
+
 	    return finalSql;
 	}
+
 
 
 	

@@ -135,6 +135,7 @@ public class InsertIntoStatement extends SqlStatementHandler {
 
 
 	private Object toJavaValue(Object e) throws JSQLParserException {
+		//falta mapear aqui los numeros con signo "SignedExpression"
 	    if (e instanceof net.sf.jsqlparser.expression.NullValue) return null;
 	    if (e instanceof net.sf.jsqlparser.expression.JdbcParameter) return "?";
 	    if (e instanceof CastExpression) {
@@ -152,6 +153,15 @@ public class InsertIntoStatement extends SqlStatementHandler {
 	        } else {
 	        	throw new RuntimeException("unsupported cast");
 	        }
+	    }
+	    if (e instanceof net.sf.jsqlparser.expression.SignedExpression) {
+	        var signed = (net.sf.jsqlparser.expression.SignedExpression) e;
+	        Object innerValue = toJavaValue(signed.getExpression());
+	        if (innerValue instanceof Number) {
+	            Number num = (Number) innerValue;
+	            return signed.getSign() == '-' ? -num.doubleValue() : num.doubleValue();
+	        }
+	        return (signed.getSign() == '-') ? ("-" + innerValue) : innerValue;
 	    }
 	    for (Map<String, Object> typeDef : engine.supportedDataTypes()) {
 	        Class<?> exprClass = (Class<?>) typeDef.get("expressionClass");
