@@ -36,6 +36,7 @@ public class JDBCPreparedStatement implements PreparedStatement {
 	
 	private Integer maxFieldSize = 0;
 	private Integer maxRows = 0;
+	private Integer lastAffectedRowCount = 0;
 	private Integer queryTimeout = 5;
 	private final Map<Integer, Object> parameters = new HashMap<>();
 	private JDBCResultSet result = null;
@@ -82,7 +83,8 @@ public class JDBCPreparedStatement implements PreparedStatement {
 	        // Enviar la consulta usando WebSocket
 	        String response = this.connection.sendQuery(sql);
 	        // Parsear la respuesta en JSON a JDBCResultSet
-	        return JDBCParser.parseResultSet(response, this.connection.getHandler().getUsername());
+	        JDBCResultSet result = JDBCParser.parseResultSet(response, this.connection.getHandler().getUsername());
+	        return result;
 	    } catch (Exception e) {
 	        throw new SQLException("Error executing query via WebSocket: " + e.getMessage(), e);
 	    }
@@ -90,38 +92,48 @@ public class JDBCPreparedStatement implements PreparedStatement {
 	
 	
 	private String buildSqlWithParameters() {
-	    String finalSql = sql;
+	    StringBuilder finalSql = new StringBuilder();
+	    int paramIndex = 1; // JDBC parameters are 1-based
+	    int lastPos = 0;
+	    char[] chars = sql.toCharArray();
+	    boolean inLiteral = false;
 
-	    // iterar por índices de parámetros en orden
-	    for (Integer i : parameters.keySet().stream().sorted().toList()) {
-	        Object value = parameters.get(i);
-	        String strValue;
+	    for (int i = 0; i < chars.length; i++) {
+	        char c = chars[i];
+	        if (c == '\'') {
+	            inLiteral = !inLiteral;
+	            finalSql.append(c);
+	        } else if (c == '?' && !inLiteral) {
+	            Object value = parameters.get(paramIndex);
+	            String strValue;
 
-	        if (value == null) {
-	            strValue = "NULL";
-	        } else if (value instanceof String || value instanceof Character) {
-	            String escaped = value.toString().replace("'", "''")
-	                                            .replace("?", "__QUESTION_MARK__");
-	            strValue = "'" + escaped + "'";
-	        } else if (value instanceof Boolean) {
-	            strValue = ((Boolean) value) ? "TRUE" : "FALSE";
-	        } else if (value instanceof java.util.Date) {
-	            java.text.SimpleDateFormat sdf = new java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss");
-	            sdf.setTimeZone(java.util.TimeZone.getTimeZone("UTC"));
-	            strValue = "'" + sdf.format((java.util.Date) value) + "'";
-	        } else if (value instanceof byte[]) {
-	            String b64 = java.util.Base64.getEncoder().encodeToString((byte[]) value);
-	            strValue = (b64.isEmpty() ? "NULL" : "'" + b64 + "'");
+	            if (value == null) {
+	                strValue = "NULL";
+	            } else if (value instanceof String || value instanceof Character) {
+	                String escaped = value.toString().replace("'", "''");
+	                strValue = "'" + escaped + "'";
+	            } else if (value instanceof Boolean) {
+	                strValue = ((Boolean) value) ? "TRUE" : "FALSE";
+	            } else if (value instanceof java.util.Date) {
+	                java.text.SimpleDateFormat sdf = new java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss");
+	                sdf.setTimeZone(java.util.TimeZone.getTimeZone("UTC"));
+	                strValue = "'" + sdf.format((java.util.Date) value) + "'";
+	            } else if (value instanceof byte[]) {
+	                String b64 = java.util.Base64.getEncoder().encodeToString((byte[]) value);
+	                strValue = (b64.isEmpty() ? "NULL" : "'" + b64 + "'");
+	            } else {
+	                strValue = value.toString();
+	            }
+
+	            finalSql.append(strValue);
+	            paramIndex++;
 	        } else {
-	            strValue = value.toString();
+	            finalSql.append(c);
 	        }
-
-	        finalSql = finalSql.replaceFirst("\\?", java.util.regex.Matcher.quoteReplacement(strValue));
 	    }
 
-	    finalSql = finalSql.replace("__QUESTION_MARK__", "?");
-	    log.info("prepared statement query final a ejecutar {}", finalSql);
-	    return finalSql;
+	    log.info("Prepared statement final query: {}", finalSql);
+	    return finalSql.toString();
 	}
 
 
@@ -137,7 +149,8 @@ public class JDBCPreparedStatement implements PreparedStatement {
 	        var resultobj = arr.getJSONObject(0);
 	        this.resultUpd = resultobj.getJSONArray("resultArray");
 	        this.metadataResultUpd = resultobj.getJSONArray("metadataArray");
-	        return JDBCParser.readUpdateCount(response);
+	        this.lastAffectedRowCount =JDBCParser.readUpdateCount(response); 
+	        return this.lastAffectedRowCount;
 	    } catch (Exception e) {
 	        throw new SQLException("Error executing update via WebSocket: " + e.getMessage(), e);
 	    }
@@ -225,7 +238,7 @@ public class JDBCPreparedStatement implements PreparedStatement {
 	@Override
 	public int getUpdateCount() throws SQLException {
 		
-		return 0;
+		return lastAffectedRowCount;
 	}
 
 	@Override

@@ -46,7 +46,13 @@ public class UpdateStatement extends SqlStatementHandler {
                         .findFirst()
                         .orElseThrow(() -> new IllegalArgumentException("Columna no encontrada: " + columnName))[2]
                         .toString();
-                Object convertedValue = convertValue(valueExpr.toString(), sqlType);
+                String valueStr = "";
+                if(valueExpr.toString().startsWith("'") && valueExpr.toString().endsWith("'")) {
+                	valueStr = valueExpr.toString().substring(1,valueExpr.toString().length()-1);
+                } else {
+                	valueStr = valueExpr.toString();
+                }
+                Object convertedValue = convertValue(valueStr, sqlType);
                 rowMap.put(columnName, convertedValue);
                 if (!updatedColumns.contains(columnName)) {
                     updatedColumns.add(columnName);

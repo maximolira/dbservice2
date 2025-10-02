@@ -144,8 +144,8 @@ public class JDBCConnection implements Connection {
 
 	@Override
 	public void rollback() throws SQLException {
-		log.error("error y base de datos trato rollback de esta query {}",this.lastQuery);
-		//throw new SQLFeatureNotSupportedException(this.lastQuery);
+		//log.error("error y base de datos trato rollback de esta query {}",this.lastQuery);
+		throw new SQLFeatureNotSupportedException(this.lastQuery);
 	}
 
 	@Override
