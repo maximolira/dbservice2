@@ -64,7 +64,13 @@ public class ResponseSerializer implements ResponseOutputPort {
         if (resultIterator != null && hasResultSet) {
             resultIterator.forEachRemainingRow(row -> {
                 Map<String, Object> copy = new HashMap<>(row);
-                copy.replaceAll((k, v) -> "null".equals(v) ? null : v); // limpiar strings "null"
+                copy.replaceAll((k, v) -> { //y agregar esto
+                    if (v == null || "null".equals(v)) {
+                        return JSONObject.NULL;
+                    }
+                    return v;
+                });
+                //copy.replaceAll((k, v) -> "null".equals(v) ? null : v); //comentar esto entonces
                 resultArray.add(copy);
             });
         }

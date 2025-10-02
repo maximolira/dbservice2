@@ -121,10 +121,8 @@ public class JDBCSocketClient {
     @OnOpen
     public void onOpen(Session session) {
         this.session = session;
-        log.info("✅ WebSocket conectado: {}", session.getId());
         if (url.contains("direct=true")) { // detectamos conexión directa
             connectionFuture.complete(null); // handshake exitoso
-            log.info("Handshake directo completado inmediatamente");
         }
     }
 
@@ -137,11 +135,7 @@ public class JDBCSocketClient {
                 String serverurl = this.url.substring(0,this.url.indexOf("?"));
             	if (message.equals(serverurl) || this.url.isBlank()) {
                     connectionFuture.complete(null);
-                    log.info("Handshake OK (entrypoint == connected url)");
                 } else {
-                    // distinto -> redirect al leader
-                	log.info("url actual |{}|",serverurl);
-                    log.info("Handshake indica redirect a {}", message);
                     connectionFuture.completeExceptionally(new JDBCRedirectException(message));
                 }
             } else {
@@ -159,7 +153,6 @@ public class JDBCSocketClient {
 
     @OnClose
     public void onClose(Session session, CloseReason reason) {
-        log.info("❌ WebSocket cerrado: {}", reason);
         if (!connectionFuture.isDone()) {
             connectionFuture.completeExceptionally(new Exception("Connection closed before handshake: " + reason));
         }

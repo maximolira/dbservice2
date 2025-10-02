@@ -91,19 +91,17 @@ public class JDBCPreparedStatement implements PreparedStatement {
 	
 	private String buildSqlWithParameters() {
 	    String finalSql = sql;
-	    int paramIndex = 1;
 
-	    while (finalSql.contains("?")) {
-	        Object value = parameters.get(paramIndex);
+	    // iterar por índices de parámetros en orden
+	    for (Integer i : parameters.keySet().stream().sorted().toList()) {
+	        Object value = parameters.get(i);
 	        String strValue;
 
 	        if (value == null) {
 	            strValue = "NULL";
 	        } else if (value instanceof String || value instanceof Character) {
-	            // Escapamos comillas simples
-	            String escaped = value.toString().replace("'", "''");
-	            // Pre-escapamos los '?' dentro del valor para no confundir placeholders
-	            escaped = escaped.replace("?", "__QUESTION_MARK__");
+	            String escaped = value.toString().replace("'", "''")
+	                                            .replace("?", "__QUESTION_MARK__");
 	            strValue = "'" + escaped + "'";
 	        } else if (value instanceof Boolean) {
 	            strValue = ((Boolean) value) ? "TRUE" : "FALSE";
@@ -118,14 +116,11 @@ public class JDBCPreparedStatement implements PreparedStatement {
 	            strValue = value.toString();
 	        }
 
-	        // Reemplazo seguro de un placeholder
 	        finalSql = finalSql.replaceFirst("\\?", java.util.regex.Matcher.quoteReplacement(strValue));
-	        paramIndex++;
 	    }
 
-	    // Restauramos los '?' dentro de los valores
 	    finalSql = finalSql.replace("__QUESTION_MARK__", "?");
-
+	    log.info("prepared statement query final a ejecutar {}", finalSql);
 	    return finalSql;
 	}
 
@@ -407,6 +402,7 @@ public class JDBCPreparedStatement implements PreparedStatement {
 
 	@Override
 	public JDBCResultSet executeQuery() throws SQLException {
+		log.info("paraeters en query Preared {}",parameters);
 		this.sql = buildSqlWithParameters();
         parameters.clear();
 		return this.executeQuery(this.sql);
@@ -495,12 +491,12 @@ public class JDBCPreparedStatement implements PreparedStatement {
 
 	@Override
 	public void setAsciiStream(int parameterIndex, InputStream x, int length) throws SQLException {
-		
+		parameters.put(parameterIndex, x);
 	}
 
 	@Override
 	public void setUnicodeStream(int parameterIndex, InputStream x, int length) throws SQLException {
-		
+		parameters.put(parameterIndex, x);
 		
 	}
 
@@ -517,8 +513,7 @@ public class JDBCPreparedStatement implements PreparedStatement {
 
 	@Override
 	public void setObject(int parameterIndex, Object x, int targetSqlType) throws SQLException {
-		
-		
+		this.setObject(parameterIndex, x);
 	}
 
 	@Override

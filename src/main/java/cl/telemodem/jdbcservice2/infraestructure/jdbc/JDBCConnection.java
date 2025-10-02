@@ -27,7 +27,7 @@ public class JDBCConnection implements Connection {
 	private Boolean active;
 	private JDBCAuth handler;
 	
-	
+	private String lastQuery = "";
 	private JDBCSocketClient socketClient;
 	
 	public JDBCConnection(JDBCAuth handler) throws SQLException {
@@ -85,7 +85,10 @@ public class JDBCConnection implements Connection {
 	}
 	public String sendQuery(String sql) throws SQLException {
 	    try {
-	        return this.socketClient.sendQuery(sql);
+	    	this.lastQuery = sql;
+	    	String response = this.socketClient.sendQuery(sql);
+	    	log.info("response from server::{}",response);
+	    	return response;
 	    } catch (Exception e) {
 	        throw new SQLException("Failed to execute query via WebSocket: " + e.getMessage(), e);
 	    }
@@ -141,7 +144,8 @@ public class JDBCConnection implements Connection {
 
 	@Override
 	public void rollback() throws SQLException {
-		throw new SQLFeatureNotSupportedException();
+		log.error("error y base de datos trato rollback de esta query {}",this.lastQuery);
+		//throw new SQLFeatureNotSupportedException(this.lastQuery);
 	}
 
 	@Override

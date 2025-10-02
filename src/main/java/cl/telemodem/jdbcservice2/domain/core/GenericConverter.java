@@ -19,7 +19,8 @@ public class GenericConverter implements Function<String,Object> {
     public Object apply(String s) {
         if (target == String.class) return s.replaceAll("^'|'$", "");
         if (target == Integer.class) return Integer.valueOf(s);
-        if (target == Double.class) return Double.valueOf(s);
+        if (target == Double.class) 
+        	return Double.valueOf(s);
         if (target == Boolean.class) return Boolean.valueOf(s);
         if (target == Long.class) return Long.valueOf(s);
         if (target == java.sql.Date.class) {

@@ -44,11 +44,8 @@ public class JdbcWebSocketHandler extends TextWebSocketHandler {
         
     }
     public void afterConnectionEstablished(WebSocketSession webSocketSession) {
-        log.info("Nueva conexión establecida: {}", webSocketSession.getId());
-
         String query = webSocketSession.getUri().getQuery();
         if (query == null) {
-            log.info("Conexión sin parámetros, cerrando...");
             closeConnectionError(webSocketSession);
             return;
         }
@@ -61,16 +58,13 @@ public class JdbcWebSocketHandler extends TextWebSocketHandler {
 
         String authCode = params.get("token");
         if (authCode == null) {
-            log.info("Token no presente, cerrando...");
             closeConnectionError(webSocketSession);
             return;
         }
 
         Boolean direct = Boolean.parseBoolean(params.getOrDefault("direct", "false"));
-        log.info("coneccion de tipo: {}",direct);
         JSONObject userSession = this.session.getSession(authCode);
         if (!this.session.validate(authCode, engine.getAllSchemas())) {
-            log.info("Token no autorizado, cerrando...");
             closeConnectionError(webSocketSession);
             return;
         }
@@ -88,18 +82,14 @@ public class JdbcWebSocketHandler extends TextWebSocketHandler {
     private void sendInitialMessageWithRetry(WebSocketSession session, String username, int attempt) {
         try {
         	if(cluster.getEntryEndpointUrl()!=null) {
-        		log.info("cluster initial entry::{}",cluster.getEntryEndpointUrl());
             	session.sendMessage(new TextMessage(cluster.getEntryEndpointUrl()));
-                log.info("entrypoint inicial enviado a {}", username);	
         	} else {
-        		log.info("cluster initial entry not found");
         		throw new SQLException("entry point not found yet");
         	}
         } catch (Exception e) {
             if (attempt < 3) { // máximo 3 intentos
                 int nextAttempt = attempt + 1;
                 int delaySeconds = 2; // espera 2 segundos
-                log.warn("Error enviando mensaje inicial a {}, reintentando en {}s (intento {}/{})", username, delaySeconds, nextAttempt, 3);
                 ScheduledExecutorService scheduler = Executors.newSingleThreadScheduledExecutor();
                 scheduler.schedule(() -> {
                     sendInitialMessageWithRetry(session, username, nextAttempt);
@@ -122,7 +112,6 @@ public class JdbcWebSocketHandler extends TextWebSocketHandler {
 	}
     @Override
     public void afterConnectionClosed(WebSocketSession webSocketSession, CloseStatus status) {
-        log.info("Conexión cerrada: {}, razón: {}", webSocketSession.getId(), status);
         sessions.values().remove(webSocketSession);
     }
 
@@ -160,7 +149,6 @@ public class JdbcWebSocketHandler extends TextWebSocketHandler {
     
     @Override
     public void handleTextMessage(WebSocketSession webSocketSession, TextMessage message) {
-    	log.info("handler::"+message);
         String username = (String) webSocketSession.getAttributes().get("username");
         Boolean direct = (Boolean) webSocketSession.getAttributes().get("direct");
         try {
@@ -179,8 +167,6 @@ public class JdbcWebSocketHandler extends TextWebSocketHandler {
             String payload = sanitizeBody(message.getPayload());
             JSONArray result = new JSONArray();
             String queryStatement = removeQuotes(payload);
-            log.info("WebSocket consulta recibida. sql={}", queryStatement);
-
             var list = this.engine.executeStatements(queryStatement, username,direct);
             for (Iterator<QueryContextDTO> iterator = list.iterator(); iterator.hasNext();) {
                 QueryContextDTO queryContextDTO = iterator.next();
@@ -190,6 +176,7 @@ public class JdbcWebSocketHandler extends TextWebSocketHandler {
                     result.put(serializer.build(queryContextDTO));
                 }
             }
+            log.info("resultado enviado desde el server {}",result.toString());
             sendSafe(webSocketSession, result.toString());
 
         } catch (Exception | IllegalAccessError e) {
