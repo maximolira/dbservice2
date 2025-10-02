@@ -70,7 +70,7 @@ public class JDBCResultSet implements ResultSet {
     @Override
     public String getString(String columnLabel) throws SQLException {
         var value = currentRow.optString(columnLabel,null);
-    	return value;
+    	return value.equals("null")?null:value;
     }
 
     @Override

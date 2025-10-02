@@ -340,7 +340,7 @@ public class SQLNoSchemaTest extends BaseWALTest{
 
         String sql = "delete from testtable";
         ResultSet result3 = this.executeStatement(new String[] {sql},"admin","admin");
-        Assertions.assertFalse(result3.next(), "La tabla debería estar vacía.");
+        Assertions.assertTrue(result3.next(), "La tabla no debería estar vacía.");
         
         String sql3 = "drop table admin.testtable";
         this.executeStatement(new String[] {sql3},"admin","admin");

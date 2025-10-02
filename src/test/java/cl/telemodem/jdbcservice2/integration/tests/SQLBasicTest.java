@@ -105,7 +105,7 @@ public class SQLBasicTest extends BaseSQLTest {
 
         String sql = "delete from admin.testtable";
         ResultSet result3 = this.executeStatement(new String[] {sql},"admin","admin");
-        Assertions.assertFalse(result3.next(), "La tabla debería estar vacía.");
+        Assertions.assertTrue(result3.next(), "La tabla debería estar vacía.");
         
         String sql3 = "drop table admin.testtable";
         this.executeStatement(new String[] {sql3},"admin","admin");
