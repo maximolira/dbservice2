@@ -87,7 +87,6 @@ public class JDBCConnection implements Connection {
 	    try {
 	    	this.lastQuery = sql;
 	    	String response = this.socketClient.sendQuery(sql);
-	    	log.info("response from server::{}",response);
 	    	return response;
 	    } catch (Exception e) {
 	        throw new SQLException("Failed to execute query via WebSocket: " + e.getMessage(), e);
@@ -127,7 +126,7 @@ public class JDBCConnection implements Connection {
 
 	@Override
 	public void setAutoCommit(boolean autoCommit) throws SQLException {
-		log.info("auto commit disable not supported. autocommit always enabled");
+		//log.info("auto commit disable not supported. autocommit always enabled");
 		
 	}
 
@@ -138,7 +137,7 @@ public class JDBCConnection implements Connection {
 
 	@Override
 	public void commit() throws SQLException {
-		log.info("autocommit enable, disabled is not supported");
+		//log.info("autocommit enable, disabled is not supported");
 		
 	}
 

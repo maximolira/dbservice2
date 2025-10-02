@@ -99,9 +99,9 @@ public abstract class MutableTable implements ModifiableTable, CustomTable,Filte
 	public abstract void attach(DataProviderOutputPort mode);
 	public abstract void unattach();
 	public abstract void compact();
-	public abstract void delete(Multimap<Condition.Operator,Condition> conditions);
+	public abstract Integer delete(Multimap<Condition.Operator,Condition> conditions);
 	public abstract Map<String,Integer> insert(List<Map<String, Object>> newRow);
-	public abstract void update(Multimap<Condition.Operator,Condition> conditions, List<Map<String, Object>> updatedData);
+	public abstract Integer update(Multimap<Condition.Operator,Condition> conditions, List<Map<String, Object>> updatedData);
 	public abstract void alterAdd(AlterExpression expr);
 	public abstract void alterRemove(AlterExpression expr);
 	@Getter

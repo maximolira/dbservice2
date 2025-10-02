@@ -9,6 +9,7 @@ import com.google.common.collect.ArrayListMultimap;
 import com.google.common.collect.Multimap;
 import cl.telemodem.jdbcservice2.domain.core.Condition;
 import cl.telemodem.jdbcservice2.domain.core.DroolsGlobal;
+import cl.telemodem.jdbcservice2.domain.core.QueryResultIterator;
 import cl.telemodem.jdbcservice2.domain.core.SqlStatementHandler;
 import cl.telemodem.jdbcservice2.domain.model.ProviderStatementDTO;
 import cl.telemodem.jdbcservice2.domain.model.QueryContextDTO;
@@ -77,10 +78,15 @@ public class UpdateStatement extends SqlStatementHandler {
         JdbcSchema schema = engine.getAllSchemas().get(statementDTO.getSchema());
         var table = (MutableTable) schema.getTableMap().get(statementDTO.getTable());
         table.getCache().clear();
-        table.update(statementDTO.getConditions(),statementDTO.getRowsToUpdate());
+        Integer affectedRows = table.update(statementDTO.getConditions(),statementDTO.getRowsToUpdate());
         schema.getTableMap().put(statementDTO.getTable(), table);
         schema.setLastReadOffset(query.getOffset());
         engine.getAllSchemas().put(statementDTO.getSchema(), schema);
+        context.setHasResultSet(true);
+		context.setResultIterator(new QueryResultIterator(
+			    List.of(Map.of("AFFECTED_ROWS", affectedRows)),
+			    List.of(new QueryResultIterator.ColumnMeta("AFFECTED_ROWS", "INTEGER", 11, false))
+		));
     }
 
     @Override

@@ -295,24 +295,28 @@ public class SaveableMutableTable extends MutableTable {
 	}
 
 	@Override
-	public void delete(Multimap<Condition.Operator,Condition> conditions) {
+	public Integer delete(Multimap<Condition.Operator,Condition> conditions) {
 	        if (conditions == null) {
 	            deleteAll();
-	            return;
+	            return 0;
 	        }
 	        Long now = System.currentTimeMillis();
 	        
 	        List<ProviderInfoDTO> chunk = provider.getData(0, Integer.MAX_VALUE);
+	        Integer affected = 0;
 	        for (ProviderInfoDTO info : chunk) {
 				Map<String, Object> row = info.getValue();
 		         if (row != null && this.matches(row, conditions)) {
+		        	 	
 		                var newRow = new HashMap<>(row);
 		                newRow.put("MVCC_VALID_TO", now);
 		                provider.update(newRow,info.getKey());
 		                updateIndexes(List.of(info.getKey()), List.of(newRow));
 		                callTrigger("DELETE", List.of(newRow));
+		                affected ++;
 		         }
-		    }	
+		    }
+	        return affected;
 	}
 	
 	public static String generateRowId(String tableName, String queryId) {
@@ -431,10 +435,11 @@ public class SaveableMutableTable extends MutableTable {
 
 	
 	@Override
-	public void update(Multimap<Condition.Operator,Condition> conditions, List<Map<String, Object>> updatedDatas) {
+	public Integer update(Multimap<Condition.Operator,Condition> conditions, List<Map<String, Object>> updatedDatas) {
 	    Set<String> updatedColumns = updatedDatas.get(0).keySet();
 	    if (conditions.isEmpty()) {
 	    	updateAll(updatedDatas, updatedColumns);
+	    	return 0;
 	    }
 	    long now = System.currentTimeMillis();
 	    List<Map<String, Object>> newRows = new ArrayList<>();
@@ -457,6 +462,7 @@ public class SaveableMutableTable extends MutableTable {
 	    List<Long> offsets = provider.addAll(newRows);
 	    updateIndexes(offsets, newRows);
 	    callTrigger("UPDATE", newRows);
+	    return offsets.size();
 	}
 	
 	public void rollback(List<String> queryIds) {

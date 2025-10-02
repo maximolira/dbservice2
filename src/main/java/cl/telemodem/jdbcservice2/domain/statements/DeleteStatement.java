@@ -1,10 +1,13 @@
 package cl.telemodem.jdbcservice2.domain.statements;
 
+import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 import com.google.common.collect.ArrayListMultimap;
 import com.google.common.collect.Multimap;
 import cl.telemodem.jdbcservice2.domain.core.Condition;
 import cl.telemodem.jdbcservice2.domain.core.DroolsGlobal;
+import cl.telemodem.jdbcservice2.domain.core.QueryResultIterator;
 import cl.telemodem.jdbcservice2.domain.core.SqlStatementHandler;
 import cl.telemodem.jdbcservice2.domain.model.ProviderStatementDTO;
 import cl.telemodem.jdbcservice2.domain.model.QueryContextDTO;
@@ -48,10 +51,15 @@ public class DeleteStatement extends SqlStatementHandler {
 		var table1 = (MutableTable) schema.getTableMap().get(statementDTO.getTable());
 		var data = statementDTO.getConditions();
 		table1.getCache().clear();
-		table1.delete(data);
+		Integer affectedRows = table1.delete(data);
 		schema.getTableMap().put(statementDTO.getTable(), table1);
 		schema.setLastReadOffset(query.getOffset());
 		engine.getAllSchemas().put(statementDTO.getSchema(), schema);
+		context.setHasResultSet(true);
+		context.setResultIterator(new QueryResultIterator(
+			    List.of(Map.of("AFFECTED_ROWS", affectedRows)),
+			    List.of(new QueryResultIterator.ColumnMeta("AFFECTED_ROWS", "INTEGER", 11, false))
+		));
 	}
 
 	@Override

@@ -18,8 +18,12 @@ import java.sql.SQLXML;
 import java.sql.Statement;
 import java.sql.Time;
 import java.sql.Timestamp;
+import java.util.Base64;
 import java.util.Calendar;
 import java.util.Map;
+
+import javax.sql.rowset.serial.SerialBlob;
+
 import org.json.JSONArray;
 import java.sql.*;
 import org.json.JSONObject;
@@ -747,9 +751,8 @@ public class JDBCResultSet implements ResultSet {
 	}
 
 	@Override
-	public Blob getBlob(int columnIndex) throws SQLException {
-		
-		return null;
+	public Blob getBlob(int columnIndex) throws SQLException {	
+		return getBlob(getColumnLabel(columnIndex));
 	}
 
 	@Override
@@ -778,8 +781,19 @@ public class JDBCResultSet implements ResultSet {
 
 	@Override
 	public Blob getBlob(String columnLabel) throws SQLException {
-		
-		return null;
+		 String value = currentRow.optString(columnLabel, null);
+		    if (value == null) {
+		        return null;
+		    }
+		    try {
+		        // Decodifica desde Base64 a byte[]
+		        byte[] bytes = Base64.getDecoder().decode(value);
+
+		        // Retorna como Blob
+		        return new SerialBlob(bytes);
+		    } catch (Exception e) {
+		        throw new SQLException("Error decoding BLOB from Base64 for column " + columnLabel, e);
+		    }
 	}
 
 	@Override

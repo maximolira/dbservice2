@@ -94,7 +94,6 @@ public class JDBCPreparedStatement implements PreparedStatement {
 	private String buildSqlWithParameters() {
 	    StringBuilder finalSql = new StringBuilder();
 	    int paramIndex = 1; // JDBC parameters are 1-based
-	    int lastPos = 0;
 	    char[] chars = sql.toCharArray();
 	    boolean inLiteral = false;
 
@@ -132,7 +131,6 @@ public class JDBCPreparedStatement implements PreparedStatement {
 	        }
 	    }
 
-	    log.info("Prepared statement final query: {}", finalSql);
 	    return finalSql.toString();
 	}
 
@@ -415,7 +413,6 @@ public class JDBCPreparedStatement implements PreparedStatement {
 
 	@Override
 	public JDBCResultSet executeQuery() throws SQLException {
-		log.info("paraeters en query Preared {}",parameters);
 		this.sql = buildSqlWithParameters();
         parameters.clear();
 		return this.executeQuery(this.sql);
