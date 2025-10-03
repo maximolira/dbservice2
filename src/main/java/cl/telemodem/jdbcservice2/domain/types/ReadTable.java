@@ -60,7 +60,6 @@ public abstract class ReadTable extends AbstractTable implements FilterableTable
 		){
 			
 			if(cluster.isLeader()) {
-				log.info("ejecutando select de tabla read only",root);
 				var list1 = this.select(root,filters);
 				return Linq4j.asEnumerable(list1);	
 			} else {
