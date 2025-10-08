@@ -23,6 +23,7 @@ public class HashMapDataProvider implements DataProviderOutputPort {
 	    List<ProviderInfoDTO> rows = new ArrayList<>();
 	    for (Integer i = offset; i < end; i++) {
 	        Map<String, Object> map = data.get(i);
+	        if (map == null || Boolean.TRUE.equals(map.get("__DELETED__"))) continue;
 	        ProviderInfoDTO dto = new ProviderInfoDTO();
 	        dto.setValue(map);
 	        dto.setKey(i.longValue());
@@ -49,7 +50,9 @@ public class HashMapDataProvider implements DataProviderOutputPort {
 		String rowId = row.get("MVCC_ROW_ID").toString();
         Map<String, Object> existingRow = data.get(offset.intValue());
         if (rowId.equals(existingRow.get("MVCC_ROW_ID").toString())) {
-                existingRow.putAll(row); 
+        	//existingRow.putAll(row);
+        	//data.remove(offset.intValue());
+        	existingRow.put("__DELETED__", true);
         }
 	}
 
@@ -60,8 +63,15 @@ public class HashMapDataProvider implements DataProviderOutputPort {
 
 	@Override
 	public void compact() {
-		//No se necesita una implementacion aqui
-		
+	    if (data.isEmpty()) return;
+	    List<Map<String, Object>> compacted = new ArrayList<>(data.size());
+	    for (Map<String, Object> row : data) {
+	        if (row != null && !Boolean.TRUE.equals(row.get("__DELETED__"))) {
+	            compacted.add(row);
+	        }
+	    }
+	    data.clear();
+	    data.addAll(compacted);
 	}
 
 	@Override

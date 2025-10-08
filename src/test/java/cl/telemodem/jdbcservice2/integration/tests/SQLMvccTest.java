@@ -48,7 +48,7 @@ public class SQLMvccTest extends BaseWALTest {
         
         ResultSet result2 = this.executeStatement(new String[] {"select count(*) as cantidad from admin.testtable WITH(NO_MVCC)"},"admin","admin");
         Assertions.assertTrue(result2.next(), "La tabla no debería estar vacía.");
-        Assertions.assertEquals(3,result2.getInt("CANTIDAD"));
+        Assertions.assertEquals(2,result2.getInt("CANTIDAD"));
 		
 		this.executeStatement(new String[] {"DROP TABLE admin.testtable"},"admin","admin");
 		Assertions.assertTrue(true);
@@ -69,7 +69,7 @@ public class SQLMvccTest extends BaseWALTest {
         
         ResultSet result2 = this.executeStatement(new String[] {"select count(*) as cantidad from admin.testtable WITH(NO_MVCC)"},"admin","admin");
         Assertions.assertTrue(result2.next(), "La tabla no debería estar vacía.");
-        Assertions.assertEquals(2,result2.getInt("CANTIDAD"));
+        Assertions.assertEquals(1,result2.getInt("CANTIDAD"));
 		
 		this.executeStatement(new String[] {"DROP TABLE admin.testtable"},"admin","admin");
 		Assertions.assertTrue(true);

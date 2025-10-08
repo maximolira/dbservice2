@@ -249,7 +249,8 @@ public class EngineService implements EnginePort {
     
     private QueryContextDTO resolveToWal(String originalSql, String owner, Long snapshotId, Boolean isBg, Boolean isDirect) {
     	this.owner.set(owner.toUpperCase());
-        String queryId = this.generateRandomString(10); 
+        log.info("query recibida: {}",originalSql);
+    	String queryId = this.generateRandomString(10); 
     	var queryDTO = new QueryContextDTO();
         queryDTO.setSnapshotId(snapshotId);
         queryDTO.setQueryId(queryId);

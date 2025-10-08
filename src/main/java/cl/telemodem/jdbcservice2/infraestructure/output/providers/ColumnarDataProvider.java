@@ -20,7 +20,12 @@ public class ColumnarDataProvider implements DataProviderOutputPort {
     public List<ProviderInfoDTO> getData(int offset, int chunkSize) {
         List<ProviderInfoDTO> result = new ArrayList<>();
         int end = Math.min(offset + chunkSize, rowCount);
+        List<Object> deletedFlags = columns.get("__DELETED__");
         for (Integer row = offset; row < end; row++) {
+        	 boolean deleted = deletedFlags != null
+                     && row < deletedFlags.size()
+                     && Boolean.TRUE.equals(deletedFlags.get(row));
+             if (deleted) continue; 
         	ProviderInfoDTO dto = new ProviderInfoDTO();
 	        dto.setValue(getData(row.longValue()));
 	        dto.setKey(row.longValue());
@@ -69,15 +74,17 @@ public class ColumnarDataProvider implements DataProviderOutputPort {
     @Override
     public void update(Map<String, Object> row, Long offset) {
         if (offset < 0 || offset >= rowCount) return;
-        for (Map.Entry<String, Object> entry : row.entrySet()) {
-            List<Object> colValues = columns.computeIfAbsent(entry.getKey(), k -> {
-                List<Object> list = new ArrayList<>();
-                while (list.size() < rowCount) list.add(null);
-                return list;
-            });
-            colValues.set(offset.intValue(), entry.getValue());
+        int rowIndex = offset.intValue();
+        // Eliminar la fila en todas las columnas
+        for (List<Object> colValues : columns.values()) {
+            if (rowIndex < colValues.size()) {
+                colValues.remove(rowIndex);
+            }
         }
+        rowCount--;
     }
+    
+    
 
     @Override
     public Long last() {
@@ -91,8 +98,34 @@ public class ColumnarDataProvider implements DataProviderOutputPort {
 
     @Override
     public void compact() {
-        // Podrías limpiar valores obsoletos si aplicas MVCC aquí
+        List<Object> deletedFlags = columns.get("__DELETED__");
+        if (deletedFlags == null) {
+            return;
+        }
+        Map<String, List<Object>> newColumns = new LinkedHashMap<>();
+        for (String col : columns.keySet()) {
+            newColumns.put(col, new ArrayList<>());
+        }
+        for (int row = 0; row < rowCount; row++) {
+            boolean deleted = Boolean.TRUE.equals(
+                row < deletedFlags.size() ? deletedFlags.get(row) : false
+            );
+            if (deleted) continue;
+            for (Map.Entry<String, List<Object>> entry : columns.entrySet()) {
+                String col = entry.getKey();
+                List<Object> oldValues = entry.getValue();
+                List<Object> newValues = newColumns.get(col);
+                newValues.add(row < oldValues.size() ? oldValues.get(row) : null);
+            }
+        }
+        columns.clear();
+        columns.putAll(newColumns);
+        rowCount = newColumns.values().stream()
+                .findFirst()
+                .map(List::size)
+                .orElse(0);
     }
+
 
     @Override
     public void rollback(Long offset) {
