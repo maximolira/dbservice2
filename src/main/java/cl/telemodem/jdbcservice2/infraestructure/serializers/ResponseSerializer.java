@@ -33,7 +33,7 @@ public class ResponseSerializer implements ResponseOutputPort {
             json.put("resultArray", new JSONArray(resultArray));
             json.put("metadataArray", new JSONArray(metadataArray));
         } else {
-        	if(dto.getQuery().trim().startsWith("INSERT")) {
+        	if(dto.getQuery().trim().toUpperCase().startsWith("INSERT")) {
         		var row = dto.getAutonumbers();
         		List<Map<String, Integer>> copy = List.of(row);
         		json.put("resultArray", new JSONArray(copy));
