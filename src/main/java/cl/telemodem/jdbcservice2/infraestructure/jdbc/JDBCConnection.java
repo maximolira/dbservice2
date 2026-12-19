@@ -70,10 +70,10 @@ public class JDBCConnection implements Connection {
 	            }
 	        } catch (java.util.concurrent.TimeoutException te) {
 	            try { this.socketClient.close(); } catch (Exception ignore) {}
-	            throw new SQLException("Timeout waiting for handshake from server", te);
+	            throw new SQLException("Timeout waiting for handshake from server", "08001", te);
 	        } catch (Exception e) {
 	            try { this.socketClient.close(); } catch (Exception ignore) {}
-	            throw new SQLException("Error al conectar: " + e.getMessage(), e);
+	            throw new SQLException("Error al conectar: " + e.getMessage(), "08001", e);
 	        }
 	    }
 
@@ -88,15 +88,20 @@ public class JDBCConnection implements Connection {
 	    	this.lastQuery = sql;
 	    	String response = this.socketClient.sendQuery(sql);
 	    	return response;
+	    } catch (SQLException e) {
+	        throw e;
 	    } catch (Exception e) {
-	        throw new SQLException("Failed to execute query via WebSocket: " + e.getMessage(), e);
+	        throw new SQLException("Failed to execute query via WebSocket: " + e.getMessage(), "08000", e);
 	    }
 	}
     
 	
 	@Override
 	public <T> T unwrap(Class<T> iface) throws SQLException {
-		throw new SQLFeatureNotSupportedException();
+		if (iface != null && iface.isInstance(this)) {
+			return iface.cast(this);
+		}
+		throw new SQLFeatureNotSupportedException("Not a wrapper for " + iface);
 	}
 
 	@Override
@@ -312,7 +317,18 @@ public class JDBCConnection implements Connection {
 
 	@Override
 	public boolean isValid(int timeout) throws SQLException {
-		return false;
+		if (timeout < 0) {
+			throw new SQLException("Timeout must be >= 0");
+		}
+		if (isClosed() || this.socketClient == null || !this.socketClient.isOpen()) {
+			return false;
+		}
+		try {
+			this.socketClient.sendQuery("SELECT 1");
+			return true;
+		} catch (Exception e) {
+			return false;
+		}
 	}
 
 	@Override
@@ -355,7 +371,7 @@ public class JDBCConnection implements Connection {
 
 	@Override
 	public void abort(Executor executor) throws SQLException {
-		
+		close();
 	}
 
 	@Override

@@ -147,6 +147,11 @@
 		    <groupId>com.hazelcast</groupId>
 		    <artifactId>hazelcast-spring</artifactId>
 		</dependency>
+	    <dependency>
+	        <groupId>org.springframework.boot</groupId>
+	        <artifactId>spring-boot-starter-jdbc</artifactId>
+	        <scope>test</scope>
+	    </dependency>
 	    <!-- JUnit Platform Suite -->
 	    <dependency>
 	        <groupId>org.junit.platform</groupId>
@@ -254,6 +259,55 @@
 	                                <includes>
 	                                    <include>**/SQLMppTest.java</include>
 	                                </includes>
+	                            </configuration>
+	                        </execution>
+	                    </executions>
+	                </plugin>
+	            </plugins>
+	        </build>
+	    </profile>
+	    <profile>
+	        <id>driver</id>
+	        <build>
+	            <plugins>
+	                <plugin>
+	                    <groupId>org.springframework.boot</groupId>
+	                    <artifactId>spring-boot-maven-plugin</artifactId>
+	                    <configuration>
+	                        <skip>true</skip>
+	                    </configuration>
+	                </plugin>
+	                <plugin>
+	                    <groupId>org.apache.maven.plugins</groupId>
+	                    <artifactId>maven-shade-plugin</artifactId>
+	                    <version>3.6.0</version>
+	                    <executions>
+	                        <execution>
+	                            <phase>package</phase>
+	                            <goals>
+	                                <goal>shade</goal>
+	                            </goals>
+	                            <configuration>
+	                                <shadedArtifactAttached>true</shadedArtifactAttached>
+	                                <shadedClassifierName>driver</shadedClassifierName>
+	                                <artifactSet>
+	                                    <includes>
+	                                        <include>cl.telemodem:jdbcservice2</include>
+	                                        <include>org.glassfish.tyrus.bundles:tyrus-standalone-client</include>
+	                                        <include>org.json:json</include>
+	                                        <include>org.bouncycastle:bcprov-jdk15on</include>
+	                                        <include>org.apache.logging.log4j:log4j-api</include>
+	                                    </includes>
+	                                </artifactSet>
+	                                <filters>
+	                                    <filter>
+	                                        <artifact>cl.telemodem:jdbcservice2</artifact>
+	                                        <includes>
+	                                            <include>cl/telemodem/jdbcservice2/infraestructure/jdbc/**</include>
+	                                            <include>META-INF/services/java.sql.Driver</include>
+	                                        </includes>
+	                                    </filter>
+	                                </filters>
 	                            </configuration>
 	                        </execution>
 	                    </executions>

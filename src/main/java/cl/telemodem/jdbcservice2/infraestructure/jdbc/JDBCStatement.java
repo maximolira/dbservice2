@@ -26,6 +26,7 @@ public class JDBCStatement implements Statement {
 	private Integer resultSetHoldability;
 	private Integer maxFieldSize = 0;
 	private Integer maxRows = 0;
+	private int updateCount = -1;
 	private Integer queryTimeout = 5;
 	private Boolean active;
 	private JDBCResultSet result = null;
@@ -53,7 +54,10 @@ public class JDBCStatement implements Statement {
 
 	@Override
 	public <T> T unwrap(Class<T> iface) throws SQLException {
-		throw new SQLFeatureNotSupportedException();
+		if (iface != null && iface.isInstance(this)) {
+			return iface.cast(this);
+		}
+		throw new SQLFeatureNotSupportedException("Not a wrapper for " + iface);
 	}
 
 	@Override
@@ -65,9 +69,12 @@ public class JDBCStatement implements Statement {
 	public JDBCResultSet executeQuery(String sql) throws SQLException {
 	    try {
 	        this.sql = sql;
+	        this.updateCount = -1;
 	        // Enviar la consulta usando WebSocket
 	        String response = this.connection.sendQuery(sql);
 	        return JDBCParser.parseResultSet(response, this.connection.getHandler().getUsername());
+	    } catch (SQLException e) {
+	        throw e;
 	    } catch (Exception e) {
 	        throw new SQLException("Error executing query via WebSocket: " + e.getMessage(), e);
 	    }
@@ -84,7 +91,11 @@ public class JDBCStatement implements Statement {
 	        var resultobj = arr.getJSONObject(0);
 	        this.resultUpd = resultobj.getJSONArray("resultArray");
 	        this.metadataResultUpd = resultobj.getJSONArray("metadataArray");
-	        return JDBCParser.readUpdateCount(response);
+	        int count = JDBCParser.readUpdateCount(response);
+	        this.updateCount = count;
+	        return count;
+	    } catch (SQLException e) {
+	        throw e;
 	    } catch (Exception e) {
 	        throw new SQLException("Error executing update via WebSocket: " + e.getMessage(), e);
 	    }
@@ -162,8 +173,7 @@ public class JDBCStatement implements Statement {
 
 	@Override
 	public int getUpdateCount() throws SQLException {
-		
-		return 0;
+		return this.updateCount;
 	}
 
 	@Override

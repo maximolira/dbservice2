@@ -244,6 +244,36 @@ curl -X POST http://localhost:8080/jdbc/execute \
   -d '{"sql": "SELECT * FROM BASE.TABLES"}'
 ```
 
+### 4.3 Uso desde otro servicio Spring Boot (Spring JDBC / HikariCP)
+
+1. **Generar el JAR cliente ligero** (sin Spring Boot ni motor de servidor):
+   ```powershell
+   .\mvnw.cmd package -Pdriver -DskipTests
+   ```
+   Esto genera `target/jdbcservice2-0.0.1-SNAPSHOT-driver.jar` (con `META-INF/services/java.sql.Driver` y solo las clases del driver cliente).
+
+2. **Instalarlo en tu repositorio Maven local (`~/.m2`)**:
+   ```bash
+   mvn install:install-file -Dfile=target/jdbcservice2-0.0.1-SNAPSHOT-driver.jar -DgroupId=cl.telemodem -DartifactId=jdbcservice2-driver -Dversion=0.0.1-SNAPSHOT -Dpackaging=jar
+   ```
+
+3. **Agregar la dependencia en el `pom.xml` del servicio consumidor**:
+   ```xml
+   <dependency>
+       <groupId>cl.telemodem</groupId>
+       <artifactId>jdbcservice2-driver</artifactId>
+       <version>0.0.1-SNAPSHOT</version>
+   </dependency>
+   ```
+
+4. **Configurar `application.properties` del servicio consumidor**:
+   ```properties
+   spring.datasource.url=jdbc:service:localhost:8080
+   spring.datasource.driver-class-name=cl.telemodem.jdbcservice2.infraestructure.jdbc.JDBCDriver
+   spring.datasource.username=admin
+   spring.datasource.password=admin
+   ```
+
 ---
 
 ## 5. Sentencias Soportadas y Funcionamiento Interno

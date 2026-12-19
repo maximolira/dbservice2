@@ -80,18 +80,18 @@ class JDBCResultSetMetaDataTest {
         assertFalse(metaData.isCaseSensitive(1));
         assertFalse(metaData.isSearchable(1));
         assertFalse(metaData.isCurrency(1));
-        assertEquals(0, metaData.isNullable(1));
+        assertEquals(java.sql.ResultSetMetaData.columnNullableUnknown, metaData.isNullable(1));
         assertFalse(metaData.isSigned(1));
         assertEquals(0, metaData.getPrecision(1));
         assertEquals(0, metaData.getScale(1));
         assertNull(metaData.getTableName(1));
         assertNull(metaData.getCatalogName(1));
-        assertEquals(0, metaData.getColumnType(1));
-        assertNull(metaData.getColumnTypeName(1));
+        assertEquals(java.sql.Types.VARCHAR, metaData.getColumnType(1));
+        assertEquals("VARCHAR", metaData.getColumnTypeName(1));
         assertFalse(metaData.isReadOnly(1));
         assertFalse(metaData.isWritable(1));
         assertFalse(metaData.isDefinitelyWritable(1));
-        assertNull(metaData.getColumnClassName(1));
+        assertEquals(String.class.getName(), metaData.getColumnClassName(1));
     }
 
     @Test

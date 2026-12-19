@@ -1,25 +1,56 @@
 package cl.telemodem.jdbcservice2.infraestructure.jdbc;
 
 import java.sql.Driver;
+import java.sql.DriverManager;
 import java.sql.DriverPropertyInfo;
 import java.sql.SQLException;
 import java.sql.SQLFeatureNotSupportedException;
+import java.net.URLDecoder;
+import java.nio.charset.StandardCharsets;
 import java.util.Properties;
 import java.util.logging.Logger;
 
 public class JDBCDriver implements Driver {
 
+	static {
+		try {
+			DriverManager.registerDriver(new JDBCDriver());
+		} catch (SQLException e) {
+			throw new ExceptionInInitializerError(e);
+		}
+	}
 
 	@Override
 	public JDBCConnection connect(String url, Properties info) throws SQLException {
 		if (!acceptsURL(url)) {
             return null; // Returning null if the URL is not accepted
         }
-		String username = info.getProperty("user");
-		String password = info.getProperty("password");
-		Boolean direct = Boolean.valueOf(info.getProperty("direct"));
-		
-		var handler = new JDBCAuth(url,username,password,direct);
+		String baseUrl = url;
+		Properties merged = new Properties();
+		if (info != null) {
+			merged.putAll(info);
+		}
+		int qIdx = url.indexOf('?');
+		if (qIdx >= 0) {
+			baseUrl = url.substring(0, qIdx);
+			String query = url.substring(qIdx + 1);
+			for (String pair : query.split("&")) {
+				String[] kv = pair.split("=", 2);
+				if (kv.length == 2) {
+					String k = URLDecoder.decode(kv[0], StandardCharsets.UTF_8);
+					String v = URLDecoder.decode(kv[1], StandardCharsets.UTF_8);
+					merged.putIfAbsent(k, v);
+				}
+			}
+		}
+		String username = merged.getProperty("user", merged.getProperty("username"));
+		String password = merged.getProperty("password");
+		Boolean direct = Boolean.valueOf(merged.getProperty("direct", "false"));
+		if (username == null || username.isBlank() || password == null) {
+			throw new SQLException("Username and password are required for jdbc:service URL", "08001");
+		}
+
+		var handler = new JDBCAuth(baseUrl, username, password, direct);
 		return new JDBCConnection(handler);
 	}
 

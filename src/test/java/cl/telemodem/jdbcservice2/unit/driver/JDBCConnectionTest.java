@@ -62,7 +62,8 @@ class JDBCConnectionTest {
     	JDBCConnection conn = new JDBCConnection(mockAuth, mockSocket);
     	conn.setAutoCommit(false);
     	conn.commit();
-        assertThrows(Exception.class, () -> conn.unwrap(JDBCConnection.class));
+        assertSame(conn, conn.unwrap(JDBCConnection.class));
+        assertThrows(Exception.class, () -> conn.unwrap(String.class));
         assertThrows(Exception.class, conn::rollback);
         assertThrows(Exception.class, () -> conn.nativeSQL("SELECT 1"));
     }

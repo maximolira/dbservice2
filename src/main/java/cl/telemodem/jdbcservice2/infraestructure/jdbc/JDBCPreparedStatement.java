@@ -11,6 +11,9 @@ import java.sql.Date;
 import java.sql.NClob;
 import java.sql.ParameterMetaData;
 import java.sql.PreparedStatement;
+import java.sql.Types;
+import java.util.ArrayList;
+import java.util.List;
 import java.sql.Ref;
 import java.sql.RowId;
 import java.sql.SQLException;
@@ -85,6 +88,8 @@ public class JDBCPreparedStatement implements PreparedStatement {
 	        // Parsear la respuesta en JSON a JDBCResultSet
 	        JDBCResultSet result = JDBCParser.parseResultSet(response, this.connection.getHandler().getUsername());
 	        return result;
+	    } catch (SQLException e) {
+	        throw e;
 	    } catch (Exception e) {
 	        throw new SQLException("Error executing query via WebSocket: " + e.getMessage(), e);
 	    }
@@ -149,6 +154,8 @@ public class JDBCPreparedStatement implements PreparedStatement {
 	        this.metadataResultUpd = resultobj.getJSONArray("metadataArray");
 	        this.lastAffectedRowCount =JDBCParser.readUpdateCount(response); 
 	        return this.lastAffectedRowCount;
+	    } catch (SQLException e) {
+	        throw e;
 	    } catch (Exception e) {
 	        throw new SQLException("Error executing update via WebSocket: " + e.getMessage(), e);
 	    }
@@ -281,22 +288,31 @@ public class JDBCPreparedStatement implements PreparedStatement {
 		return 0;
 	}
 
+	private final List<String> batchSqls = new ArrayList<>();
+
 	@Override
 	public void addBatch(String sql) throws SQLException {
-		
-		
+		if (sql != null) {
+			batchSqls.add(sql);
+		}
 	}
 
 	@Override
 	public void clearBatch() throws SQLException {
-		
-		
+		batchSqls.clear();
 	}
 
 	@Override
 	public int[] executeBatch() throws SQLException {
-		
-		return null;
+		int[] counts = new int[batchSqls.size()];
+		try {
+			for (int i = 0; i < batchSqls.size(); i++) {
+				counts[i] = this.executeUpdate(batchSqls.get(i));
+			}
+			return counts;
+		} finally {
+			batchSqls.clear();
+		}
 	}
 
 	@Override
@@ -561,8 +577,9 @@ public class JDBCPreparedStatement implements PreparedStatement {
 
 	@Override
 	public void addBatch() throws SQLException {
-		
-		
+		String resolvedSql = buildSqlWithParameters();
+		parameters.clear();
+		batchSqls.add(resolvedSql);
 	}
 
 	@Override
@@ -632,8 +649,46 @@ public class JDBCPreparedStatement implements PreparedStatement {
 
 	@Override
 	public ParameterMetaData getParameterMetaData() throws SQLException {
-		
-		return null;
+		int count = countParameters(this.sql);
+		return new ParameterMetaData() {
+			@Override
+			public int getParameterCount() { return count; }
+			@Override
+			public int isNullable(int param) { return ParameterMetaData.parameterNullableUnknown; }
+			@Override
+			public boolean isSigned(int param) { return true; }
+			@Override
+			public int getPrecision(int param) { return 0; }
+			@Override
+			public int getScale(int param) { return 0; }
+			@Override
+			public int getParameterType(int param) { return Types.VARCHAR; }
+			@Override
+			public String getParameterTypeName(int param) { return "VARCHAR"; }
+			@Override
+			public String getParameterClassName(int param) { return String.class.getName(); }
+			@Override
+			public int getParameterMode(int param) { return ParameterMetaData.parameterModeIn; }
+			@Override
+			public <T> T unwrap(Class<T> iface) throws SQLException { throw new SQLFeatureNotSupportedException(); }
+			@Override
+			public boolean isWrapperFor(Class<?> iface) { return iface != null && iface.isInstance(this); }
+		};
+	}
+
+	private static int countParameters(String sql) {
+		if (sql == null) return 0;
+		int count = 0;
+		boolean inLiteral = false;
+		for (int i = 0; i < sql.length(); i++) {
+			char c = sql.charAt(i);
+			if (c == '\'') {
+				inLiteral = !inLiteral;
+			} else if (c == '?' && !inLiteral) {
+				count++;
+			}
+		}
+		return count;
 	}
 
 	@Override
@@ -644,8 +699,7 @@ public class JDBCPreparedStatement implements PreparedStatement {
 
 	@Override
 	public void setNString(int parameterIndex, String value) throws SQLException {
-		
-		
+		this.setString(parameterIndex, value);
 	}
 
 	@Override
@@ -686,8 +740,7 @@ public class JDBCPreparedStatement implements PreparedStatement {
 
 	@Override
 	public void setObject(int parameterIndex, Object x, int targetSqlType, int scaleOrLength) throws SQLException {
-		
-		
+		this.setObject(parameterIndex, x);
 	}
 
 	@Override

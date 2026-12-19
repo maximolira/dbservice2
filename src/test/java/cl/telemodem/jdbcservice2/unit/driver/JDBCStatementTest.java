@@ -28,9 +28,10 @@ class JDBCStatementTest {
     }
 
     @Test
-    void testUnwrapThrows() {
+    void testUnwrapThrows() throws SQLException {
         JDBCStatement stmt = new JDBCStatement(mockConnection);
-        assertThrows(SQLFeatureNotSupportedException.class, () -> stmt.unwrap(Object.class));
+        assertSame(stmt, stmt.unwrap(JDBCStatement.class));
+        assertThrows(SQLFeatureNotSupportedException.class, () -> stmt.unwrap(String.class));
     }
 
     @Test

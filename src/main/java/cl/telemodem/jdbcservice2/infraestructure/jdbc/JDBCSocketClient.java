@@ -59,7 +59,7 @@ public class JDBCSocketClient {
     public String sendQuery(String sql) throws SQLException {
         try {
             if (session == null || !session.isOpen()) {
-                throw new IllegalStateException("WebSocket no está conectado");
+                throw new SQLException("WebSocket no está conectado", "08003");
             }
 
             // Limpiar respuestas anteriores
@@ -96,17 +96,37 @@ public class JDBCSocketClient {
 
             JSONObject json = arr.getJSONObject(0);
             if (json.has("error")) {
-                throw new SQLException("Error del servidor: " + json.getString("error"));
+                String serverErr = json.getString("error");
+                throw new SQLException("Error del servidor: " + serverErr, classifySqlState(serverErr));
             }
 
             return responseStr;
 
+        } catch (SQLException e) {
+            throw e;
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
-            throw new SQLException("La espera de la respuesta fue interrumpida", e);
+            throw new SQLException("La espera de la respuesta fue interrumpida", "HY000", e);
         } catch (Exception e) {
-            throw new SQLException("Failed to execute query via WebSocket: " + e.getMessage(), e);
+            throw new SQLException("Failed to execute query via WebSocket: " + e.getMessage(), "08000", e);
         }
+    }
+
+    private static String classifySqlState(String msg) {
+        if (msg == null) return "HY000";
+        String lower = msg.toLowerCase();
+        if (lower.contains("duplicate value") || lower.contains("unique primary index") || lower.contains("already exists")) {
+            return "23505";
+        }
+        if (lower.contains("cannot be null")) {
+            return "23502";
+        }
+        if (lower.contains("syntax") || lower.contains("parse") || lower.contains("permission")
+                || lower.contains("privileg") || lower.contains("not found") || lower.contains("no existe")
+                || lower.contains("does not exist")) {
+            return "42000";
+        }
+        return "HY000";
     }
 
 
@@ -115,6 +135,10 @@ public class JDBCSocketClient {
         if (session != null && session.isOpen()) {
             session.close();
         }
+    }
+
+    public boolean isOpen() {
+        return session != null && session.isOpen();
     }
 
     /** Callbacks WebSocket */
