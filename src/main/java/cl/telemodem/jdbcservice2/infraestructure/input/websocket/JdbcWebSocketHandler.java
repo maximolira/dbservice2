@@ -35,6 +35,7 @@ public class JdbcWebSocketHandler extends TextWebSocketHandler {
     private final ResponseSerializer serializer;
     private final ClusterPort cluster;
     private final ConcurrentHashMap<String, WebSocketSession> sessions = new ConcurrentHashMap<>();
+    private final ScheduledExecutorService retryScheduler = Executors.newSingleThreadScheduledExecutor();
 
     public JdbcWebSocketHandler(SessionPort session, EnginePort engine, ResponseSerializer serializer, ClusterPort cluster) {
         this.session = session;
@@ -44,7 +45,7 @@ public class JdbcWebSocketHandler extends TextWebSocketHandler {
         
     }
     public void afterConnectionEstablished(WebSocketSession webSocketSession) {
-        String query = webSocketSession.getUri().getQuery();
+        String query = webSocketSession.getUri() != null ? webSocketSession.getUri().getQuery() : null;
         if (query == null) {
             closeConnectionError(webSocketSession);
             return;
@@ -54,7 +55,7 @@ public class JdbcWebSocketHandler extends TextWebSocketHandler {
         Map<String, String> params = Arrays.stream(query.split("&"))
             .map(s -> s.split("=", 2))
             .filter(arr -> arr.length == 2)
-            .collect(Collectors.toMap(arr -> arr[0], arr -> arr[1]));
+            .collect(Collectors.toMap(arr -> arr[0], arr -> arr[1], (a, b) -> b));
 
         String authCode = params.get("token");
         if (authCode == null) {
@@ -90,11 +91,8 @@ public class JdbcWebSocketHandler extends TextWebSocketHandler {
             if (attempt < 3) { // máximo 3 intentos
                 int nextAttempt = attempt + 1;
                 int delaySeconds = 2; // espera 2 segundos
-                ScheduledExecutorService scheduler = Executors.newSingleThreadScheduledExecutor();
-                scheduler.schedule(() -> {
-                    sendInitialMessageWithRetry(session, username, nextAttempt);
-                    scheduler.shutdown();
-                }, delaySeconds, TimeUnit.SECONDS);
+                retryScheduler.schedule(() -> sendInitialMessageWithRetry(session, username, nextAttempt),
+                        delaySeconds, TimeUnit.SECONDS);
             } else {
                 log.error("Error enviando mensaje inicial a {} después de 3 intentos", username, e);
                 closeConnectionError(session);
@@ -150,8 +148,17 @@ public class JdbcWebSocketHandler extends TextWebSocketHandler {
     @Override
     public void handleTextMessage(WebSocketSession webSocketSession, TextMessage message) {
         String username = (String) webSocketSession.getAttributes().get("username");
-        Boolean direct = (Boolean) webSocketSession.getAttributes().get("direct");
+        Boolean direct = Boolean.TRUE.equals(webSocketSession.getAttributes().get("direct"));
         try {
+            StringBuilder partialBuffer = (StringBuilder) webSocketSession.getAttributes()
+                    .computeIfAbsent("partialBuffer", k -> new StringBuilder());
+            partialBuffer.append(message.getPayload());
+            if (!message.isLast()) {
+                return;
+            }
+            String fullPayload = partialBuffer.toString();
+            partialBuffer.setLength(0);
+
             // ⚡ 1. Verificar si este nodo es líder
         	if (!cluster.isLeader() && !direct) {
                 String leaderUrl = cluster.getEntryEndpointUrl();
@@ -164,7 +171,7 @@ public class JdbcWebSocketHandler extends TextWebSocketHandler {
             }
 
             // ⚡ 2. Si somos líder, procesamos normalmente
-            String payload = sanitizeBody(message.getPayload());
+            String payload = sanitizeBody(fullPayload);
             JSONArray result = new JSONArray();
             String queryStatement = removeQuotes(payload);
             var list = this.engine.executeStatements(queryStatement, username,direct);
@@ -183,7 +190,7 @@ public class JdbcWebSocketHandler extends TextWebSocketHandler {
             log.error("Error ejecutando consulta para usuario {}: {}", username, e.getMessage(), e);
             JSONArray arr = new JSONArray();
             JSONObject errorMsg = new JSONObject();
-            errorMsg.put("error", e.getMessage());
+            errorMsg.put("error", e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName());
             arr.put(errorMsg);
             sendSafe(webSocketSession, arr.toString());
         }

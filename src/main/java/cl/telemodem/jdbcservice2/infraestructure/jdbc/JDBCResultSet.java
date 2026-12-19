@@ -34,6 +34,7 @@ public class JDBCResultSet implements ResultSet {
     private final JSONArray metadataArray;
     private int rowIndex = -1;
     private JSONObject currentRow;
+    private boolean lastWasNull = false;
     private String owner;
     public JDBCResultSet(JSONArray jsonArray,JSONArray metadata, String owner) {
         this.jsonArray = jsonArray;
@@ -58,19 +59,30 @@ public class JDBCResultSet implements ResultSet {
 
     @Override
     public boolean wasNull() throws SQLException {
-        return currentRow == null;
+        return currentRow == null || lastWasNull;
     }
 
     @Override
     public String getString(int columnIndex) throws SQLException {
-        var value = getString(getColumnLabel(columnIndex));
-        return value.equals("null")? null:value;
+        return getString(getColumnLabel(columnIndex));
     }
 
     @Override
     public String getString(String columnLabel) throws SQLException {
-        var value = currentRow.optString(columnLabel,null);
-    	return value.equals("null")?null:value;
+        if (currentRow == null) {
+            throw new SQLException("No current row in ResultSet");
+        }
+        if (!currentRow.has(columnLabel) || currentRow.isNull(columnLabel)) {
+            lastWasNull = true;
+            return null;
+        }
+        Object raw = currentRow.opt(columnLabel);
+        if (raw == null || JSONObject.NULL.equals(raw) || "null".equals(raw)) {
+            lastWasNull = true;
+            return null;
+        }
+        lastWasNull = false;
+        return raw.toString();
     }
 
     @Override
@@ -297,7 +309,18 @@ public class JDBCResultSet implements ResultSet {
 
     @Override
     public int findColumn(String columnLabel) throws SQLException {
-        if (currentRow.has(columnLabel)) {
+        if (columnLabel == null) {
+            throw new SQLException("Column label cannot be null");
+        }
+        if (metadataArray != null) {
+            for (int i = 0; i < metadataArray.length(); i++) {
+                JSONObject col = metadataArray.optJSONObject(i);
+                if (col != null && columnLabel.equalsIgnoreCase(col.optString("name", ""))) {
+                    return i + 1;
+                }
+            }
+        }
+        if (currentRow != null && currentRow.has(columnLabel)) {
             return currentRow.keySet().stream().toList().indexOf(columnLabel) + 1;
         }
         throw new SQLException("Column not found: " + columnLabel);
@@ -402,7 +425,11 @@ public class JDBCResultSet implements ResultSet {
     
 	@Override
 	public boolean previous() throws SQLException {
-		
+		if (rowIndex > 0) {
+			rowIndex--;
+			currentRow = jsonArray.getJSONObject(rowIndex);
+			return true;
+		}
 		return false;
 	}
 

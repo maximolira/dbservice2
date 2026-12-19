@@ -42,6 +42,9 @@ public class BaseMPPTest {
     @BeforeAll
     static void startClusterNodes() throws Exception {
         String jarPath = "target/jdbcservice2-0.0.1-SNAPSHOT.jar";
+        if (!Files.exists(Paths.get(jarPath))) {
+            throw new IllegalStateException("Missing packaged JAR for MPP test: " + jarPath + ". Run mvn package -DskipTests first.");
+        }
         String[] profiles = {"dev1", "dev2", "dev3"};
         Process[] nodes = new Process[3];
 
@@ -55,11 +58,12 @@ public class BaseMPPTest {
             cleanDirectory(props.getProperty("tables.bin.filepath"));
         }
 
-        // Arrancar nodos externos
+        // Arrancar nodos externos usando el mismo JDK actual
+        String javaBin = Paths.get(System.getProperty("java.home"), "bin", "java").toString();
         for (int i = 0; i < profiles.length; i++) {
             String profile = profiles[i];
             nodes[i] = new ProcessBuilder(
-                    "java",
+                    javaBin,
                     "-Dspring.profiles.active=" + profile,
                     "-jar", jarPath
             ).inheritIO().start();
@@ -71,9 +75,9 @@ public class BaseMPPTest {
 
         log.info("Esperando que al menos un nodo abra el puerto JDBC (8081)...");
        
-        waitForPort("localhost", 8081);
-        waitForPort("localhost", 8082);
-        waitForPort("localhost", 8083);
+        waitForPort("localhost", 8081, node1);
+        waitForPort("localhost", 8082, node2);
+        waitForPort("localhost", 8083, node3);
         log.info("Puerto JDBC abierto, registrando driver y creando conexión...");
         // Registrar el driver y crear la conexión
         DriverManager.registerDriver(new JDBCDriver());
@@ -82,14 +86,17 @@ public class BaseMPPTest {
     }
 
 
-     static void waitForPort(String host, int port) throws InterruptedException {
-        int retries = 10;
+     static void waitForPort(String host, int port, Process process) throws InterruptedException {
+        int retries = 15;
         log.info("esperando a {}:{}.",host,port);
         while (retries-- > 0) {
+            if (process != null && !process.isAlive()) {
+                throw new IllegalStateException("Cluster node exited prematurely with code " + process.exitValue() + " before opening port " + port);
+            }
             try (Socket s = new Socket(host, port)) {
                 return;
             } catch (IOException e) {
-                Thread.sleep(10000);
+                Thread.sleep(5000);
             }
         }
         throw new IllegalStateException("Port not ready: " + port);

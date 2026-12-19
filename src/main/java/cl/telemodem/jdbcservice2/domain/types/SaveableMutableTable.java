@@ -127,17 +127,21 @@ public class SaveableMutableTable extends MutableTable {
 	    		break;
 	    }
 	    var rowPointers = indexHandler(indexCondition, name);
-	    for (Map<String, Object> map : rowPointers) {
-	        Long realOffset = (Long) map.get("offset");
-	        
-	        var row = metricsAspect.runWithMetrics(
-			        () -> {
-			        	return provider.getData(realOffset);
-			        },
-			        "cl.telemodem.jdbcservice2.application.output.DataProviderOutputPort",
-			        "getData"
-			);
-	        validateMVCCRow(columns, snapshot, visibleRows, row);
+	    if (rowPointers != null) {
+	        for (Map<String, Object> map : rowPointers) {
+	            Long realOffset = (Long) map.get("offset");
+	            
+	            var row = metricsAspect.runWithMetrics(
+				        () -> {
+				        	return provider.getData(realOffset);
+				        },
+				        "cl.telemodem.jdbcservice2.application.output.DataProviderOutputPort",
+				        "getData"
+				);
+	            if (row != null) {
+	                validateMVCCRow(columns, snapshot, visibleRows, row);
+	            }
+	        }
 	    }
 	    List<Object[]> result = converToRetunable(columns, visibleRows);
 	    return result;
@@ -265,6 +269,9 @@ public class SaveableMutableTable extends MutableTable {
 
 	private List<String> validateMVCCRow(List<String> columns, long snapshot, List<Map<String, Object>> visibleRows,
 			Map<String, Object> row) {
+		if (row == null) {
+			return List.of();
+		}
 		Boolean isActiveMVCC = QueryContextConfiguration.getQuery().getWithMvcc();
 		if(isActiveMVCC) {
 			log.info("MVCC::{}",row);

@@ -285,6 +285,7 @@ public abstract class MutableTable implements ModifiableTable, CustomTable,Filte
 		        }
 		    }
 		}
+		Enumerable<@Nullable Object[]> localEnumerable;
 		if(!indexesToApply.isEmpty()) {
 			var list1 = metricsAspect.runWithMetrics(
 			        () -> {
@@ -293,21 +294,53 @@ public abstract class MutableTable implements ModifiableTable, CustomTable,Filte
 			        "cl.telemodem.jdbcservice2.domain.types.SaveableMutableTable",
 			        "select"
 			);
-			return Linq4j.asEnumerable(list1);	
+			localEnumerable = Linq4j.asEnumerable(list1);	
 		} else {
 			try {
 				Enumerator<Object[]> streamingEnumerator = getStreamingEnumerator(columns,snapshotId,null);
-				return new AbstractEnumerable<Object[]>() {
+				localEnumerable = new AbstractEnumerable<Object[]>() {
 			        @Override
 			        public Enumerator<Object[]> enumerator() {
 			            return streamingEnumerator;
 			        }
 			    };	
 			} catch (Exception e) {
-				return Linq4j.asEnumerable(new ArrayList<>());
+				localEnumerable = Linq4j.asEnumerable(new ArrayList<>());
 			}
 			
 		}
+
+		return withRemotePartitionsIfDistributed(localEnumerable, columns);
+	}
+
+	private Enumerable<@Nullable Object[]> withRemotePartitionsIfDistributed(
+			Enumerable<@Nullable Object[]> localEnumerable,
+			List<String> columns) {
+		var currentQuery = QueryContextConfiguration.getQuery();
+		if (currentQuery != null && currentQuery.isDistributedScan()) {
+			ApplicationContext appCtx = ApplicationContextUtils.getApplicationContext();
+			var queryService = appCtx.getBean(cl.telemodem.jdbcservice2.domain.services.QueryService.class);
+			boolean withMvcc = !Boolean.FALSE.equals(currentQuery.getWithMvcc());
+			List<Object[]> remoteRows = queryService.fetchRemotePartitionRows(
+					currentQuery.getOwner(),
+					getTablename(),
+					columns,
+					columnSchema,
+					withMvcc
+			);
+			Enumerable<@Nullable Object[]> combined = localEnumerable.concat(Linq4j.asEnumerable(remoteRows));
+			int rowIdIdx = columns.indexOf("MVCC_ROW_ID");
+			if (rowIdIdx < 0) {
+				return combined;
+			}
+			java.util.Set<Object> seenRowIds = java.util.concurrent.ConcurrentHashMap.newKeySet();
+			return combined.where(row -> {
+				if (row == null || rowIdIdx >= row.length) return true;
+				Object id = row[rowIdIdx];
+				return id == null || seenRowIds.add(id);
+			});
+		}
+		return localEnumerable;
 	}
 	
 	protected abstract boolean hasValidIndex(String colName);
@@ -339,11 +372,18 @@ public abstract class MutableTable implements ModifiableTable, CustomTable,Filte
             );
         }
     	Enumerator<Object[]> streamingEnumerator = getStreamingEnumerator(columns,snapshotId,null);
+    	Enumerable<Object[]> localEnumerable = new AbstractEnumerable<Object[]>() {
+            @Override
+            public Enumerator<Object[]> enumerator() {
+                return streamingEnumerator;
+            }
+        };
+    	Enumerable<Object[]> effectiveEnumerable = withRemotePartitionsIfDistributed(localEnumerable, columns);
     	return new AbstractTableQueryable<T>(queryProvider, schema, this,
 		        tableName) {
 		      @SuppressWarnings("unchecked")
 			@Override public Enumerator<T> enumerator() {  
-		    	return (Enumerator<T>) streamingEnumerator;
+		    	return (Enumerator<T>) effectiveEnumerable.enumerator();
 		      }
 		 };
 	}

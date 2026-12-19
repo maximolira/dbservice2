@@ -119,8 +119,11 @@ public class EngineService implements EnginePort {
 	@Getter
 	private final ConcurrentHashMap<String, CompletableFuture<QueryContextDTO>> pending = new ConcurrentHashMap<>();
 	
-	@Getter
-	private AtomicReference<String> owner = new AtomicReference<String>();
+	private final ThreadLocal<AtomicReference<String>> ownerThreadLocal = ThreadLocal.withInitial(AtomicReference::new);
+
+	public AtomicReference<String> getOwner() {
+		return ownerThreadLocal.get();
+	}
 
 	
 	@Autowired
@@ -148,7 +151,7 @@ public class EngineService implements EnginePort {
 	
 	@EventListener(ApplicationReadyEvent.class)
     public void init() {
-        schemas = new HashMap<>();
+        schemas = new ConcurrentHashMap<>();
         defaultStart();
         this.connect(schemas);
         this.walConsumer.start();
@@ -182,7 +185,7 @@ public class EngineService implements EnginePort {
     	this.connect(schemas);
     }
     public void connect(Map<String, JdbcSchema> schemas) {
-    	this.schemas = schemas;
+    	this.schemas = (schemas instanceof ConcurrentHashMap) ? schemas : new ConcurrentHashMap<>(schemas);
     	try {
             calciteConnection = (CalciteConnection) createConnection();
             rootSchema = calciteConnection.getRootSchema();
@@ -237,18 +240,46 @@ public class EngineService implements EnginePort {
     		QueryContextDTO queryDTO = resolveToWal(originalSql,owner,snapshot,isBg,isDirect);
     		list.add(queryDTO);
     	} else {
-    		String[] sqlStatements = originalSql.split(";");
+    		List<String> sqlStatements = splitSqlRespectingQuotes(originalSql);
             for (String sql : sqlStatements) {
+            	if (sql.trim().isEmpty()) continue;
             	var item = this.resolveToWal(sql, owner,snapshot,isBg,isDirect);
             	list.add(item);
             }	
     	}
         return list;
     }
+
+    private List<String> splitSqlRespectingQuotes(String sql) {
+        List<String> statements = new ArrayList<>();
+        StringBuilder current = new StringBuilder();
+        boolean inSingleQuote = false;
+        for (int i = 0; i < sql.length(); i++) {
+            char c = sql.charAt(i);
+            if (c == '\'') {
+                if (inSingleQuote && i + 1 < sql.length() && sql.charAt(i + 1) == '\'') {
+                    current.append(c).append(sql.charAt(i + 1));
+                    i++;
+                    continue;
+                }
+                inSingleQuote = !inSingleQuote;
+                current.append(c);
+            } else if (c == ';' && !inSingleQuote) {
+                statements.add(current.toString());
+                current.setLength(0);
+            } else {
+                current.append(c);
+            }
+        }
+        if (current.length() > 0) {
+            statements.add(current.toString());
+        }
+        return statements;
+    }
     
     
     private QueryContextDTO resolveToWal(String originalSql, String owner, Long snapshotId, Boolean isBg, Boolean isDirect) {
-    	this.owner.set(owner.toUpperCase());
+    	this.getOwner().set(owner.toUpperCase());
         log.info("query recibida: {}",originalSql);
     	String queryId = this.generateRandomString(10); 
     	var queryDTO = new QueryContextDTO();
@@ -261,15 +292,17 @@ public class EngineService implements EnginePort {
         queryDTO.setOwner(owner.toUpperCase().trim());
  		queryDTO.setHasResultSet(false);
  		queryDTO.setHasError(false);
+    	String pendingKey = queryId + "toWAL";
+    	KieSession kieSession = null;
     	try {
         	
     		walHandler.resolveDescribe(queryDTO);
     		walHandler.resolveWith(queryDTO);
     		CompletableFuture<QueryContextDTO> future = new CompletableFuture<>();
-    		pending.put(queryDTO.getQueryId()+"toWAL", future);
+    		pending.put(pendingKey, future);
     		
             QueryContextConfiguration.setQuery(queryDTO);
-            KieSession kieSession = kieContainer.newKieSession();
+            kieSession = kieContainer.newKieSession();
             Map<String, String> salida = new HashMap<>();
             kieSession.setGlobal("output", salida);
             kieSession.setGlobal("engineService", this);
@@ -281,9 +314,8 @@ public class EngineService implements EnginePort {
             kieSession.insert(queryDTO);
             kieSession.getAgenda().getAgendaGroup("wal-evaluator").setFocus();
             kieSession.fireAllRules();
-            kieSession.dispose();
-            queryDTO = future.get();
-            if(queryDTO.getHasError()) {
+            queryDTO = future.get(60, java.util.concurrent.TimeUnit.SECONDS);
+            if(Boolean.TRUE.equals(queryDTO.getHasError())) {
             	throw queryDTO.getException();
         	}
             return queryDTO;
@@ -291,15 +323,22 @@ public class EngineService implements EnginePort {
         	queryDTO.setHasError(true);
             queryDTO.setException(new Exception(e));
             return queryDTO;
+        } finally {
+            pending.remove(pendingKey);
+            ownerThreadLocal.remove();
+            if (kieSession != null) {
+                kieSession.dispose();
+            }
         }
     }
 
     @Override
     public void resolveStatements(QueryContextDTO queryDTO,Long lastReadOffset) {
+        KieSession kieSession = null;
         try {
             QueryContextConfiguration.setQuery(queryDTO);
-            this.owner.set(queryDTO.getOwner());
-            KieSession kieSession = kieContainer.newKieSession();
+            this.getOwner().set(queryDTO.getOwner());
+            kieSession = kieContainer.newKieSession();
             Map<String, String> salida = new HashMap<>();
             kieSession.setGlobal("output", salida);
             Map<String, Object> droolsGlobals = context.getBeansWithAnnotation(DroolsGlobal.class);
@@ -310,13 +349,17 @@ public class EngineService implements EnginePort {
             kieSession.insert(lastReadOffset);
             kieSession.getAgenda().getAgendaGroup("query-evaluator").setFocus();
             kieSession.fireAllRules();
-            kieSession.dispose();
-            if(queryDTO.getHasError()) {
+            if(Boolean.TRUE.equals(queryDTO.getHasError())) {
             	throw queryDTO.getException();	
             }
         } catch (Exception e) {
-        	e.printStackTrace();
+        	log.error("Error resolving statement {}: {}", queryDTO.getQueryId(), e.getMessage(), e);
         	this.rollback(queryDTO.getSnapshotId());
+        } finally {
+            ownerThreadLocal.remove();
+            if (kieSession != null) {
+                kieSession.dispose();
+            }
         }
     }
 
@@ -516,10 +559,21 @@ public class EngineService implements EnginePort {
 		eventPublisher.publishEvent(new EventSQLStatement(this, sql,owner));
 	}
 
+	private final cl.telemodem.jdbcservice2.domain.core.ConcurrentLRUCache<String, Boolean> appliedRemoteWalIds =
+			new cl.telemodem.jdbcservice2.domain.core.ConcurrentLRUCache<>(10000);
+
 	@Override
 	public void handleWalCommit(QueryContextDTO dto) {
-		if(!cluster.isLeader()) {
-			log.info("handle remote wal commit {}",dto);
+		if (dto == null || dto.getQueryId() == null) {
+			return;
+		}
+		if (!Boolean.TRUE.equals(cluster.isLeader())) {
+			if (appliedRemoteWalIds.containsKey(dto.getQueryId())) {
+				log.debug("Ignoring duplicate remote wal commit {}", dto.getQueryId());
+				return;
+			}
+			appliedRemoteWalIds.put(dto.getQueryId(), Boolean.TRUE);
+			log.info("handle remote wal commit {}", dto);
 			WAL.save(dto);
 		}
 	}

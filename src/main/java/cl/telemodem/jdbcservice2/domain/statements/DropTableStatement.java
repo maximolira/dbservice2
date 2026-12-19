@@ -35,15 +35,19 @@ public class DropTableStatement extends SqlStatementHandler  {
 	@Override
 	protected void run(StatementDTO query, ProviderStatementDTO statementDTO,QueryContextDTO context) {
 		JdbcSchema schema = engine.getAllSchemas().get(statementDTO.getSchema());
+		if (schema == null) {
+			return;
+		}
 		if(schema.getLastReadOffset()	< query.getOffset()) {
 			schema.setLastReadOffset(query.getOffset());
 			String tablename = statementDTO.getTable();
-			schema.getTableMap().remove(tablename);
-			schema.setLastReadOffset(query.getOffset());
-			try {
-				((MutableTable) schema.getTableMap().get(tablename.trim().toUpperCase())).unattach();	
-			}catch (Exception e) {
-				log.info("drop error::{}",e.getMessage());
+			String normalizedName = tablename != null ? tablename.trim().toUpperCase() : null;
+			Object removed = normalizedName != null ? schema.getTableMap().remove(normalizedName) : null;
+			if (removed == null && tablename != null) {
+				removed = schema.getTableMap().remove(tablename);
+			}
+			if (removed instanceof MutableTable mutableTable) {
+				mutableTable.unattach();
 			}
 			engine.getAllSchemas().put(statementDTO.getSchema(), schema);
 		}

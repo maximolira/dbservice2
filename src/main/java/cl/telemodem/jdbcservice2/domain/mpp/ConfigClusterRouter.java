@@ -19,7 +19,7 @@ public class ConfigClusterRouter implements ClusterRouter {
             throw new IllegalStateException("No cluster members configured");
         }
         int hash = mvccRowId.hashCode();
-        int index = Math.abs(hash % members.size());
+        int index = (hash & 0x7fffffff) % members.size();
         return members.get(index); // ej: dev2-484ed21a...
     }
 

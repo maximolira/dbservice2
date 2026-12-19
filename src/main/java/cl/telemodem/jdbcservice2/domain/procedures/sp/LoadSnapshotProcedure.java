@@ -42,6 +42,9 @@ public class LoadSnapshotProcedure extends ProcedureExecutor implements Volatile
 
 	@Override
 	public QueryResultIterator run(QueryContextDTO context, Map<String, Object> params, Long snapshot) {
+	    if (params == null || params.get("SNAPSHOT_FILE") == null) {
+	        throw new IllegalArgumentException("SNAPSHOT_FILE parameter is required");
+	    }
 	    String snapFname = params.get("SNAPSHOT_FILE").toString();
 	    KryoSerializer kryo = new KryoSerializer();
 	    Map<String, JdbcSchema> loadedSchemas = new LinkedHashMap<>();
@@ -92,6 +95,8 @@ public class LoadSnapshotProcedure extends ProcedureExecutor implements Volatile
 				}
 			}
 	        ApplicationContext appCtx = ApplicationContextUtils.getApplicationContext();
+			var engine = appCtx.getBean("engineService", cl.telemodem.jdbcservice2.domain.services.EngineService.class);
+			engine.connect(loadedSchemas);
 			var walAdapter =  appCtx.getBean("wALBinOutputAdapter", WALBinOutputAdapter.class);
 			walAdapter.setLastReadOffset(lastOffset);
 			return new QueryResultIterator(

@@ -28,11 +28,12 @@ public class BPlusTree<K extends Comparable<K>, V> implements Index<K, V> {
     public BPlusTree() {
         ApplicationContext appCtx = ApplicationContextUtils.getApplicationContext();
         var cservice = appCtx.getBean("engineService", EngineService.class);
-        this.order = cservice.getBtreeDefaultOrder();
+        this.order = Math.max(3, cservice.getBtreeDefaultOrder());
         this.root = new BPlusNode<>(true); // nodo hoja inicial
     }
     @Override
     public V search(K key) {
+        if (key == null) return null;
         BPlusNode<K, V> node = root;
         while (!node.isLeaf) {
             int i = 0;
@@ -49,6 +50,7 @@ public class BPlusTree<K extends Comparable<K>, V> implements Index<K, V> {
 
     @Override
     public void insert(K key, V value) {
+        if (key == null) return;
         BPlusNode<K, V> r = root;
         if (r.keys.size() == order - 1) {
             BPlusNode<K, V> s = new BPlusNode<>(false);
@@ -76,7 +78,7 @@ public class BPlusTree<K extends Comparable<K>, V> implements Index<K, V> {
             BPlusNode<K, V> child = node.children.get(i);
             if (child.keys.size() == order - 1) {
                 splitChild(node, i, child);
-                if (key.compareTo(node.keys.get(i)) > 0) i++;
+                if (key.compareTo(node.keys.get(i)) >= 0) i++;
             }
             insertNonFull(node.children.get(i), key, value);
         }
@@ -108,6 +110,9 @@ public class BPlusTree<K extends Comparable<K>, V> implements Index<K, V> {
 
     public List<V> searchRange(K fromKey, K toKey) {
         List<V> results = new ArrayList<>();
+        if (fromKey == null || toKey == null || fromKey.compareTo(toKey) > 0) {
+            return results;
+        }
         BPlusNode<K, V> node = root;
         while (!node.isLeaf) {
             int i = 0;

@@ -413,16 +413,26 @@ public class JDBCPreparedStatement implements PreparedStatement {
 
 	@Override
 	public JDBCResultSet executeQuery() throws SQLException {
-		this.sql = buildSqlWithParameters();
+		String templateSql = this.sql;
+		String resolvedSql = buildSqlWithParameters();
         parameters.clear();
-		return this.executeQuery(this.sql);
+		try {
+			return this.executeQuery(resolvedSql);
+		} finally {
+			this.sql = templateSql;
+		}
 	}
 
 	@Override
 	public int executeUpdate() throws SQLException {
-		this.sql = buildSqlWithParameters();
+		String templateSql = this.sql;
+		String resolvedSql = buildSqlWithParameters();
         parameters.clear();
-		return this.executeUpdate(this.sql);
+		try {
+			return this.executeUpdate(resolvedSql);
+		} finally {
+			this.sql = templateSql;
+		}
 	}
 
 	@Override
@@ -533,12 +543,19 @@ public class JDBCPreparedStatement implements PreparedStatement {
 
 	@Override
 	public boolean execute() throws SQLException {
-		if(sql.toLowerCase().startsWith("select")) {
-			this.result = this.executeQuery(sql);
-			return true;
-		} else {
-			this.executeUpdate(sql);
-			return true;
+		String templateSql = this.sql;
+		String resolvedSql = buildSqlWithParameters();
+		parameters.clear();
+		try {
+			if(resolvedSql.trim().toLowerCase().startsWith("select")) {
+				this.result = this.executeQuery(resolvedSql);
+				return true;
+			} else {
+				this.executeUpdate(resolvedSql);
+				return false;
+			}
+		} finally {
+			this.sql = templateSql;
 		}
 	}
 

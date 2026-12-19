@@ -18,12 +18,17 @@ public class BinDataProvider implements DataProviderOutputPort {
 
 	private KryoSerializer serializador = new KryoSerializer();
 	private File file;
+	private final Object fileLock = new Object();
+
 	public BinDataProvider(String tablename){
 		ApplicationContext appCtx = ApplicationContextUtils.getApplicationContext();
 		var engine =  appCtx.getBean("engineService", EngineService.class);
 		String tablesFilepath = engine.getTablesFilepath();
-		this.file = new File(tablesFilepath+"bin-"+tablename+".data");
+		this.file = new File(tablesFilepath, "bin-"+tablename+".data");
 		try {
+            if (file.getParentFile() != null && !file.getParentFile().exists()) {
+                file.getParentFile().mkdirs();
+            }
             if (!file.exists()) {
                 file.createNewFile();
             }
@@ -35,8 +40,9 @@ public class BinDataProvider implements DataProviderOutputPort {
 	@Override
 	@SuppressWarnings("unchecked")
 	public List<ProviderInfoDTO> getData(int offset, int chunkSize) {
+	    synchronized (fileLock) {
 	    List<ProviderInfoDTO> result = new ArrayList<>();
-	    if (!file.exists() || chunkSize <= 0) return result;
+	    if (!file.exists() || chunkSize <= 0 || offset < 0) return result;
 
 	    try (RandomAccessFile raf = new RandomAccessFile(file, "r")) {
 	        int validIndex = 0;
@@ -64,10 +70,12 @@ public class BinDataProvider implements DataProviderOutputPort {
 	        throw new RuntimeException("Error reading objects", e);
 	    }
 	    return result;
+	    }
 	}
 
 	@Override
 	public List<Long> addAll(List<Map<String, Object>> newRows) {
+	    synchronized (fileLock) {
 	    List<Long> offsets = new ArrayList<>(newRows.size());
 	    try (RandomAccessFile raf = new RandomAccessFile(file, "rw")) {
 	        raf.seek(raf.length()); // append al final
@@ -84,23 +92,30 @@ public class BinDataProvider implements DataProviderOutputPort {
 	        throw new RuntimeException("Error writing objects", e);
 	    }
 	    return offsets; // posición de cada registro en el archivo
+	    }
 	}
 	
 	@Override
 	public void update(Map<String, Object> row, Long offset) {
+	    if (offset == null || offset < 0) return;
+	    synchronized (fileLock) {
 	    try (RandomAccessFile raf = new RandomAccessFile(file, "rw")) {
 	        raf.seek(offset);
             raf.writeByte(0);
 	    } catch (IOException e) {
 	        throw new RuntimeException("Error updating record", e);
 	    }
+	    }
 	}
 
 	@Override
 	public void close() {
-		this.file.delete();
+		synchronized (fileLock) {
+			this.file.delete();
+		}
 	}
 	public void compact() {
+	    synchronized (fileLock) {
 	    File tempFile = new File(file.getAbsolutePath() + ".tmp");
 	    try (RandomAccessFile raf = new RandomAccessFile(file, "r");
 	         RandomAccessFile tempRaf = new RandomAccessFile(tempFile, "rw")) {
@@ -122,14 +137,16 @@ public class BinDataProvider implements DataProviderOutputPort {
 	    if (!file.delete() || !tempFile.renameTo(file)) {
 	        throw new RuntimeException("Error replacing original file during compaction");
 	    }
+	    }
 	}
 
 	@Override
 	@SuppressWarnings("unchecked")
 	public Map<String, Object> getData(Long offset) {
-	    if (offset == null || !file.exists()) {
+	    if (offset == null || offset < 0 || !file.exists()) {
 	        return null;
 	    }
+	    synchronized (fileLock) {
 	    try (RandomAccessFile raf = new RandomAccessFile(file, "r")) {
 	        raf.seek(offset); // me posiciono en el inicio del registro
 	        byte flag = raf.readByte();
@@ -145,10 +162,12 @@ public class BinDataProvider implements DataProviderOutputPort {
 	    } catch (IOException e) {
 	        throw new RuntimeException("Error reading record at offset " + offset, e);
 	    }
+	    }
 	}
 
 	@Override
 	public Long last() {
+		 synchronized (fileLock) {
 		 if (!file.exists() || file.length() == 0) {
 		        return -1L; // archivo vacío
 		 }
@@ -157,16 +176,20 @@ public class BinDataProvider implements DataProviderOutputPort {
 		 } catch (IOException e) {
 		        throw new RuntimeException("Error getting last offset", e);
 		 }
+		 }
 	}
 
 	@Override
 	public void rollback(Long offset) {
+		if (offset == null || offset < 0) return;
+		synchronized (fileLock) {
 		try (RandomAccessFile raf = new RandomAccessFile(file, "rw")) {
 	        raf.seek(offset);
             raf.writeByte(0);
 	    } catch (IOException e) {
 	        throw new RuntimeException("Error updating record", e);
 	    }
+		}
 	}
 
 }

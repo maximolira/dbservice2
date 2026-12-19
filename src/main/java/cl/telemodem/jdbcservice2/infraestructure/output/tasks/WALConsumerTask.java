@@ -44,14 +44,11 @@ public class WALConsumerTask implements BackgroundOutputPort{
 		    if(values != null) {
 		    	var offsets = values.getKey();
 		    	var listDTO = values.getValue();
-		    	Integer index = 0;
-		    	for (Iterator<QueryContextDTO> iterator = listDTO.iterator(); iterator.hasNext();) {
-					QueryContextDTO queryContextDTO = iterator.next();
-					if(!queryContextDTO.getUndone()) {
-						handleQuery(queryContextDTO,offsets.get(index));
-						index++;	
+		    	for (int index = 0; index < listDTO.size(); index++) {
+					QueryContextDTO queryContextDTO = listDTO.get(index);
+					if(!Boolean.TRUE.equals(queryContextDTO.getUndone())) {
+						handleQuery(queryContextDTO, offsets.get(index));
 					}
-					
 				}	
 		    }	
 		} catch (Exception e) {

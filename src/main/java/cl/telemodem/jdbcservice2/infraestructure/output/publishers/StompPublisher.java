@@ -72,6 +72,13 @@ public class StompPublisher implements BackgroundOutputPort, PublisherOutputPort
 
     @Override
     public void sendMessage(String destination, byte[] msg) {
+        if (destination == null || msg == null) {
+            return;
+        }
+        if (stompSession == null || !stompSession.isConnected()) {
+            log.info("STOMP session disconnected, attempting reconnect before sending to {}", destination);
+            start();
+        }
         if (stompSession != null && stompSession.isConnected()) {
             StompHeaders headers = new StompHeaders();
             headers.setDestination(destination);
@@ -85,6 +92,13 @@ public class StompPublisher implements BackgroundOutputPort, PublisherOutputPort
 
     @Override
     public void stop() {
+        try {
+            if (stompSession != null && stompSession.isConnected()) {
+                stompSession.disconnect();
+            }
+        } catch (Exception e) {
+            log.debug("Error disconnecting STOMP session", e);
+        }
         if (stompClient != null) {
             stompClient.stop();
         }

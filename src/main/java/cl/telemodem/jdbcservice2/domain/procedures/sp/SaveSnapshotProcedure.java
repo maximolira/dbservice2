@@ -49,7 +49,9 @@ public class SaveSnapshotProcedure extends ProcedureExecutor implements Volatile
 
 	        // 3. Preparar archivo destino
 	        Path zipPath = Paths.get(snapFname);
-	        Files.createDirectories(zipPath.getParent());
+	        if (zipPath.getParent() != null) {
+	            Files.createDirectories(zipPath.getParent());
+	        }
 
 	        // 4. Escribir schemas al ZIP
 	        try (ByteArrayOutputStream baos = new ByteArrayOutputStream();

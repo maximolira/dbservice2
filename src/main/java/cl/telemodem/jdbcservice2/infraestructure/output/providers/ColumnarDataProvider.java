@@ -19,6 +19,9 @@ public class ColumnarDataProvider implements DataProviderOutputPort {
     @Override
     public List<ProviderInfoDTO> getData(int offset, int chunkSize) {
         List<ProviderInfoDTO> result = new ArrayList<>();
+        if (offset < 0 || offset >= rowCount || chunkSize <= 0) {
+            return result;
+        }
         int end = Math.min(offset + chunkSize, rowCount);
         List<Object> deletedFlags = columns.get("__DELETED__");
         for (Integer row = offset; row < end; row++) {
@@ -73,15 +76,19 @@ public class ColumnarDataProvider implements DataProviderOutputPort {
 
     @Override
     public void update(Map<String, Object> row, Long offset) {
-        if (offset < 0 || offset >= rowCount) return;
+        if (offset == null || offset < 0 || offset >= rowCount) return;
         int rowIndex = offset.intValue();
-        // Eliminar la fila en todas las columnas
-        for (List<Object> colValues : columns.values()) {
-            if (rowIndex < colValues.size()) {
-                colValues.remove(rowIndex);
+        List<Object> deletedFlags = columns.computeIfAbsent("__DELETED__", k -> {
+            List<Object> flags = new ArrayList<>(rowCount);
+            for (int i = 0; i < rowCount; i++) {
+                flags.add(false);
             }
+            return flags;
+        });
+        while (deletedFlags.size() < rowCount) {
+            deletedFlags.add(false);
         }
-        rowCount--;
+        deletedFlags.set(rowIndex, true);
     }
     
     

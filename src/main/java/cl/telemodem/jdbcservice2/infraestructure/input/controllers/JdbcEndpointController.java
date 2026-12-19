@@ -36,13 +36,17 @@ public class JdbcEndpointController {
 	
     @PostMapping("/execute")
     public ResponseEntity<String> execute(
-            @RequestHeader("Authorization") String authorizationHeader,
-            @RequestBody String bodyStr) throws Exception {
-        var body = sanitizeBody(bodyStr);
-        String queryStatement = new JSONObject(body).getString("sql");
-        log.info("header: {}", authorizationHeader);
-        String authCode = authorizationHeader.substring(7);
+            @RequestHeader(value = "Authorization", required = false) String authorizationHeader,
+            @RequestBody String bodyStr) {
         try {
+            if (authorizationHeader == null || !authorizationHeader.startsWith("Bearer ") || authorizationHeader.length() <= 7) {
+                return ResponseEntity.status(401)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .body(new JSONObject().put("error", "Missing or invalid Authorization header").toString());
+            }
+            var body = sanitizeBody(bodyStr);
+            String queryStatement = new JSONObject(body).getString("sql");
+            String authCode = authorizationHeader.substring(7);
         	String derivatedUsername = this.session.getValidatedUsername(authCode);
         	if(derivatedUsername != null) {
         		JSONArray result = new JSONArray();
@@ -62,9 +66,10 @@ public class JdbcEndpointController {
         	}
         	throw new IllegalArgumentException("user not authorized");
 		} catch (Exception e) {
+			String msg = e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName();
 			return ResponseEntity.internalServerError()
 					.contentType(MediaType.APPLICATION_JSON)
-					.body(e.getMessage());
+					.body(new JSONObject().put("error", msg).toString());
 		}    
     }
 

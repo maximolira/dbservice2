@@ -26,18 +26,19 @@ public class ResponseSerializer implements ResponseOutputPort {
         json.put("owner", dto.getOwner());
         json.put("hasResultSet", dto.getHasResultSet());
 
-        if (dto.getResultIterator() != null && dto.getHasResultSet()) {
+        if (dto.getResultIterator() != null && Boolean.TRUE.equals(dto.getHasResultSet())) {
             List<Map<String, Object>> resultArray = getResultArray(dto.getResultIterator(), dto.getHasResultSet());
             List<Map<String, Object>> metadataArray = dto.getResultIterator().getMetadataAsList();
 
             json.put("resultArray", new JSONArray(resultArray));
             json.put("metadataArray", new JSONArray(metadataArray));
         } else {
-        	if(dto.getQuery().trim().toUpperCase().startsWith("INSERT")) {
-        		var row = dto.getAutonumbers();
-        		List<Map<String, Integer>> copy = List.of(row);
+        	String queryText = dto.getQuery() != null ? dto.getQuery().trim().toUpperCase() : "";
+        	Map<String, Integer> autonumbers = dto.getAutonumbers();
+        	if(queryText.startsWith("INSERT") && autonumbers != null) {
+        		List<Map<String, Integer>> copy = List.of(autonumbers);
         		json.put("resultArray", new JSONArray(copy));
-        		var cols = row.keySet();
+        		var cols = autonumbers.keySet();
         		List<Map<String, Object>> metaList = new ArrayList<>();
         		for (Iterator<String> iterator = cols.iterator(); iterator.hasNext();) {
 					String column = iterator.next();

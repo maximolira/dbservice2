@@ -83,7 +83,6 @@ public class ClusterService implements ClusterPort {
 	}
 	@Override
 	public Boolean isLeader() {
-		// TODO Auto-generated method stub
-		return leaderClusterID.get().equals(clusterID);
+		return clusterID != null && clusterID.equals(leaderClusterID.get());
 	}
 }

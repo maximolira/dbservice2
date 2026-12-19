@@ -112,26 +112,36 @@ public class WALBinOutputAdapter implements WALOutputPort {
     public Map.Entry<List<Long>, List<QueryContextDTO>> getItems(Integer maxBatchSize) {
         List<QueryContextDTO> list = new ArrayList<>();
         List<Long> offsets = new ArrayList<>();
-        try {
-            File walFile = walFile();
-            if (!walFile.exists()) return null;
-            try (RandomAccessFile raf = new RandomAccessFile(walFile, "r")) {
-                raf.seek(lastReadOffset);
-                while (raf.getFilePointer() < raf.length() && list.size() < maxBatchSize) {
-                    byte[] intBuffer = new byte[4];
-                    if (raf.read(intBuffer) != 4) break;
-                    int size = bytesToInt(intBuffer);
-                    byte[] data = new byte[size];
-                    if (raf.read(data) != size) break;
-                    QueryContextDTO dto = kryoSerializer.deserialize(data, QueryContextDTO.class);
-                    lastReadOffset = raf.getFilePointer();
-                    list.add(dto);
-                    offsets.add(lastReadOffset);
+        synchronized (lock) {
+            try {
+                File walFile = walFile();
+                if (!walFile.exists()) return null;
+                try (RandomAccessFile raf = new RandomAccessFile(walFile, "r")) {
+                    if (lastReadOffset > raf.length()) {
+                        lastReadOffset = 0L;
+                    }
+                    raf.seek(lastReadOffset);
+                    while (raf.getFilePointer() < raf.length() && list.size() < maxBatchSize) {
+                        byte[] intBuffer = new byte[4];
+                        if (raf.read(intBuffer) != 4) break;
+                        int size = bytesToInt(intBuffer);
+                        long remaining = raf.length() - raf.getFilePointer();
+                        if (size <= 0 || size > remaining) {
+                            log.warn("Corrupt or truncated WAL entry size {} (remaining {})", size, remaining);
+                            break;
+                        }
+                        byte[] data = new byte[size];
+                        if (raf.read(data) != size) break;
+                        QueryContextDTO dto = kryoSerializer.deserialize(data, QueryContextDTO.class);
+                        lastReadOffset = raf.getFilePointer();
+                        list.add(dto);
+                        offsets.add(lastReadOffset);
+                    }
+                    return list.isEmpty() ? null : new AbstractMap.SimpleEntry<>(offsets, list);
                 }
-                return list.isEmpty() ? null : new AbstractMap.SimpleEntry<>(offsets, list);
+            } catch (Exception e) {
+                throw new RuntimeException(e);
             }
-        } catch (Exception e) {
-            throw new RuntimeException(e);
         }
     }
     
@@ -142,7 +152,11 @@ public class WALBinOutputAdapter implements WALOutputPort {
         if (file.exists() && file.length() >= maxFileSize) {
             File rotated = new File(walfilepath, "wal-" + System.currentTimeMillis() + ".log");
             boolean ok = file.renameTo(rotated);
-            if (!ok) log.warn("Failed to rotate WAL file");
+            if (ok) {
+                lastReadOffset = 0L;
+            } else {
+                log.warn("Failed to rotate WAL file");
+            }
         }
     }
 

@@ -26,4 +26,5 @@ public class QueryContextDTO {
     private Boolean direct;
     private String affectedNode;
     private Map<String,Integer> autonumbers;
+    private boolean distributedScan;
 }

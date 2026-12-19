@@ -33,7 +33,8 @@ public class JDBCAuth {
 
     /** Devuelve un token simple para la URL */
     public String createToken() {
-        Map<String,String> blindFirm = generateBlind(password, "fixedChallenge");
+        String dynamicChallenge = System.currentTimeMillis() + ":" + generateRandomKey(8);
+        Map<String,String> blindFirm = generateBlind(password, dynamicChallenge);
         JSONObject json = new JSONObject(blindFirm);
         return Base64.getEncoder().encodeToString(json.toString().getBytes(StandardCharsets.UTF_8));
     }

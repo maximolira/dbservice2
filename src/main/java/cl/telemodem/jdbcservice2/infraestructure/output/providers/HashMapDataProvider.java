@@ -15,10 +15,10 @@ public class HashMapDataProvider implements DataProviderOutputPort {
 	
 	@Override
 	public List<ProviderInfoDTO> getData(int offset, int chunkSize) {
-	    int end = Math.min(offset + chunkSize, data.size());
-	    if (offset < 0 || offset >= data.size()) {
+	    if (offset < 0 || offset >= data.size() || chunkSize <= 0) {
 	        return new ArrayList<>();
 	    }
+	    int end = Math.min(offset + chunkSize, data.size());
 
 	    List<ProviderInfoDTO> rows = new ArrayList<>();
 	    for (Integer i = offset; i < end; i++) {
@@ -47,11 +47,13 @@ public class HashMapDataProvider implements DataProviderOutputPort {
 	
 	@Override
 	public void update(Map<String, Object> row, Long offset) {
-		String rowId = row.get("MVCC_ROW_ID").toString();
+		if (row == null || offset == null || offset < 0 || offset >= data.size()) return;
+		Object rowIdObj = row.get("MVCC_ROW_ID");
+		if (rowIdObj == null) return;
+		String rowId = rowIdObj.toString();
         Map<String, Object> existingRow = data.get(offset.intValue());
-        if (rowId.equals(existingRow.get("MVCC_ROW_ID").toString())) {
-        	//existingRow.putAll(row);
-        	//data.remove(offset.intValue());
+        if (existingRow != null && existingRow.get("MVCC_ROW_ID") != null
+                && rowId.equals(existingRow.get("MVCC_ROW_ID").toString())) {
         	existingRow.put("__DELETED__", true);
         }
 	}
@@ -76,6 +78,9 @@ public class HashMapDataProvider implements DataProviderOutputPort {
 
 	@Override
 	public Map<String, Object> getData(Long offset) {
+		if (offset == null || offset < 0 || offset >= data.size()) {
+			return java.util.Collections.emptyMap();
+		}
 		return data.get(offset.intValue());
 	}
 
@@ -90,6 +95,7 @@ public class HashMapDataProvider implements DataProviderOutputPort {
 
 	@Override
 	public void rollback(Long offset) {
+		if (offset == null || offset < 0 || offset >= data.size()) return;
 		data.remove(offset.intValue());
 	}
 }
