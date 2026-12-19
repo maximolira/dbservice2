@@ -272,7 +272,7 @@ Todas las sentencias pasan por el evaluador de reglas Drools (`wal-evaluator`), 
 
 | Sentencia | Funcionamiento Interno |
 | :--- | :--- |
-| `CREATE TABLE [schema.]tabla (col TIPO, ...) [PI=col] [type='BIN'\|'COLUMNS'\|'HASHMAP'] [AUTONUMBER]` | `CreateTableStatement` valida privilegio `CREATE`, parsea columnas y tipos soportados (`VARCHAR`, `INTEGER`, `DOUBLE`, `BOOLEAN`, `LONG`, `DATE`, `TIMESTAMP`), crea una `SaveableMutableTable` con el backend elegido (`BIN` por defecto), registra índice primario si tiene `PI=` y la añade al `JdbcSchema` y a Calcite. |
+| `CREATE TABLE [schema.]tabla (col TIPO, ...) [PI=col \| UPI=col] [type='BIN'\|'COLUMNS'\|'HASHMAP'] [AUTONUMBER]` | `CreateTableStatement` valida privilegio `CREATE`, parsea columnas y tipos soportados (`VARCHAR`, `INTEGER`, `DOUBLE`, `BOOLEAN`, `LONG`, `DATE`, `TIMESTAMP`), crea una `SaveableMutableTable` con el backend elegido (`BIN` por defecto), registra índice primario no único (`PI=`) o único (`UPI=`, mutuamente excluyentes; valida unicidad y no-nulidad en `INSERT`/`UPDATE` y enruta particiones MPP por su valor) y la añade al `JdbcSchema` y a Calcite. |
 | `ALTER TABLE [schema.]tabla ADD col TIPO` / `DROP COLUMN col` | `AlterTableStatement` valida permisos `ALTER`, agrega o elimina la definición de columna en el esquema de la tabla y actualiza su metadato en Calcite. |
 | `DROP TABLE [schema.]tabla` | `DropTableStatement` valida privilegio `DROP`, remueve la tabla del `JdbcSchema`, llama a `unattach()` para liberar el provider/archivos asociados y actualiza el offset del esquema. |
 | `CREATE VIEW [schema.]vista AS SELECT ...` | `CreateViewStatement` valida privilegio `CREATE` y registra una vista lógica en el esquema de Calcite respaldada por la consulta `SELECT` definida. |
@@ -290,9 +290,9 @@ Todas las sentencias pasan por el evaluador de reglas Drools (`wal-evaluator`), 
 
 | Sentencia | Funcionamiento Interno |
 | :--- | :--- |
-| `INSERT INTO [schema.]tabla [(cols)] VALUES (...)` | `InsertIntoStatement` valida privilegio `INSERT`, convierte tipos con `GenericConverter`, asigna columnas MVCC (`MVCC_ROW_ID`, `MVCC_VALID_FROM`, `MVCC_VALID_TO`, `MVCC_SOURCE`, `MPP_PARTITION`) y escribe vía `DataProvider.addAll(...)`, actualizando índices y autonuméricos. |
+| `INSERT INTO [schema.]tabla [(cols)] VALUES (...)` | `InsertIntoStatement` valida privilegio `INSERT`, convierte tipos con `GenericConverter`, valida unicidad si la tabla tiene `UPI`, asigna columnas MVCC (`MVCC_ROW_ID`, `MVCC_VALID_FROM`, `MVCC_VALID_TO`, `MVCC_SOURCE`, `MPP_PARTITION`) y escribe vía `DataProvider.addAll(...)`, actualizando índices y autonuméricos. |
 | `INSERT INTO [schema.]tabla [(cols)] SELECT ...` | `InsertSelectStatement` ejecuta primero la subconsulta `SELECT` sobre Calcite/clúster e inserta las filas resultantes en la tabla destino con sus metadatos MVCC. |
-| `UPDATE [schema.]tabla SET col=val [WHERE ...]` | `UpdateStatement` valida privilegio `UPDATE`, localiza las filas coincidentes, marca la versión anterior como cerrada/borrada (soft-delete MVCC) e inserta la nueva versión actualizada en el provider. |
+| `UPDATE [schema.]tabla SET col=val [WHERE ...]` | `UpdateStatement` valida privilegio `UPDATE`, localiza las filas coincidentes, valida que no haya colisión si se modifica una columna `UPI`, marca la versión anterior como cerrada/borrada (soft-delete MVCC) e inserta la nueva versión actualizada en el provider. |
 | `DELETE FROM [schema.]tabla [WHERE ...]` | `DeleteStatement` valida privilegio `DELETE`, marca las filas coincidentes como eliminadas (`__DELETED__` / flag `0` en `BIN`) y actualiza el estado MVCC. |
 | `CALL [schema.]procedimiento(arg1, ...)` | `CallStatement` resuelve si es un procedimiento interno (`BASE`) o un `CustomProcedure` del usuario, valida privilegio `EXECUTE`, mapea parámetros y retorna un `QueryResultIterator` (con rollback automático ante fallo en `CustomProcedure`). |
 
