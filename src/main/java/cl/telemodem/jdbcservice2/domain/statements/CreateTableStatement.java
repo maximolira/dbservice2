@@ -101,7 +101,7 @@ public class CreateTableStatement extends SqlStatementHandler {
 	        		schema.getTableMap().put(statementDTO.getTable().toUpperCase().trim(), table);
 	            } else {
 	            	Map<String, String> optionsMap = parseOptionsList(statementDTO.getOptions());
-	             	String typet = optionsMap.get("TYPE").toUpperCase();
+	             	String typet = optionsMap.getOrDefault("TYPE", "BIN").toUpperCase();
 	             	schema.getTableMap().put(statementDTO.getTable().toUpperCase().trim(), this.createTable(typet, statementDTO,statementDTO.getSchema().toUpperCase(),optionsMap,statementDTO.getTable().toUpperCase().trim()));
 	            }
 	        	schema.setLastReadOffset(query.getOffset());
@@ -171,11 +171,24 @@ public class CreateTableStatement extends SqlStatementHandler {
 	 private void createIndexes(Map<String, String> optionsMap, SaveableMutableTable table, String tableType) {
 	    this.createIndex(tableType, "MVCC_ROW_ID_INDEX", "MVCC_ROW_ID", SqlTypeName.VARCHAR, table);
 	    this.createIndex(tableType, "MVCC_SOURCE_INDEX", "MVCC_SOURCE", SqlTypeName.VARCHAR, table);
+		if (optionsMap.containsKey("PI") && optionsMap.containsKey("UPI")) {
+			throw new IllegalArgumentException("Cannot specify both PI and UPI on the same table.");
+		}
 		if (optionsMap.containsKey("PI")) {
-				String columname = optionsMap.get("PI");
-	            var dtype = table.getColumnSchema().get(columname);
-	            this.createIndex(tableType, "PI", columname, dtype, table);
-	    }
+			String columname = optionsMap.get("PI").trim().toUpperCase();
+			var dtype = table.getColumnSchema().get(columname);
+			if (dtype == null) {
+				throw new IllegalArgumentException("PI column does not exist: " + columname);
+			}
+			this.createIndex(tableType, "PI", columname, dtype, table);
+		} else if (optionsMap.containsKey("UPI")) {
+			String columname = optionsMap.get("UPI").trim().toUpperCase();
+			var dtype = table.getColumnSchema().get(columname);
+			if (dtype == null) {
+				throw new IllegalArgumentException("UPI column does not exist: " + columname);
+			}
+			this.createIndex(tableType, "UPI", columname, dtype, table);
+		}
 	}
 
 	@Override

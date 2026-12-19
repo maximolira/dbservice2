@@ -254,4 +254,56 @@ class SaveableMutableTableEdgeTest {
         table.compact();
         table.unattach();
     }
+
+    @Test
+    void uniquePrimaryIndexEnforcesUniquenessOnInsertAndUpdateAndAllowsReinsertAfterDelete() {
+        HashMapDataProvider hm = new HashMapDataProvider();
+        SaveableMutableTable table = createTable(hm);
+        table.getIndexesList().add(index("IDX_ROWID", "MVCC_ROW_ID"));
+        table.getIndexesList().add(index("UPI", "ID"));
+        table.reconstructIndexes();
+
+        // Null UPI value rejected
+        Map<String, Object> nullUpiRow = new HashMap<>();
+        nullUpiRow.put("ID", null);
+        nullUpiRow.put("NAME", "NoId");
+        assertThrows(IllegalArgumentException.class, () -> table.insert(List.of(nullUpiRow)));
+
+        table.insert(List.of(new HashMap<>(Map.of("ID", 1, "NAME", "Ana"))));
+
+        // Duplicate UPI value in another query is rejected
+        QueryContextConfiguration.getQuery().setQueryId("q-upi-2");
+        assertThrows(IllegalArgumentException.class,
+                () -> table.insert(List.of(new HashMap<>(Map.of("ID", 1, "NAME", "AnaDup")))));
+
+        // Duplicate UPI value in the same batch is rejected
+        QueryContextConfiguration.getQuery().setQueryId("q-upi-3");
+        assertThrows(IllegalArgumentException.class, () -> table.insert(List.of(
+                new HashMap<>(Map.of("ID", 2, "NAME", "Luis")),
+                new HashMap<>(Map.of("ID", 2, "NAME", "LuisDup"))
+        )));
+
+        // Insert ID=2, then UPDATE ID=2 -> ID=1 collides and is rejected
+        QueryContextConfiguration.getQuery().setQueryId("q-upi-4");
+        table.insert(List.of(new HashMap<>(Map.of("ID", 2, "NAME", "Luis"))));
+        Multimap<Condition.Operator, Condition> byId2 = ArrayListMultimap.create();
+        byId2.put(Condition.Operator.AND, new Condition("ID", Condition.Operator.EQ, 2));
+        assertThrows(IllegalArgumentException.class,
+                () -> table.update(byId2, List.of(Map.of("ID", 1))));
+
+        // Updating multiple rows to the same UPI value via updateAll is rejected
+        assertThrows(IllegalArgumentException.class,
+                () -> table.update(ArrayListMultimap.create(), List.of(Map.of("ID", 99))));
+
+        // Updating non-UPI column succeeds
+        assertEquals(1, table.update(byId2, List.of(Map.of("NAME", "LuisUpdated"))));
+
+        // After deleting ID=1, reinserting ID=1 succeeds
+        Multimap<Condition.Operator, Condition> byId1 = ArrayListMultimap.create();
+        byId1.put(Condition.Operator.AND, new Condition("ID", Condition.Operator.EQ, 1));
+        assertEquals(1, table.delete(byId1));
+
+        QueryContextConfiguration.getQuery().setQueryId("q-upi-5");
+        assertDoesNotThrow(() -> table.insert(List.of(new HashMap<>(Map.of("ID", 1, "NAME", "AnaReinserted")))));
+    }
 }

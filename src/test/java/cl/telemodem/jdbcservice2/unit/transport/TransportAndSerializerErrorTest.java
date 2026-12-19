@@ -5,9 +5,14 @@ import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
 import java.net.URI;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.Callable;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -24,6 +29,7 @@ import cl.telemodem.jdbcservice2.application.input.SessionPort;
 import cl.telemodem.jdbcservice2.domain.model.QueryContextDTO;
 import cl.telemodem.jdbcservice2.infraestructure.input.controllers.JdbcEndpointController;
 import cl.telemodem.jdbcservice2.infraestructure.input.websocket.JdbcWebSocketHandler;
+import cl.telemodem.jdbcservice2.infraestructure.serializers.KryoSerializer;
 import cl.telemodem.jdbcservice2.infraestructure.serializers.ResponseSerializer;
 
 class TransportAndSerializerErrorTest {
@@ -131,5 +137,37 @@ class TransportAndSerializerErrorTest {
                 return false;
             }
         }));
+    }
+
+    @Test
+    void kryoSerializerIsThreadSafeAcrossConcurrentExecutorThreads() throws Exception {
+        KryoSerializer serializer = new KryoSerializer();
+        int threads = 16;
+        int iterationsPerThread = 50;
+        ExecutorService pool = Executors.newFixedThreadPool(threads);
+        try {
+            List<Callable<Void>> tasks = new ArrayList<>();
+            for (int t = 0; t < threads; t++) {
+                final int tid = t;
+                tasks.add(() -> {
+                    for (int i = 0; i < iterationsPerThread; i++) {
+                        QueryContextDTO dto = new QueryContextDTO();
+                        dto.setQueryId("q-" + tid + "-" + i);
+                        dto.setQuery("SELECT " + i);
+                        dto.setOwner("ADMIN");
+                        byte[] bytes = serializer.serialize(dto);
+                        QueryContextDTO restored = serializer.deserialize(bytes, QueryContextDTO.class);
+                        assertEquals(dto.getQueryId(), restored.getQueryId());
+                        assertEquals(dto.getQuery(), restored.getQuery());
+                    }
+                    return null;
+                });
+            }
+            for (Future<Void> f : pool.invokeAll(tasks)) {
+                f.get();
+            }
+        } finally {
+            pool.shutdown();
+        }
     }
 }

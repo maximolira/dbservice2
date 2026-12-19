@@ -381,6 +381,9 @@ public class SaveableMutableTable extends MutableTable {
 		 var clusterRouter = appCtx.getBean("configClusterRouter", ClusterRouter.class);
 		 List<String> assignedPartitions = engine.getAssignedPartitions();
 	     Map<String,Integer> newautonumbers = new HashMap<>();
+		 String upiCol = findUniquePrimaryIndexColumn();
+		 Set<String> batchUpiValues = new java.util.HashSet<>();
+		 long now = System.currentTimeMillis();
 		 for (Map<String, Object> row : newRows) {
 	        	
 	        		Map<String, Object> transformedRow = this.convertRow(row,newautonumbers);
@@ -388,12 +391,18 @@ public class SaveableMutableTable extends MutableTable {
 		        	String rowId = generateRowId(tablename, queryId);
 		        	if(box.get("MVCC_ROW_ID").search(rowId) != null) {
 		        		continue;
-		        	}    	
-		        	transformedRow.put("MVCC_VALID_FROM", new Date().getTime() );
+		        	}
+		        	if (upiCol != null) {
+		        		validateUniquePrimaryIndexForInsert(upiCol, transformedRow, batchUpiValues, now);
+		        	}
+		        	transformedRow.put("MVCC_VALID_FROM", now );
 		        	transformedRow.put("MVCC_VALID_TO", Long.MAX_VALUE );
 		        	transformedRow.put("MVCC_ROW_ID", rowId );
 		        	transformedRow.put("MVCC_SOURCE", sourceQueId );
-		        	String targetNodeClusterID = clusterRouter.resolveTargetNode(rowId);
+		        	String routingKey = (upiCol != null && transformedRow.get(upiCol) != null)
+		        			? (tablename + ":" + transformedRow.get(upiCol).toString())
+		        			: rowId;
+		        	String targetNodeClusterID = clusterRouter.resolveTargetNode(routingKey);
 		        	transformedRow.put("MPP_PARTITION",targetNodeClusterID );
 		        	if (assignedPartitions.contains(targetNodeClusterID)) {
 			                transformedRows.add(transformedRow);
@@ -452,19 +461,33 @@ public class SaveableMutableTable extends MutableTable {
 	    List<Map<String, Object>> newRows = new ArrayList<>();
 	    String sourceQueId = QueryContextConfiguration.getQuery().getQueryId();
 	    List<ProviderInfoDTO> chunk = provider.getData(0, Integer.MAX_VALUE);
+	    String upiCol = findUniquePrimaryIndexColumn();
+	    List<ProviderInfoDTO> matched = new ArrayList<>();
         for (ProviderInfoDTO info : chunk) {
 			Map<String, Object> row = info.getValue();
-	    	if (matches(row, conditions)) {
-	    		var newRow1 = new HashMap<>(row);
-		        var newRow = new HashMap<>(row);
-		        newRow1.put("MVCC_VALID_TO", now);
-		        provider.update(newRow1, info.getKey());
-		        newRow.put("MVCC_VALID_FROM", now);
-		        newRow.put("MVCC_VALID_TO", Long.MAX_VALUE);
-		        newRow.put("MVCC_SOURCE", sourceQueId );
-		        updateRow(newRow, updatedDatas.get(0), new ArrayList<>(updatedColumns));
-		        newRows.add(newRow);
+	    	if (row != null && matches(row, conditions)) {
+	    		matched.add(info);
 		    }
+	    }
+        if (upiCol != null && updatedColumns.contains(upiCol) && !matched.isEmpty()) {
+        	Set<String> matchedRowIds = new java.util.HashSet<>();
+        	for (ProviderInfoDTO info : matched) {
+        		Object rid = info.getValue().get("MVCC_ROW_ID");
+        		if (rid != null) matchedRowIds.add(rid.toString());
+        	}
+        	validateUniquePrimaryIndexForUpdate(upiCol, updatedDatas.get(0).get(upiCol), matchedRowIds, now);
+        }
+        for (ProviderInfoDTO info : matched) {
+			Map<String, Object> row = info.getValue();
+    		var newRow1 = new HashMap<>(row);
+	        var newRow = new HashMap<>(row);
+	        newRow1.put("MVCC_VALID_TO", now);
+	        provider.update(newRow1, info.getKey());
+	        newRow.put("MVCC_VALID_FROM", now);
+	        newRow.put("MVCC_VALID_TO", Long.MAX_VALUE);
+	        newRow.put("MVCC_SOURCE", sourceQueId );
+	        updateRow(newRow, updatedDatas.get(0), new ArrayList<>(updatedColumns));
+	        newRows.add(newRow);
 	    }
 	    List<Long> offsets = provider.addAll(newRows);
 	    updateIndexes(offsets, newRows);
@@ -491,6 +514,23 @@ public class SaveableMutableTable extends MutableTable {
 		long now = System.currentTimeMillis();
 		String sourceQueId = QueryContextConfiguration.getQuery().getQueryId();
 		List<ProviderInfoDTO> chunk = provider.getData(0, Integer.MAX_VALUE);
+		String upiCol = findUniquePrimaryIndexColumn();
+		if (upiCol != null && updatedColumns.contains(upiCol) && !chunk.isEmpty()) {
+			Set<String> matchedRowIds = new java.util.HashSet<>();
+			for (ProviderInfoDTO info : chunk) {
+				Map<String, Object> row = info.getValue();
+				if (row != null && !Boolean.TRUE.equals(row.get("__DELETED__"))) {
+					long vf = ((Number) row.getOrDefault("MVCC_VALID_FROM", 0L)).longValue();
+					long vt = ((Number) row.getOrDefault("MVCC_VALID_TO", Long.MAX_VALUE)).longValue();
+					if (vf <= now && now < vt && row.get("MVCC_ROW_ID") != null) {
+						matchedRowIds.add(row.get("MVCC_ROW_ID").toString());
+					}
+				}
+			}
+			if (!matchedRowIds.isEmpty()) {
+				validateUniquePrimaryIndexForUpdate(upiCol, updatedDatas.get(0).get(upiCol), matchedRowIds, now);
+			}
+		}
         for (ProviderInfoDTO info : chunk) {
 			Map<String, Object> row = info.getValue();
 			var newRow1 = new HashMap<>(row);
@@ -596,6 +636,74 @@ public class SaveableMutableTable extends MutableTable {
 	@Override
 	public String getTableType() {
 		return "TABLE";
+	}
+
+	private String findUniquePrimaryIndexColumn() {
+		for (IndexDTO idx : indexesList) {
+			if ("UPI".equalsIgnoreCase(idx.getKey())) {
+				return idx.getValue();
+			}
+		}
+		return null;
+	}
+
+	private void validateUniquePrimaryIndexForInsert(String upiCol, Map<String, Object> transformedRow,
+			Set<String> batchUpiValues, long now) {
+		Object val = transformedRow.get(upiCol);
+		if (val == null) {
+			throw new IllegalArgumentException("UPI column '" + upiCol + "' cannot be null in table " + tablename);
+		}
+		String keyStr = val.toString();
+		if (!batchUpiValues.add(keyStr)) {
+			throw new IllegalArgumentException(
+					"Duplicate value '" + keyStr + "' for unique primary index (UPI) '" + upiCol + "' in table " + tablename);
+		}
+		if (hasLiveRowWithKey(upiCol, keyStr, null, now)) {
+			throw new IllegalArgumentException(
+					"Duplicate value '" + keyStr + "' for unique primary index (UPI) '" + upiCol + "' in table " + tablename);
+		}
+	}
+
+	private void validateUniquePrimaryIndexForUpdate(String upiCol, Object newValue, Set<String> excludedRowIds, long now) {
+		if (newValue == null) {
+			throw new IllegalArgumentException("UPI column '" + upiCol + "' cannot be null in table " + tablename);
+		}
+		if (excludedRowIds.size() > 1) {
+			throw new IllegalArgumentException(
+					"Cannot update multiple rows to the same UPI value '" + newValue + "' in table " + tablename);
+		}
+		if (hasLiveRowWithKey(upiCol, newValue.toString(), excludedRowIds, now)) {
+			throw new IllegalArgumentException(
+					"Duplicate value '" + newValue + "' for unique primary index (UPI) '" + upiCol + "' in table " + tablename);
+		}
+	}
+
+	private boolean hasLiveRowWithKey(String col, String keyStr, Set<String> excludedRowIds, long now) {
+		var index = box.get(col);
+		if (index == null) {
+			return false;
+		}
+		List<Map<String, Object>> pointers = index.search(keyStr);
+		if (pointers == null) {
+			return false;
+		}
+		for (Map<String, Object> ptr : pointers) {
+			Long offset = (Long) ptr.get("offset");
+			Map<String, Object> existing = provider.getData(offset);
+			if (existing == null || Boolean.TRUE.equals(existing.get("__DELETED__"))) {
+				continue;
+			}
+			Object rid = existing.get("MVCC_ROW_ID");
+			if (excludedRowIds != null && rid != null && excludedRowIds.contains(rid.toString())) {
+				continue;
+			}
+			long validFrom = ((Number) existing.getOrDefault("MVCC_VALID_FROM", 0L)).longValue();
+			long validTo = ((Number) existing.getOrDefault("MVCC_VALID_TO", Long.MAX_VALUE)).longValue();
+			if (validFrom <= now && now < validTo) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 }

@@ -138,6 +138,29 @@ class DdlDmlAndSnapshotEdgeTest {
         ReflectionTestUtils.invokeMethod(stmt, "run", qCol, pCol, new QueryContextDTO());
         assertInstanceOf(ColumnarDataProvider.class,
                 ((SaveableMutableTable) schema.getTableMap().get("METRICS")).getProvider());
+
+        // UPI=ID without explicit type= defaults to BIN and registers UPI index
+        StatementDTO qUpi = new StatementDTO();
+        qUpi.setQuery("CREATE TABLE ADMIN.USERS_UPI (ID INTEGER, NAME VARCHAR(50)) UPI=ID");
+        qUpi.setOffset(12L);
+        ProviderStatementDTO pUpi = ReflectionTestUtils.invokeMethod(stmt, "parse", qUpi);
+        ReflectionTestUtils.invokeMethod(stmt, "run", qUpi, pUpi, new QueryContextDTO());
+        SaveableMutableTable upiTable = (SaveableMutableTable) schema.getTableMap().get("USERS_UPI");
+        assertTrue(upiTable.hasValidIndex("ID"));
+        assertTrue(upiTable.getIndexesList().stream().anyMatch(i -> "UPI".equals(i.getKey()) && "ID".equals(i.getValue())));
+
+        // Rejects specifying both PI and UPI, or non-existent UPI column
+        StatementDTO qBoth = new StatementDTO();
+        qBoth.setQuery("CREATE TABLE ADMIN.BAD_BOTH (ID INTEGER) PI=ID UPI=ID");
+        ProviderStatementDTO pBoth = ReflectionTestUtils.invokeMethod(stmt, "parse", qBoth);
+        assertThrows(IllegalArgumentException.class,
+                () -> ReflectionTestUtils.invokeMethod(stmt, "run", qBoth, pBoth, new QueryContextDTO()));
+
+        StatementDTO qMissingCol = new StatementDTO();
+        qMissingCol.setQuery("CREATE TABLE ADMIN.BAD_UPI (ID INTEGER) UPI=NO_COL");
+        ProviderStatementDTO pMissing = ReflectionTestUtils.invokeMethod(stmt, "parse", qMissingCol);
+        assertThrows(IllegalArgumentException.class,
+                () -> ReflectionTestUtils.invokeMethod(stmt, "run", qMissingCol, pMissing, new QueryContextDTO()));
     }
 
     @Test
