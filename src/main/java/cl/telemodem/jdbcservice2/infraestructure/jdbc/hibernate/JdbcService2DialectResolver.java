@@ -10,6 +10,8 @@ import org.hibernate.engine.jdbc.dialect.spi.DialectResolver;
  */
 public class JdbcService2DialectResolver implements DialectResolver {
 
+	private static final long serialVersionUID = 1L;
+
 	@Override
 	public Dialect resolveDialect(DialectResolutionInfo info) {
 		if ("jdbcservice2".equalsIgnoreCase(info.getDatabaseName())) {

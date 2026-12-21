@@ -22,7 +22,6 @@ import cl.telemodem.jdbcservice2.domain.procedures.sp.MemoryUsageProcedure;
 import cl.telemodem.jdbcservice2.domain.procedures.sp.ScheduleProcedure;
 import cl.telemodem.jdbcservice2.domain.procedures.sp.UnscheduleProcedure;
 import cl.telemodem.jdbcservice2.domain.services.EngineService;
-import cl.telemodem.jdbcservice2.domain.services.ExternalService;
 import cl.telemodem.jdbcservice2.domain.services.ProfileService;
 import cl.telemodem.jdbcservice2.domain.services.SchedulerService;
 import cl.telemodem.jdbcservice2.domain.types.ProcedureExecutor;
@@ -52,7 +51,8 @@ class StoredProceduresHardeningTest {
             @Override public String getComments() { return "c"; }
             @Override public java.util.LinkedHashMap<String, SqlTypeName> getTypes() { return new java.util.LinkedHashMap<>(); }
             @Override public QueryResultIterator run(QueryContextDTO contextq, Map<String, Object> params, Long snapshot) { return null; }
-            public ResultSet callGenerate(List<Map<String, Object>> data) throws Exception { return generateResultSet(data); }
+            @SuppressWarnings("unused")
+			public ResultSet callGenerate(List<Map<String, Object>> data) throws Exception { return generateResultSet(data); }
         };
 
         assertTrue(exec.hasPrivileges("EXECUTE", "BASE"));
