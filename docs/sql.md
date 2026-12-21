@@ -1,74 +1,444 @@
-# Referencia SQL y Funcionamiento Interno
+# Referencia SQL del Motor (`jdbcservice2`)
 
-Todas las sentencias pasan por el evaluador de reglas Drools (`wal-evaluator`), verifican privilegios en `ProfileService` y, salvo `SELECT`, se registran en el WAL antes de aplicarse en `query-evaluator`.
+Esta guía documenta **todas las sentencias SQL, variantes, hints, tipos de datos, funciones escalares, tablas del catálogo (`BASE.*`) y procedimientos almacenados internos** soportados por `jdbcservice2`, junto con ejemplos prácticos y el resultado o comportamiento exacto esperado en cada caso.
 
-## Consultas (`SELECT` y Hints)
+---
 
-| Sentencia / Hint | Funcionamiento Interno |
-| :--- | :--- |
-| `SELECT ... FROM ... [WHERE ...]` | Se ejecuta directamente vía `QueryService.resolve(...)` sin escribir en WAL. Reescribe el SQL inyectando `MPP_PARTITION = '<node>'` en cada tabla/JOIN, consulta en paralelo los nodos del clúster y fusiona filas y metadatos. |
-| `SELECT ... WITH(NO_MVCC)` | `WALQueryHandler.resolveWith` detecta `NO_MVCC`, desactiva el filtrado por versión activa (`MVCC_VALID_TO`) y devuelve todas las versiones históricas de los registros. |
-| `SELECT ... WITH(NODE <clusterID>)` | Dirige la ejecución únicamente al nodo especificado en lugar de hacer broadcast a `all`. |
-| `DESCRIBE SELECT ...` | `WALQueryHandler.resolveDescribe` marca `collectStatistics=true` para recolectar métricas/estadísticas de ejecución junto con la consulta. |
+## Cómo Procesa las Sentencias el Motor
 
-### Funciones Escalares Soportadas en `SELECT`
-* `JSONPATH(jsonText, jsonPath)`: Evalúa expresiones Jayway JsonPath sobre texto JSON.
-* `XPATH(xmlText, xPath)`: Evalúa expresiones XPath sobre documentos XML.
-* `TO_DATE(input, pattern)` / `TO_TIMESTAMP(input, pattern)`: Convierte strings a días/milisegundos epoch compatibles con Calcite.
-* `TO_CHAR_DATE(date, pattern)` / `TO_CHAR_TIMESTAMP(ts, pattern)`: Formatea fechas/timestamps a texto.
-* `CURRENT_TIMESTAMP()`: Retorna el timestamp actual en milisegundos.
+1. **Separación de sentencias**: `EngineService` divide el SQL por `;` (respetando comillas simples), **excepto** cuando la cadena original comienza exactamente con `CREATE PROCEDURE` o `REPLACE PROCEDURE` (sensible a mayúsculas y sin espacios iniciales), caso en el que se procesa como un único bloque.
+2. **Preprocesamiento (`WALQueryHandler`)**: Antes de evaluar reglas, se detecta `DESCRIBE ` al inicio y hints `WITH(...)` al final de consultas `SELECT`.
+3. **Evaluador Inicial (Drools `wal-evaluator`)**:
+   * **`SELECT`**: Se ejecuta directamente mediante `QueryService.resolve(...)` sin escribir en el WAL.
+   * **`EXECUTE`**: Valida privilegio `EXECUTE` y ejecuta el procedimiento directamente sin pasar por el WAL.
+   * **DDL / DML / DCL / `CALL`**: Validan privilegios en `ProfileService`, se registran en el WAL (`WALBinOutputAdapter`), se replican por STOMP (`/topic/wal`) a los *followers* y se aplican en `query-evaluator`.
+4. **Tipos de retorno**:
+   * **`SELECT` / `CALL` con retorno**: Devuelven un `ResultSet` (o JSON array en REST) con metadatos de columnas y filas.
+   * **`UPDATE` / `DELETE`**: Devuelven un `ResultSet` de 1 fila con la columna `AFFECTED_ROWS` (`INTEGER`).
+   * **DDL / DCL / `INSERT`**: No devuelven `ResultSet` (`hasResultSet = false`); completan sin error (o lanzan excepción si falla validación, sintaxis o permisos).
+
+---
+
+## Tipos de Datos Soportados
+
+Definidos en `EngineService.supportedDataTypes()` y convertidos por `GenericConverter`:
+
+| Tipo SQL | `java.sql.Types` | Precisión | Tipo Java / Calcite | Formato Literal / Ejemplo |
+| :--- | :--- | :--- | :--- | :--- |
+| `VARCHAR` | `VARCHAR` | `255` | `String` | `'texto'` (admite `VARCHAR(N)`, se ignora la longitud declarada) |
+| `INTEGER` | `INTEGER` | `10` | `Integer` | `42` |
+| `DECIMAL` | `DECIMAL` | `18` | `Double` | `1250.75` |
+| `BOOLEAN` | `BOOLEAN` | `0` | `Boolean` | `true` / `false` |
+| `DATE` | `DATE` | `0` | `Integer` (días epoch UTC) / `java.sql.Date` | `DATE '2026-12-21'` o `CAST('2026-12-21' AS DATE)` |
+| `TIMESTAMP` | `TIMESTAMP` | `0` | `Long` (ms epoch UTC) / `java.sql.Timestamp` | `'2026-12-21 10:30:00'` o `CAST('2026-12-21 10:30:00' AS TIMESTAMP)` |
+
+### Columnas de Sistema Automáticas (MVCC y MPP)
+Toda tabla creada con `CREATE TABLE` incorpora automáticamente 5 columnas internas e índices sobre `MVCC_ROW_ID` y `MVCC_SOURCE`:
+* `MVCC_VALID_FROM` (`DECIMAL`): Timestamp (epoch ms) desde el cual la versión de la fila es válida.
+* `MVCC_VALID_TO` (`DECIMAL`): Timestamp hasta el cual es válida (`Long.MAX_VALUE` si está activa).
+* `MVCC_ROW_ID` (`VARCHAR`): Identificador único de fila (`MD5` Base64 URL-safe de `tabla|queryId`).
+* `MVCC_SOURCE` (`VARCHAR`): `queryId` que originó la versión.
+* `MPP_PARTITION` (`VARCHAR`): ID del nodo del clúster asignado a la fila.
+
+---
+
+## Consultas (`SELECT`, Hints y `DESCRIBE`)
+
+> **Privilegio requerido**: `SELECT` sobre `<ESQUEMA>.<TABLA>` o `<ESQUEMA>`.
+
+### 1. `SELECT` estándar
+```sql
+SELECT id, nombre, total
+FROM VENTAS.CLIENTES
+WHERE activo = true AND total >= 100.0
+ORDER BY nombre ASC;
+```
+* **Comportamiento**:
+  * En nodo único, follower, `direct=true` o consultas a `BASE.*`: reescribe el SQL inyectando `MPP_PARTITION = '<nodeId>'` en cada tabla/`JOIN` y ejecuta en Apache Calcite.
+  * En el líder de un clúster multi-nodo (`direct=false`): ejecuta un escaneo distribuido recolectando particiones remotas vía `JDBCDriver` (`direct=true`), deduplicando por `MVCC_ROW_ID` y aplicando filtro MVCC activo (`MVCC_VALID_FROM <= snapshot < MVCC_VALID_TO`).
+* **Resultado**: `ResultSet` con las columnas proyectadas y las filas vigentes.
+
+### 2. `SELECT` con Hint `WITH(NO_MVCC)`
+```sql
+SELECT id, nombre, MVCC_VALID_FROM, MVCC_VALID_TO
+FROM VENTAS.CLIENTES
+WHERE id = 10
+WITH(NO_MVCC);
+```
+* **Comportamiento**: Desactiva el filtro de vigencia MVCC (`withMvcc = false`). Devuelve todas las versiones físicas almacenadas (actuales e históricas modificadas/eliminadas antes de ejecutar `COMPACT`).
+* **Resultado**: `ResultSet` incluyendo versiones cerradas o marcadas como borradas.
+
+### 3. `SELECT` con Hint `WITH(NODE <clusterID>)`
+```sql
+SELECT id, nombre
+FROM VENTAS.CLIENTES
+WITH(NODE dev2);
+```
+* **Comportamiento**: Enruta la consulta exclusivamente al nodo indicado (`dev2`) sin hacer *broadcast* al resto del clúster.
+* **Resultado**: `ResultSet` con los registros residentes en ese nodo.
+
+### 4. Combinación de Hints `WITH(NO_MVCC, NODE <clusterID>)`
+```sql
+SELECT id, MVCC_SOURCE
+FROM VENTAS.CLIENTES
+WITH(NO_MVCC, NODE dev1);
+```
+* **Comportamiento**: Consulta únicamente al nodo `dev1` y devuelve todas las versiones físicas sin filtrar por MVCC.
+
+### 5. `DESCRIBE SELECT ...`
+```sql
+DESCRIBE SELECT COUNT(*) AS total FROM VENTAS.CLIENTES;
+```
+* **Comportamiento**: Activa `collectStatistics = true`, ejecuta la consulta normalmente y registra métricas de tiempo (`ELAPSED_NS`) y memoria (`MEMORY_B`) en la tabla virtual `BASE.STATISTICS`.
+* **Resultado**: El mismo `ResultSet` del `SELECT`, más el registro de telemetría en `BASE.STATISTICS`.
+* **Nota**: `DESCRIBE` debe estar al inicio sin espacios previos (`query.substring(9)`).
+
+> **Limitaciones de `SELECT`**:
+> * El hint `WITH(...)` debe ubicarse al final de la consulta.
+> * La reescritura distribuida (`PlainSelect`) está pensada para consultas `SELECT` simples y con `JOIN`; consultas con `UNION` o CTEs (`WITH ... AS`) pueden fallar en el reescritor MPP.
+
+---
+
+## Funciones Escalares (para `SELECT` y expresiones)
+
+Registradas en `BaseSchema` para uso dentro de consultas Calcite:
+
+| Función | Firma | Ejemplo SQL | Resultado Esperado |
+| :--- | :--- | :--- | :--- |
+| `CURRENT_TMSTMP` | `CURRENT_TMSTMP()` | `SELECT CURRENT_TMSTMP() AS ahora` | `Long` con epoch en milisegundos UTC actuales (ej. `1797868800000`). |
+| `JSONPATH` | `JSONPATH(jsonText, jsonPath)` | `SELECT JSONPATH('{"user":{"id":7}}', '$.user.id')` | `7` (evalúa Jayway JsonPath; retorna `NULL` si algún argumento es nulo o vacío). |
+| `XPATH` | `XPATH(xmlText, xPath)` | `SELECT XPATH('<root><id>7</id></root>', '/root/id/text()')` | `'7'` (evalúa XPath estándar; retorna `NULL` si falla o es nulo). |
+| `TO_DATE` | `TO_DATE(input, pattern)` | `SELECT TO_DATE('2026-12-21', 'yyyy-MM-dd')` | `Integer` con días epoch desde `1970-01-01` compatible con `DATE` de Calcite. |
+| `TO_TIMESTAMP` | `TO_TIMESTAMP(input, pattern)` | `SELECT TO_TIMESTAMP('2026-12-21 14:30:00', 'yyyy-MM-dd HH:mm:ss')` | `Long` con milisegundos epoch UTC compatible con `TIMESTAMP` de Calcite. |
+| `TO_CHAR` | `TO_CHAR(date \| ts, pattern)` | `SELECT TO_CHAR(fecha_ts, 'dd/MM/yyyy HH:mm')` | `String` formateado según `DateTimeFormatter` (o `NULL` si el valor es nulo). |
 
 ---
 
 ## DDL — Definición de Datos
 
-| Sentencia | Funcionamiento Interno |
-| :--- | :--- |
-| `CREATE TABLE [schema.]tabla (col TIPO, ...) [PI=col \| UPI=col] [type='BIN'\|'COLUMNS'\|'HASHMAP'] [AUTONUMBER]` | `CreateTableStatement` valida privilegio `CREATE`, parsea columnas y tipos soportados (`VARCHAR`, `INTEGER`, `DOUBLE`, `BOOLEAN`, `LONG`, `DATE`, `TIMESTAMP`), crea una `SaveableMutableTable` con el backend elegido (`BIN` por defecto), registra índice primario no único (`PI=`) o único (`UPI=`, mutuamente excluyentes; valida unicidad y no-nulidad en `INSERT`/`UPDATE` y enruta particiones MPP por su valor) y la añade al `JdbcSchema` y a Calcite. |
-| `ALTER TABLE [schema.]tabla ADD col TIPO` / `DROP COLUMN col` | `AlterTableStatement` valida permisos `ALTER`, agrega o elimina la definición de columna en el esquema de la tabla y actualiza su metadato en Calcite. |
-| `DROP TABLE [schema.]tabla` | `DropTableStatement` valida privilegio `DROP`, remueve la tabla del `JdbcSchema`, llama a `unattach()` para liberar el provider/archivos asociados y actualiza el offset del esquema. |
-| `CREATE VIEW [schema.]vista AS SELECT ...` | `CreateViewStatement` valida privilegio `CREATE` y registra una vista lógica en el esquema de Calcite respaldada por la consulta `SELECT` definida. |
-| `DROP VIEW [schema.]vista` | `DropViewStatement` valida privilegio `DROP` y elimina la vista del mapa de tablas del esquema. |
-| `CREATE INDEX idx ON [schema.]tabla (col)` | `CreateIndexStatement` crea un índice secundario (`BPlusTree`) sobre la columna indicada y lo puebla con los registros existentes de la tabla. |
-| `DROP INDEX [schema.]idx` | `DropIndexStatement` elimina el índice secundario registrado en la tabla/esquema correspondiente. |
-| `CREATE PROCEDURE [schema.]proc(params) BEGIN ... END` / `REPLACE PROCEDURE ...` | `CreateProcedureStatement` compila un `CustomProcedure` con cuerpo multi-sentencia SQL (sustituyendo parámetros `@NOMBRE`) y lo registra en el esquema para ser invocado con `CALL`. *(Nota: `EngineService` no divide por `;` las sentencias `CREATE/REPLACE PROCEDURE`).* |
-| `DROP PROCEDURE [schema.]proc` | `DropProcedureStatement` elimina un procedimiento almacenado personalizado del esquema. |
-| `CREATE TRIGGER trg ...` | `CreateTriggerStatement` registra disparadores que emiten `EventSQLStatement` procesados asíncronamente por `TriggersEventListener`. |
-| `COMMENT ON TABLE\|COLUMN ... IS '...'` | `CommentOnStatement` asocia comentarios descriptivos a tablas o columnas, visibles luego en `BASE.TABLES` y `BASE.COLUMNS`. |
+### 1. `CREATE TABLE`
+> **Privilegio requerido**: `CREATE` sobre `<ESQUEMA>`.
+
+#### Variante básica (motor `BIN` por defecto)
+```sql
+CREATE TABLE VENTAS.CLIENTES (
+    id INTEGER AUTO_INCREMENT,
+    rut VARCHAR(20),
+    nombre VARCHAR(100),
+    saldo DECIMAL,
+    activo BOOLEAN,
+    creado DATE
+);
+```
+* **Comportamiento**: Crea la tabla `CLIENTES` en el esquema `VENTAS` usando persistencia binaria en disco (`BIN`), inicializa el contador `AUTO_INCREMENT` en `0` e incorpora las 5 columnas MVCC/MPP.
+
+#### Variante con Índice Primario (`PI=` o `UPI=`) y Motor de Almacenamiento (`type=`)
+```sql
+-- Índice primario único (UPI) + motor columnar en memoria
+CREATE TABLE VENTAS.PRODUCTOS (
+    sku VARCHAR(30),
+    nombre VARCHAR(100),
+    precio DECIMAL
+) UPI='sku' type='COLUMNS';
+
+-- Índice primario no único (PI) + motor HashMap en memoria
+CREATE TABLE VENTAS.LOGS (
+    id INTEGER IDENTITY,
+    evento VARCHAR(255),
+    fecha TIMESTAMP
+) PI='evento' type='HASHMAP';
+```
+* **Opciones soportadas**:
+  * `type='BIN'` *(por defecto)*: Persistencia binaria Kryo en disco (`bin-<TABLA>.data`) con *soft-delete* y soporte de `rollback()`/`compact()`.
+  * `type='COLUMNS'`: Almacenamiento columnar en memoria (`ColumnarDataProvider`) con índices `ClusteredColumnIndexLazy`.
+  * `type='HASHMAP'`: Lista de mapas en memoria (`HashMapDataProvider`) con índices `BPlusTree`.
+  * `PI='col'`: Crea un índice secundario/primario no único llamado `PI` sobre `col`.
+  * `UPI='col'`: Crea un índice único llamado `UPI`. **Valida no-nulidad y unicidad** en `INSERT`/`UPDATE` y además se usa como clave de enrutamiento para `MPP_PARTITION`.
+  * `AUTO_INCREMENT` o `IDENTITY`: En columnas `INTEGER`, genera valores secuenciales automáticos al insertar.
+* **Errores esperados**:
+  * Tabla existente: `IllegalArgumentException("table already exists!")`.
+  * `PI` y `UPI` juntos: `IllegalArgumentException("Cannot specify both PI and UPI on the same table.")`.
+  * Columna de `PI`/`UPI` inexistente: `IllegalArgumentException("PI/UPI column does not exist: ...")`.
+
+---
+
+### 2. `ALTER TABLE`
+> **Privilegio requerido**: `ALTER` sobre `<ESQUEMA>`.
+
+#### Agregar columna
+```sql
+ALTER TABLE VENTAS.CLIENTES ADD COLUMN email VARCHAR(120);
+-- También sin la palabra COLUMN:
+ALTER TABLE VENTAS.CLIENTES ADD telefono VARCHAR(30);
+```
+* **Comportamiento**: Valida que el tipo sea soportado, limpia la caché de la tabla, agrega la columna al esquema y asigna `null` a esa columna en las filas existentes. Lanza `IllegalArgumentException` si la columna ya existe.
+
+#### Eliminar columna
+```sql
+ALTER TABLE VENTAS.CLIENTES DROP COLUMN telefono;
+```
+* **Comportamiento**: Limpia la caché, elimina la columna de la definición de la tabla y la remueve de las filas existentes en memoria/provider.
+* **Nota**: Operaciones como `MODIFY` o `RENAME` no están implementadas (solo se limpia la caché).
+
+---
+
+### 3. `DROP TABLE`
+> **Privilegio requerido**: `DROP` sobre `<ESQUEMA>`.
+
+```sql
+DROP TABLE VENTAS.LOGS;
+```
+* **Comportamiento**: Remueve la tabla del esquema, invoca `unattach()` para cerrar el `DataProvider` asociado y actualiza `lastReadOffset`. No lanza error si la tabla no existe.
+
+---
+
+### 4. `CREATE VIEW` y `DROP VIEW`
+> **Privilegio requerido**: `CREATE` / `DROP` sobre `<ESQUEMA>`.
+
+```sql
+-- Requiere haber registrado previamente el datasource con CALL BASE.REGISTER_SERVICE(...)
+CREATE VIEW VENTAS.V_CLIENTES_EXT AS
+SELECT id, nombre FROM clientes_mysql
+WITH('MI_MYSQL');
+
+DROP VIEW VENTAS.V_CLIENTES_EXT;
+```
+* **Comportamiento**:
+  * `CREATE VIEW` exige la cláusula final `WITH('<nombre_datasource>')` correspondiente a un servicio registrado en `ExternalService`. Crea una `ExternalView` consultable vía `SELECT * FROM VENTAS.V_CLIENTES_EXT`.
+  * `DROP VIEW` elimina la vista del mapa de tablas del esquema.
+
+---
+
+### 5. `CREATE INDEX` y `DROP INDEX`
+> **Privilegio requerido**: `CREATE` / `DROP` sobre `<ESQUEMA>`.
+
+```sql
+CREATE INDEX IDX_CLIENTES_RUT ON VENTAS.CLIENTES (rut);
+
+DROP INDEX IDX_CLIENTES_RUT ON VENTAS.CLIENTES;
+```
+* **Comportamiento**:
+  * `CREATE INDEX` crea un índice de columna única (`BPlusTree` en `BIN`/`HASHMAP` o `ClusteredColumnIndexLazy` en `COLUMNS`), lo puebla con los datos actuales y lo registra en `BASE.INDEXES`. Índices multi-columna lanzan `IllegalArgumentException("multi columns index not supported")`.
+  * `DROP INDEX` requiere especificar `ON [schema.]tabla` y elimina el índice de la tabla. *(Nota: use exactamente el mismo nombre en mayúsculas con el que quedó registrado).*
+
+---
+
+### 6. `CREATE PROCEDURE`, `REPLACE PROCEDURE` y `DROP PROCEDURE`
+> **Privilegio requerido**: `CREATE_PROCEDURE` / `DROP_PROCEDURE` sobre `<ESQUEMA>`.
+
+```sql
+CREATE PROCEDURE VENTAS.REGISTRAR_CLIENTE(p_rut VARCHAR, p_nombre VARCHAR)
+BEGIN
+    INSERT INTO VENTAS.CLIENTES (rut, nombre, activo) VALUES ('@p_rut', '@p_nombre', true);
+    SELECT id, rut, nombre FROM VENTAS.CLIENTES WHERE rut = '@p_rut';
+END
+```
+```sql
+REPLACE PROCEDURE VENTAS.REGISTRAR_CLIENTE(p_rut VARCHAR, p_nombre VARCHAR)
+BEGIN
+    INSERT INTO VENTAS.CLIENTES (rut, nombre, activo) VALUES ('@p_rut', '@p_nombre', true);
+END
+```
+```sql
+DROP PROCEDURE VENTAS.REGISTRAR_CLIENTE;
+```
+* **Comportamiento**:
+  * Sustituye las referencias `@parametro` dentro del bloque `BEGIN ... END` al ejecutarse.
+  * Si la última sentencia del cuerpo es un `SELECT`, el procedimiento retorna su `ResultSet`.
+  * Ante un fallo durante la ejecución de un `CustomProcedure`, se ejecuta *rollback* automático del snapshot.
+* **Regla crítica**: Para evitar que `EngineService` divida el cuerpo por `;`, la sentencia debe iniciar exactamente con `CREATE PROCEDURE` o `REPLACE PROCEDURE` en mayúsculas y sin espacios iniciales.
+
+---
+
+### 7. `CREATE TRIGGER`
+> **Privilegio requerido**: `CREATE` sobre `<ESQUEMA>`.
+
+```sql
+CREATE TRIGGER TRG_AUDIT_CLIENTE
+AFTER INSERT ON VENTAS.CLIENTES
+EXECUTE PROCEDURE VENTAS.AUDITAR(ROW.rut, ROW.nombre);
+```
+* **Comportamiento**:
+  * Soporta eventos `INSERT`, `UPDATE` y `DELETE` (la sintaxis acepta `AFTER` o `BEFORE`, aunque internamente se dispara tras aplicar la mutación).
+  * Resuelve parámetros `ROW.<COLUMNA>` con los valores de la fila afectada y encola de forma asíncrona la llamada `CALL <procedimiento>(...)` mediante `TriggersEventListener`.
+  * Si el trigger ya existe en la tabla, lanza `IllegalArgumentException("trigger already exists")`.
+
+---
+
+### 8. `COMMENT ON`
+> **Privilegio requerido**: `DESCRIBE` sobre `<ESQUEMA>`.
+
+```sql
+COMMENT ON TABLE VENTAS.CLIENTES IS 'Tabla maestra de clientes';
+COMMENT ON COLUMN VENTAS.CLIENTES.rut IS 'Rol Único Tributario';
+```
+* **Comportamiento**: Asocia comentarios descriptivos (soporta escape de comillas simples con `''`), visibles luego en `BASE.TABLES` (`TABLE_COMMENT`) y `BASE.COLUMNS` (`COLUMN_COMMENT`).
 
 ---
 
 ## DML — Manipulación de Datos
 
-| Sentencia | Funcionamiento Interno |
-| :--- | :--- |
-| `INSERT INTO [schema.]tabla [(cols)] VALUES (...)` | `InsertIntoStatement` valida privilegio `INSERT`, convierte tipos con `GenericConverter`, valida unicidad si la tabla tiene `UPI`, asigna columnas MVCC (`MVCC_ROW_ID`, `MVCC_VALID_FROM`, `MVCC_VALID_TO`, `MVCC_SOURCE`, `MPP_PARTITION`) y escribe vía `DataProvider.addAll(...)`, actualizando índices y autonuméricos. |
-| `INSERT INTO [schema.]tabla [(cols)] SELECT ...` | `InsertSelectStatement` ejecuta primero la subconsulta `SELECT` sobre Calcite/clúster e inserta las filas resultantes en la tabla destino con sus metadatos MVCC. |
-| `UPDATE [schema.]tabla SET col=val [WHERE ...]` | `UpdateStatement` valida privilegio `UPDATE`, localiza las filas coincidentes, valida que no haya colisión si se modifica una columna `UPI`, marca la versión anterior como cerrada/borrada (soft-delete MVCC) e inserta la nueva versión actualizada en el provider. |
-| `DELETE FROM [schema.]tabla [WHERE ...]` | `DeleteStatement` valida privilegio `DELETE`, marca las filas coincidentes como eliminadas (`__DELETED__` / flag `0` en `BIN`) y actualiza el estado MVCC. |
-| `CALL [schema.]procedimiento(arg1, ...)` | `CallStatement` resuelve si es un procedimiento interno (`BASE`) o un `CustomProcedure` del usuario, valida privilegio `EXECUTE`, mapea parámetros y retorna un `QueryResultIterator` (con rollback automático ante fallo en `CustomProcedure`). |
+### 1. `INSERT INTO ... VALUES (...)`
+> **Privilegio requerido**: `INSERT` sobre `<ESQUEMA>`.
+
+```sql
+-- Inserción básica
+INSERT INTO VENTAS.CLIENTES (rut, nombre, saldo, activo, creado)
+VALUES ('12345678-9', 'Ana Pérez', 500.50, true, CAST('2026-12-21' AS DATE));
+
+-- Con función escalar y CAST a TIMESTAMP
+INSERT INTO VENTAS.LOGS (evento, fecha)
+VALUES ('LOGIN', CAST('2026-12-21 12:00:00' AS TIMESTAMP));
+```
+* **Comportamiento**:
+  * La lista de columnas `(col1, col2, ...)` es obligatoria.
+  * Columnas `AUTO_INCREMENT`/`IDENTITY` se generan automáticamente (`+1`) incluso si se pasa un valor en `VALUES`.
+  * Si la tabla tiene `UPI`, valida que el valor no sea `NULL` ni exista en otra fila activa (`MVCC_VALID_TO = Long.MAX_VALUE`).
+  * Calcula `MPP_PARTITION` (por `UPI` si existe, o por `MVCC_ROW_ID`) y solo persiste localmente en los nodos dueños de esa partición.
+  * Dispara triggers `INSERT` si existen.
+* **Notas importantes**:
+  * Actualmente `INSERT INTO ... VALUES (...), (...)` solo procesa la **primera tupla** de `VALUES`.
+  * Si el texto de la consulta contiene la palabra `SELECT` (incluso dentro de un literal), Drools la enrutará a `InsertSelectStatement`.
+
+---
+
+### 2. `INSERT INTO ... SELECT ...`
+> **Privilegio requerido**: `INSERT` sobre la tabla destino y `SELECT` sobre el origen.
+
+```sql
+INSERT INTO VENTAS.CLIENTES_HISTORICO
+SELECT id, rut, nombre, saldo, activo, creado
+FROM VENTAS.CLIENTES
+WHERE activo = false;
+```
+* **Comportamiento**: Ejecuta primero la subconsulta `SELECT` en el clúster e inserta en lote todas las filas resultantes con nuevos metadatos MVCC, `AUTO_INCREMENT` y validación `UPI`.
+* **Nota**: Los alias/nombres de columna devueltos por el `SELECT` deben coincidir con los nombres de columna de la tabla destino.
+
+---
+
+### 3. `UPDATE`
+> **Privilegio requerido**: `UPDATE` sobre `<ESQUEMA>`.
+
+```sql
+-- Con condición WHERE (operadores: =, <>, !=, <, <=, >, >=, LIKE, ILIKE, IN, AND, OR)
+UPDATE VENTAS.CLIENTES
+SET saldo = 750.0, activo = true
+WHERE rut = '12345678-9' AND activo = false;
+
+-- Con subconsulta IN
+UPDATE VENTAS.CLIENTES
+SET activo = false
+WHERE id IN (SELECT id_cliente FROM VENTAS.MOROSOS);
+```
+* **Comportamiento**:
+  * Valida unicidad si se actualiza una columna `UPI`.
+  * En MVCC, cierra la versión anterior (`MVCC_VALID_TO = now`) e inserta una nueva versión con los valores actualizados (`MVCC_VALID_FROM = now`, `MVCC_VALID_TO = Long.MAX_VALUE`).
+  * Dispara triggers `UPDATE`.
+* **Resultado**: `ResultSet` de 1 fila con columna `AFFECTED_ROWS` (`INTEGER`). *(Nota: un `UPDATE` sin cláusula `WHERE` actualiza todas las filas pero devuelve `AFFECTED_ROWS = 0`).*
+
+---
+
+### 4. `DELETE`
+> **Privilegio requerido**: `DELETE` sobre `<ESQUEMA>`.
+
+```sql
+DELETE FROM VENTAS.CLIENTES
+WHERE activo = false AND saldo <= 0;
+```
+* **Comportamiento**: Realiza borrado lógico MVCC (marca `MVCC_VALID_TO = now` y flag de borrado en el provider), actualiza índices y dispara triggers `DELETE`. Los registros siguen siendo visibles con `WITH(NO_MVCC)` hasta ejecutar `CALL BASE.COMPACT(...)`.
+* **Resultado**: `ResultSet` de 1 fila con columna `AFFECTED_ROWS` (`INTEGER`). *(Nota: un `DELETE` sin `WHERE` elimina todas las filas pero devuelve `AFFECTED_ROWS = 0`).*
+
+---
+
+### 5. `CALL` y `EXECUTE`
+> **Privilegio requerido**: `EXECUTE` sobre `<ESQUEMA>`.
+
+```sql
+-- Replicado vía WAL (recomendado para procedimientos con mutaciones o estado compartido)
+CALL VENTAS.REGISTRAR_CLIENTE('11111111-1', 'Carlos Gómez');
+
+-- Ejecución directa sin WAL (útil para consultas/diagnósticos locales)
+EXECUTE BASE.DISK_USAGE();
+```
+* **Comportamiento**:
+  * `CALL` pasa por `engineService.commit(...)` (WAL + replicación STOMP en clúster).
+  * `EXECUTE` invoca `callStatement.execute(...)` directamente sin escribir en el WAL.
+  * Siempre requieren paréntesis `(...)` al final, incluso sin argumentos.
+* **Resultado**: Si el procedimiento retorna datos, devuelve su `ResultSet`; en caso contrario completa sin `ResultSet`.
 
 ---
 
 ## DCL — Usuarios y Control de Acceso
 
-| Sentencia | Funcionamiento Interno |
-| :--- | :--- |
-| `CREATE USER usuario IDENTIFIED BY 'pwd'` | `CreateUserStatement` -> `SessionService.createUser(...)` crea un nuevo `JdbcSchema` con su contraseña, lo registra en Calcite y le otorga privilegios base (`GRANT` al creador, `SELECT` sobre `BASE` y su propio esquema). |
-| `DROP USER usuario` | `DropUserStatement` -> `SessionService.dropUser(...)` revoca privilegios del usuario y elimina su `JdbcSchema` de `EngineService`. |
-| `GRANT <PRIVILEGIO> ON <ESQUEMA> TO <USUARIO>` | `GrantStatement` -> `ProfileService.addPrivilege(...)` asigna permisos (`SELECT`, `INSERT`, `UPDATE`, `DELETE`, `CREATE`, `ALTER`, `DROP`, `EXECUTE`, `GRANT`) sobre un esquema a un usuario. |
-| `REVOKE <PRIVILEGIO> ON <ESQUEMA> FROM <USUARIO>` | `RevokeStatement` -> `ProfileService.removePrivilege(...)` revoca permisos previamente otorgados. |
+### 1. `CREATE USER` y `DROP USER`
+> **Privilegio requerido**: `MAKE` sobre `BASE`.
+
+```sql
+CREATE USER ANALISTA IDENTIFIED BY 'ClaveSegura123';
+
+DROP USER ANALISTA;
+```
+* **Comportamiento**:
+  * `CREATE USER` crea el esquema `ANALISTA`, registra su contraseña, le otorga `SELECT` sobre `BASE` y sobre su propio esquema, y da `GRANT` al creador. **Importante**: `IDENTIFIED BY` debe escribirse en mayúsculas.
+  * `DROP USER` revoca privilegios y elimina el esquema del usuario.
 
 ---
 
-## Catálogo del Sistema (`BASE.*`) y Procedimientos Internos
+### 2. `GRANT` y `REVOKE`
+```sql
+GRANT SELECT, INSERT, UPDATE ON VENTAS TO ANALISTA;
+GRANT EXECUTE ON BASE TO ANALISTA;
 
-### Tablas Virtuales de Sistema (`BASE`)
-Consultables con `SELECT * FROM BASE.<TABLA>`:
-* `TABLES`, `COLUMNS`, `SCHEMAS`, `INDEXES`, `DATATYPES`, `PRIVILEGES`, `PROCEDURES`, `API_KEYS`, `SERVICES`, `SCHEDULED`, `STATISTICS`, `CATALOG`.
+REVOKE UPDATE ON VENTAS FROM ANALISTA;
+```
+* **Privilegios utilizados por el motor**:
+  * **Datos y objetos**: `SELECT`, `INSERT`, `UPDATE`, `DELETE`, `CREATE`, `ALTER`, `DROP`, `EXECUTE`, `CREATE_PROCEDURE`, `DROP_PROCEDURE`, `DESCRIBE`.
+  * **Administración (`BASE`)**: `MAKE` (usuarios), `REGISTER` (datasources), `SCHEDULE` (cron), `COMPACT` (compactación), `CREATE_API_KEY` (API keys), `GRANT`, `REVOKE`.
 
-### Procedimientos Almacenados Internos (`CALL BASE.<SP>(...)`)
-* **Mantenimiento y Almacenamiento**: `COMPACT` (compacta físicamente registros borrados en `BIN`/`COLUMNS`/`HASHMAP`), `DELETE`, `SHOW`, `DISK_USAGE`, `MEMORY_USAGE`.
-* **Respaldo / Snapshots**: `SAVE_SNAPSHOT` (exporta esquemas a `.zip` con Kryo), `LOAD_SNAPSHOT` (restaura esquemas desde `.zip`, re-atacha providers y reconecta Calcite).
-* **Configuración y Seguridad**: `GET_ENV`, `GET_PROP`, `CREATE_API_KEY`, `DELETE_API_KEY`.
-* **Integraciones y Automatización**: `REGISTER_SERVICE` (registra datasources externos vía HikariCP), `SCHEDULE` / `UNSCHEDULE` (tareas cron en `SchedulerService`).
+---
+
+## Catálogo del Sistema (`BASE.*`)
+
+Todas las tablas virtuales de `BASE` son de solo lectura y se consultan con `SELECT`:
+
+```sql
+SELECT TABLE_SCHEM, TABLE_NAME, TABLE_TYPE, TABLE_COMMENT
+FROM BASE.TABLES
+WHERE TABLE_SCHEM = 'VENTAS';
+```
+
+| Tabla | Columnas y Tipos |
+| :--- | :--- |
+| `BASE.TABLES` | `TABLE_SCHEM` (`VARCHAR`), `TABLE_NAME` (`VARCHAR`), `TABLE_TYPE` (`VARCHAR`), `TABLE_LINK` (`VARCHAR`), `TABLE_COMMENT` (`VARCHAR`), `MPP_PARTITION` (`VARCHAR`) |
+| `BASE.COLUMNS` | `TABLE_NAME` (`VARCHAR`), `COLUMN_TYPE` (`VARCHAR`), `COLUMN_NAME` (`VARCHAR`), `TYPE_NAME` (`VARCHAR`), `SIZE` (`INTEGER`), `IS_NULLABLE` (`BOOLEAN`), `COLUMN_COMMENT` (`VARCHAR`), `MPP_PARTITION` (`VARCHAR`) |
+| `BASE.SCHEMAS` | `TABLE_SCHEM` (`VARCHAR`), `TABLE_CAT` (`VARCHAR`), `SCHEM_LAST_OFFSET` (`VARCHAR`), `MPP_PARTITION` (`VARCHAR`) |
+| `BASE.INDEXES` | `TABLE_CAT`, `TABLE_SCHEM`, `TABLE_NAME`, `NON_UNIQUE`, `INDEX_QUALIFIER`, `INDEX_NAME`, `TYPE`, `ORDINAL_POSITION`, `COLUMN_NAME`, `ASC_OR_DESC`, `FILTER_CONDITION`, `MPP_PARTITION` (`VARCHAR`); `CARDINALITY`, `PAGES` (`INTEGER`) |
+| `BASE.DATATYPES` | `TYPE_NAME` (`VARCHAR`), `DATA_TYPE` (`INTEGER`), `PRECISION` (`INTEGER`), `MPP_PARTITION` (`VARCHAR`) |
+| `BASE.PRIVILEGES` | `PRIVILEGE` (`VARCHAR`), `ON1` (`VARCHAR`), `TO1` (`VARCHAR`), `MPP_PARTITION` (`VARCHAR`) |
+| `BASE.PROCEDURES` | `PROCEDURE_NAME` (`VARCHAR`), `PROCEDURE_TYPE` (`VARCHAR`), `TABLE_CAT` (`VARCHAR`), `TABLE_SCHEM` (`VARCHAR`), `MPP_PARTITION` (`VARCHAR`) |
+| `BASE.API_KEYS` | `NAME` (`VARCHAR`), `API_KEY` (`VARCHAR`), `SCHEMA` (`VARCHAR`), `MPP_PARTITION` (`VARCHAR`) |
+| `BASE.SERVICES` | `NAME` (`VARCHAR`), `URL` (`VARCHAR`), `USER` (`VARCHAR`), `MPP_PARTITION` (`VARCHAR`) |
+| `BASE.SCHEDULED` | `NAME` (`VARCHAR`), `SQL` (`VARCHAR`), `CRON` (`VARCHAR`), `MPP_PARTITION` (`VARCHAR`) |
+| `BASE.STATISTICS` | `QUERY_ID`, `CREATED_AT`, `TYPE`, `METHOD`, `MPP_PARTITION` (`VARCHAR`); `ELAPSED_NS`, `MEMORY_B` (`INTEGER`) |
+| `BASE.CATALOG` | `MPP_PARTITION` (`VARCHAR`), `TABLE_CAT` (`VARCHAR`) |
+
+---
+
+## Procedimientos Almacenados Internos (`CALL BASE.<SP>(...)`)
+
+| Procedimiento | Parámetros | Privilegio | Ejemplo y Resultado Esperado |
+| :--- | :--- | :--- | :--- |
+| `BASE.COMPACT` | `(SCHEMA, TABLENAME)` | `COMPACT` en `BASE` | `CALL BASE.COMPACT('VENTAS', 'CLIENTES');`<br>Compacta físicamente filas borradas (`BIN`/`COLUMNS`/`HASHMAP`) y reconstruye índices.<br>**Retorna**: `OUTPUT_CODE = 'OK'`. |
+| `BASE.SAVE_SNAPSHOT` | `(SNAPSHOT_FILE)` | Ninguno | `CALL BASE.SAVE_SNAPSHOT('/backups/snap1.zip');`<br>Exporta todos los esquemas serializados con Kryo a un ZIP.<br>**Retorna**: `OUTPUT_CODE = 'OK'`, `SNAPSHOT_FILE`, total de esquemas (`INTEGER`). |
+| `BASE.LOAD_SNAPSHOT` | `(SNAPSHOT_FILE)` | Ninguno | `CALL BASE.LOAD_SNAPSHOT('/backups/snap1.zip');`<br>Restaura esquemas desde el ZIP, re-atacha providers y sincroniza el offset del WAL.<br>**Retorna**: `OUTPUT_CODE = 'OK'`. |
+| `BASE.DISK_USAGE` | `()` | Ninguno | `CALL BASE.DISK_USAGE();`<br>**Retorna**: `USED_DISK_GB`, `FREE_DISK_GB`, `TOTAL_DISK_GB`, `USABLE_DISK_GB` (`INTEGER`). |
+| `BASE.MEMORY_USAGE` | `()` | Ninguno | `CALL BASE.MEMORY_USAGE();`<br>**Retorna**: `USED_MEMORY_MB`, `FREE_MEMORY_MB`, `TOTAL_MEMORY_MB`, `MAX_MEMORY_MB` (`VARCHAR`). |
+| `BASE.GET_ENV` | `(ENVNAME)` | Ninguno | `CALL BASE.GET_ENV('JAVA_HOME');`<br>**Retorna**: columna `ENVNAME` (`VARCHAR`) con el valor de la variable de entorno (o `''`). |
+| `BASE.GET_PROP` | `(PROPNAME)` | Ninguno | `CALL BASE.GET_PROP('server.port');`<br>**Retorna**: columna `PROPNAME` (`VARCHAR`) con el valor de `application.properties`. |
+| `BASE.CREATE_API_KEY` | `(NAME, SCHEMA)` | `CREATE_API_KEY` en `BASE` | `CALL BASE.CREATE_API_KEY('app_web', 'VENTAS');`<br>Genera una API Key para acceso REST (`/jdbc/execute`), visible en `BASE.API_KEYS`.<br>**Retorna**: `OUTPUT_CODE = 'OK'`. |
+| `BASE.DELETE_API_KEY` | `(NAME)` | `CREATE_API_KEY` en `BASE` | `CALL BASE.DELETE_API_KEY('app_web');`<br>Elimina la API Key indicada.<br>**Retorna**: `OUTPUT_CODE = 'OK'`. |
+| `BASE.REGISTER_SERVICE` | `(NAME, URL, USERNAME, PASSWORD)` | `REGISTER` en `BASE` | `CALL BASE.REGISTER_SERVICE('MI_MYSQL', 'jdbc:mysql://localhost:3306/db', 'root', 'pwd');`<br>Registra un datasource externo vía HikariCP para usar en `CREATE VIEW ... WITH('MI_MYSQL')`.<br>**Retorna**: `OUTPUT_CODE = 'OK'`. |
+| `BASE.SCHEDULE` | `(NAME, CRONSTR, SQLSTR)` | `SCHEDULE` en `BASE` | `CALL BASE.SCHEDULE('compact_nocturno', '0 0 2 * * *', 'CALL BASE.COMPACT(''VENTAS'', ''CLIENTES'')');`<br>Programa una tarea cron en `SchedulerService` (visible en `BASE.SCHEDULED`).<br>**Retorna**: `OUTPUT_CODE = 'OK'`. |
+| `BASE.UNSCHEDULE` | `(NAME)` | `SCHEDULE` en `BASE` | `CALL BASE.UNSCHEDULE('compact_nocturno');`<br>Cancela la tarea programada.<br>**Retorna**: `OUTPUT_CODE = 'OK'`. |
+| `BASE.SHOW_PROCEDURE` | `(OWNER, PROCEDURENAME)` | `DESCRIBE` en `<OWNER>` | `CALL BASE.SHOW_PROCEDURE('VENTAS', 'REGISTRAR_CLIENTE');`<br>**Retorna**: columna `DESCRIBE` (`VARCHAR`) con la definición del procedimiento. |
+| `BASE.DELETE_PROCEDURE` | `(OWNER, PROCEDURENAME)` | `DROP_PROCEDURE` en `<OWNER>` | `CALL BASE.DELETE_PROCEDURE('VENTAS', 'REGISTRAR_CLIENTE');`<br>Elimina el procedimiento del esquema.<br>**Retorna**: `OUTPUT_CODE = 'OK'`. |

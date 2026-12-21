@@ -36,6 +36,51 @@ El código fuente en `src/main/java/cl/telemodem/jdbcservice2` se organiza en:
    * El líder publica el commit vía STOMP (`/topic/wal`) hacia los followers (que deduplican por `queryId` en `handleWalCommit`).
    * `WALConsumerTask` lee lotes del WAL en disco y dispara el grupo `query-evaluator` de Drools para aplicar la mutación en memoria/disco, resolviendo el `CompletableFuture` del cliente.
 
+```mermaid
+sequenceDiagram
+    autonumber
+    actor Cliente as Cliente / JDBCDriver
+    participant Nodo as Nodo Receptor / Líder
+    participant Drools as Drools (KIE)
+    participant MPP as QueryService / Nodos MPP
+    participant WAL as WAL (Disco) & WALConsumerTask
+    participant Followers as Nodos Followers
+
+    Cliente->>Nodo: SQL vía WS (/ws/jdbc) o REST (/jdbc/execute)
+
+    alt Nodo no es líder y direct=false
+        Nodo-->>Cliente: Devuelve URL del líder
+        Cliente->>Nodo: Redirige consulta al líder
+    end
+
+    Nodo->>Drools: Evalúa sentencia (agenda-group "wal-evaluator")
+
+    alt Sentencia SELECT
+        Drools->>MPP: QueryService.resolve(queryDTO)
+        Note over MPP: Reescribe SQL con MPP_PARTITION = '<nodeId>'
+        par Ejecución local
+            MPP->>MPP: Ejecuta en Apache Calcite
+        and Ejecución remota
+            MPP->>Followers: Consulta vía JDBCDriver (direct=true)
+            Followers-->>MPP: Resultados parciales
+        end
+        MPP-->>Nodo: Resultado consolidado
+        Nodo-->>Cliente: ResultSet / JSON
+    else Sentencia DDL / DML / DCL
+        Drools->>Drools: Valida permisos (ProfileService.isAbleTo)
+        Drools->>WAL: Registra en WAL (snapshotId, queryId)
+        par Replicación STOMP
+            Nodo->>Followers: Publica commit en /topic/wal
+            Followers->>Followers: Deduplica por queryId (handleWalCommit) y guarda en WAL
+        and Consumo local
+            WAL->>Drools: WALConsumerTask lee lote y dispara "query-evaluator"
+            Drools->>Nodo: Aplica mutación en storage e índices
+            WAL-->>Nodo: Completa CompletableFuture
+        end
+        Nodo-->>Cliente: Confirmación / Filas afectadas
+    end
+```
+
 ## Motores de Almacenamiento e Indexación
 Cada tabla mutable puede definir su backend con `type='...'`:
 * **`BIN`** (`BinDataProvider`): Persistencia binaria en disco (`bin-<TABLA>.data`) serializada con Kryo, soporta soft-delete (flag `0`/`1`), `compact()` y `rollback()`.
