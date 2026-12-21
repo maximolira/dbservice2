@@ -11,4 +11,5 @@ Motor de base de datos SQL distribuido (MPP) y embebible escrito en **Java 21 + 
 | [Despliegue y Ambientes](despliegue.md) | Cómo levantar el servidor en modo normal, Docker y clúster MPP multi-nodo. |
 | [Driver JDBC y API REST](jdbc.md) | Uso de `JDBCDriver`, `PreparedStatement`, API REST `/jdbc/execute` e integración con Spring Boot / HikariCP. |
 | [Referencia SQL](sql.md) | Sentencias `SELECT`, hints, funciones escalares, DDL, DML, DCL, catálogo `BASE.*` y procedimientos. |
+| [Datasources Externos y Drivers JDBC](datasources.md) | Conexión a bases externas (`hikari:` / directa), drivers incluidos y cómo agregar otros (ej. Oracle). |
 | [Integración MCP](mcp.md) | Servidor Model Context Protocol (`/mcp`) para conectar agentes de IA como Antigravity. |

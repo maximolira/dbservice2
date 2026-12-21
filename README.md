@@ -14,6 +14,7 @@ La documentación completa está organizada en [`docs/`](docs/) y preparada para
 * [Despliegue y Ambientes (Normal, Docker y MPP)](docs/despliegue.md)
 * [Driver JDBC y API REST](docs/jdbc.md)
 * [Referencia SQL y Catálogo `BASE.*`](docs/sql.md)
+* [Datasources Externos y Drivers JDBC](docs/datasources.md)
 * [Integración con Agentes de IA mediante MCP](docs/mcp.md)
 
 ---

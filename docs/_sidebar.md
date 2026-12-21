@@ -4,4 +4,5 @@
 * [Despliegue y Ambientes](despliegue.md)
 * [Driver JDBC y API REST](jdbc.md)
 * [Referencia SQL](sql.md)
+* [Datasources Externos y Drivers JDBC](datasources.md)
 * [Integración MCP](mcp.md)
