@@ -3,6 +3,12 @@ package cl.telemodem.jdbcservice2.domain.services;
 import java.math.BigDecimal;
 import java.security.SecureRandom;
 import java.sql.Timestamp;
+import java.sql.Types;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Iterator;
@@ -53,12 +59,11 @@ public class ExternalService {
 	
 	private static final Map<SqlTypeName, Function<Object, Object>> valueExtractors = Map.of(
 		    SqlTypeName.INTEGER, obj -> {
-		        if (obj instanceof Long) return ((Long) obj).intValue();
-		        if (obj instanceof BigDecimal) return ((BigDecimal) obj).intValue();
+		        if (obj instanceof Number n) return n.intValue();
 		        return obj;
 		    },
 		    SqlTypeName.DECIMAL, obj -> {
-		        if (obj instanceof BigDecimal) return ((BigDecimal) obj).doubleValue();
+		        if (obj instanceof Number n) return n.doubleValue();
 		        return obj;
 		    },
 		    SqlTypeName.VARCHAR, obj -> {
@@ -66,12 +71,20 @@ public class ExternalService {
 		        return obj != null ? obj.toString() : null;
 		    },
 		    SqlTypeName.TIMESTAMP, obj -> {
-		        if (obj instanceof Timestamp) return ((Timestamp) obj).getTime();
+		        if (obj instanceof Timestamp ts) return ts.getTime();
+		        if (obj instanceof java.util.Date d) return d.getTime();
+		        if (obj instanceof LocalDateTime ldt) return ldt.toInstant(ZoneOffset.UTC).toEpochMilli();
+		        if (obj instanceof OffsetDateTime odt) return odt.toInstant().toEpochMilli();
+		        if (obj instanceof Instant inst) return inst.toEpochMilli();
 		        return obj;
 		    },
 		    SqlTypeName.BOOLEAN, obj -> obj,
 		    SqlTypeName.DATE, obj -> {
-		        if (obj instanceof java.sql.Date) return ((java.sql.Date) obj).getTime();
+		        if (obj instanceof java.sql.Date d) return d.getTime();
+		        if (obj instanceof Timestamp ts) return ts.getTime();
+		        if (obj instanceof java.util.Date d) return d.getTime();
+		        if (obj instanceof LocalDate ld) return ld.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli();
+		        if (obj instanceof LocalDateTime ldt) return ldt.toInstant(ZoneOffset.UTC).toEpochMilli();
 		        return obj;
 		    }
 		);
@@ -89,9 +102,16 @@ public class ExternalService {
 		    
 		    // String types
 		    Map.entry("VARCHAR", "VARCHAR"),
-		    Map.entry("CHAR", "VARCHAR"),
-		    Map.entry("TEXT", "VARCHAR"),
 		    Map.entry("VARCHAR2", "VARCHAR"),
+		    Map.entry("NVARCHAR", "VARCHAR"),
+		    Map.entry("NVARCHAR2", "VARCHAR"),
+		    Map.entry("CHAR", "VARCHAR"),
+		    Map.entry("NCHAR", "VARCHAR"),
+		    Map.entry("BPCHAR", "VARCHAR"),
+		    Map.entry("TEXT", "VARCHAR"),
+		    Map.entry("CLOB", "VARCHAR"),
+		    Map.entry("NCLOB", "VARCHAR"),
+		    Map.entry("CHARACTER VARYING", "VARCHAR"),
 		    
 		    // Boolean types
 		    Map.entry("BOOLEAN", "BOOLEAN"),
@@ -101,12 +121,19 @@ public class ExternalService {
 		    // Decimal / float types
 		    Map.entry("DECIMAL", "DECIMAL"),
 		    Map.entry("DOUBLE", "DECIMAL"),
+		    Map.entry("DOUBLE PRECISION", "DECIMAL"),
 		    Map.entry("FLOAT", "DECIMAL"),
 		    Map.entry("REAL", "DECIMAL"),
+		    Map.entry("BINARY_DOUBLE", "DECIMAL"),
+		    Map.entry("BINARY_FLOAT", "DECIMAL"),
+		    Map.entry("NUMBER", "DECIMAL"),
+		    Map.entry("BIGINT", "DECIMAL"),
 		    
 		    // Date/time types
 		    Map.entry("DATE", "DATE"),
-		    Map.entry("TIMESTAMP", "TIMESTAMP")
+		    Map.entry("TIMESTAMP", "TIMESTAMP"),
+		    Map.entry("TIMESTAMPTZ", "TIMESTAMP"),
+		    Map.entry("TIMESTAMP WITH TIME ZONE", "TIMESTAMP")
 		);
 	
 	
@@ -125,7 +152,16 @@ public class ExternalService {
 	    }
 	}
 	public SqlTypeName mapExternalTypeToInternal(String externalType) {
-	    String internalType = sqlTypeToInternal.get(externalType.toUpperCase());
+	    return mapExternalTypeToInternal(externalType, Types.OTHER, 0, 0);
+	}
+
+	/**
+	 * Maps an external JDBC column type using name, {@link java.sql.Types} code,
+	 * precision, and scale so dialect-specific types (e.g. Oracle NUMBER) resolve transparently.
+	 */
+	public SqlTypeName mapExternalTypeToInternal(String externalType, int jdbcType, int precision, int scale) {
+	    String normalized = externalType != null ? externalType.trim().toUpperCase() : "";
+	    String internalType = resolveInternalType(normalized, jdbcType, precision, scale);
 	    if (internalType == null) {
 	        throw new IllegalArgumentException("Unsupported SQL type: " + externalType);
 	    }
@@ -136,6 +172,40 @@ public class ExternalService {
 	        throw new IllegalStateException("Internal type not supported: " + internalType);
 	    }
 	    return SqlTypeName.valueOf(internalType);
+	}
+
+	private String resolveInternalType(String normalized, int jdbcType, int precision, int scale) {
+	    if (jdbcType == Types.NUMERIC || jdbcType == Types.DECIMAL
+	            || "NUMBER".equals(normalized) || "NUMERIC".equals(normalized) || "DECIMAL".equals(normalized)) {
+	        if (scale == 0 && precision > 0 && precision <= 9) {
+	            return "INTEGER";
+	        }
+	        if (scale > 0 || scale == -127 || precision > 9 || "NUMBER".equals(normalized) || "DECIMAL".equals(normalized)) {
+	            return "DECIMAL";
+	        }
+	        // NUMERIC sin metadata de precision/scale en llamadas legacy mapExternalTypeToInternal("NUMERIC")
+	        if (jdbcType == Types.OTHER) {
+	            return sqlTypeToInternal.get(normalized);
+	        }
+	        return "DECIMAL";
+	    }
+
+	    String byName = !normalized.isEmpty() ? sqlTypeToInternal.get(normalized) : null;
+	    if (byName != null) {
+	        return byName;
+	    }
+
+	    return switch (jdbcType) {
+	        case Types.VARCHAR, Types.NVARCHAR, Types.CHAR, Types.NCHAR,
+	             Types.LONGVARCHAR, Types.LONGNVARCHAR, Types.CLOB, Types.NCLOB -> "VARCHAR";
+	        case Types.INTEGER, Types.SMALLINT, Types.TINYINT -> "INTEGER";
+	        case Types.BIGINT, Types.DOUBLE, Types.FLOAT, Types.REAL -> "DECIMAL";
+	        case Types.BOOLEAN, Types.BIT -> "BOOLEAN";
+	        case Types.DATE -> "DATE";
+	        case Types.TIMESTAMP, Types.TIMESTAMP_WITH_TIMEZONE,
+	             Types.TIME, Types.TIME_WITH_TIMEZONE -> "TIMESTAMP";
+	        default -> null;
+	    };
 	}
 	public Object extractValue(Object object, SqlTypeName columnType) {
 	    Function<Object, Object> extractor = valueExtractors.get(columnType);

@@ -825,5 +825,5 @@ java -Dloader.path=libs/ -cp target\jdbcservice2-0.0.1-SNAPSHOT.jar org.springfr
    | :--- | :--- | :--- |
    | 101 | Empresa Sur | 1797868800000 |
 
-> **Tip para columnas `NUMBER` en Oracle**:
-> Si una tabla en Oracle tiene columnas declaradas como `NUMBER` sin precisión y aparece un error de tipo no soportado al crear la vista, envuelve la columna con `CAST` en el `SELECT` de la vista (por ejemplo, `CAST(MONTO AS DECIMAL(18,2))` o `CAST(ID AS NUMERIC(10))`).
+> **Mapeo automático de tipos de Oracle (incluido `NUMBER`)**:
+> El motor detecta automáticamente `VARCHAR2`, `NVARCHAR2`, `NUMBER` (como entero o decimal según su precisión y escala), `DATE`, `TIMESTAMP`, etc., sin necesidad de usar `CAST` en el `SELECT` de la vista.

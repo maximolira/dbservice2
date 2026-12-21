@@ -71,7 +71,10 @@ public class ExternalView extends ReadTable {
                 for (int i = 1; i <= metaData.getColumnCount(); i++) {
                     String columnName = metaData.getColumnLabel(i); // Get column label
                     String columnType = metaData.getColumnTypeName(i);
-                    types.put(columnName, service.mapExternalTypeToInternal(columnType));
+                    int jdbcType = metaData.getColumnType(i);
+                    int precision = metaData.getPrecision(i);
+                    int scale = metaData.getScale(i);
+                    types.put(columnName, service.mapExternalTypeToInternal(columnType, jdbcType, precision, scale));
                 }
                 types.put("MPP_PARTITION", SqlTypeName.VARCHAR);
           
