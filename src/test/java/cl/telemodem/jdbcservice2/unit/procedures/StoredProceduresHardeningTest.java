@@ -4,9 +4,6 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
-import java.io.OutputStream;
-import java.net.InetSocketAddress;
-import java.nio.charset.StandardCharsets;
 import java.sql.ResultSet;
 import java.util.List;
 import java.util.Map;
@@ -17,11 +14,8 @@ import org.apache.calcite.sql.type.SqlTypeName;
 import org.junit.jupiter.api.Test;
 import org.springframework.context.ApplicationContext;
 
-import com.sun.net.httpserver.HttpServer;
-
 import cl.telemodem.jdbcservice2.domain.core.QueryResultIterator;
 import cl.telemodem.jdbcservice2.domain.model.QueryContextDTO;
-import cl.telemodem.jdbcservice2.domain.procedures.sp.DagExecutorProcedure;
 import cl.telemodem.jdbcservice2.domain.procedures.sp.DiskUsageProcedure;
 import cl.telemodem.jdbcservice2.domain.procedures.sp.GetEnvProcedure;
 import cl.telemodem.jdbcservice2.domain.procedures.sp.MemoryUsageProcedure;
@@ -49,47 +43,6 @@ class StoredProceduresHardeningTest {
         when(profile.isAbleTo(anyString(), anyString(), anyString())).thenReturn(authorized);
         new ApplicationContextUtils().setApplicationContext(ctx);
         return ctx;
-    }
-
-    @Test
-    void dagExecutorHandlesUnauthorizedMissingDatasourceAndSuccessHttp() throws Exception {
-        DagExecutorProcedure dag = new DagExecutorProcedure();
-        assertNotNull(dag.getComments());
-        assertEquals(3, dag.getTypes().size());
-
-        setupBaseContext(false);
-        Map<String, Object> params = Map.of("DATASOURCENAME", "DS1", "JARNAME", "job.jar", "DAGNAME", "dag1");
-        assertThrows(IllegalArgumentException.class, () -> dag.run(new QueryContextDTO(), params, 1L));
-
-        // Authorized, but datasource URL missing -> fails and throws
-        setupBaseContext(true);
-        ExternalService ext = mock(ExternalService.class);
-        when(ApplicationContextUtils.getApplicationContext().getBean("externalService", ExternalService.class)).thenReturn(ext);
-        when(ext.getRegisteredDatasources()).thenReturn(List.of());
-        assertThrows(IllegalArgumentException.class, () -> dag.run(new QueryContextDTO(), params, 1L));
-
-        // Local mock HTTP server for DAG success path
-        HttpServer server = HttpServer.create(new InetSocketAddress(0), 0);
-        server.createContext("/api/execute", exchange -> {
-            byte[] resp = "{\"status\":\"ok\"}".getBytes(StandardCharsets.UTF_8);
-            exchange.sendResponseHeaders(200, resp.length);
-            try (OutputStream os = exchange.getResponseBody()) {
-                os.write(resp);
-            }
-        });
-        server.start();
-        try {
-            int port = server.getAddress().getPort();
-            when(ext.getRegisteredDatasources()).thenReturn(List.of(
-                    Map.of("NAME", "DS1", "URL", "http://localhost:" + port, "USER", "u", "PWD", "secret")
-            ));
-            QueryResultIterator it = dag.run(new QueryContextDTO(), params, 1L);
-            assertNotNull(it);
-            assertTrue(it.hasNext());
-            assertEquals("{\"status\":\"ok\"}", it.next().get("OUTPUT_BODY"));
-        } finally {
-            server.stop(0);
-        }
     }
 
     @Test

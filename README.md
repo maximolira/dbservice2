@@ -350,7 +350,7 @@ Consultables con `SELECT * FROM BASE.<TABLA>`:
 * **Mantenimiento y Almacenamiento**: `COMPACT` (compacta físicamente registros borrados en `BIN`/`COLUMNS`/`HASHMAP`), `DELETE`, `SHOW`, `DISK_USAGE`, `MEMORY_USAGE`.
 * **Respaldo / Snapshots**: `SAVE_SNAPSHOT` (exporta esquemas a `.zip` con Kryo), `LOAD_SNAPSHOT` (restaura esquemas desde `.zip`, re-atacha providers y reconecta Calcite).
 * **Configuración y Seguridad**: `GET_ENV`, `GET_PROP`, `CREATE_API_KEY`, `DELETE_API_KEY`.
-* **Integraciones y Automatización**: `REGISTER_SERVICE` (registra datasources externos vía HikariCP), `SCHEDULE` / `UNSCHEDULE` (tareas cron en `SchedulerService`), `DAG_EXECUTOR` (invoca DAGs remotos vía HTTP en DAGServer).
+* **Integraciones y Automatización**: `REGISTER_SERVICE` (registra datasources externos vía HikariCP), `SCHEDULE` / `UNSCHEDULE` (tareas cron en `SchedulerService`).
 
 ---
 
