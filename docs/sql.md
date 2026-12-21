@@ -762,7 +762,7 @@ Todas las tablas virtuales de `BASE` son de solo lectura y se consultan con `SEL
 3. En ambos casos, **el driver JDBC del motor destino debe estar en el classpath** de `jdbcservice2` (descubierto automáticamente vía `META-INF/services/java.sql.Driver`).
 
 ### ¿Qué drivers vienen incluidos y cómo agregar uno externo?
-Por defecto, `pom.xml` solo incluye **`mysql-connector-j`** (MySQL) y **`sqlite-jdbc`** (SQLite). Para conectarse a otros motores (como **Oracle**, PostgreSQL o SQL Server), debes disponibilizar su JAR de una de estas dos formas:
+Por defecto, `pom.xml` incluye **`mysql-connector-j`** (MySQL), **`sqlite-jdbc`** (SQLite) y **`postgresql`** (PostgreSQL). Para conectarse a otros motores (como **Oracle** o SQL Server), debes disponibilizar su JAR de una de estas dos formas:
 
 #### Opción A: Agregarlo en `pom.xml` y recompilar (recomendado)
 Agrega la dependencia en `pom.xml` (por ejemplo, para Oracle):
