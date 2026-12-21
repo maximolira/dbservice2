@@ -490,7 +490,29 @@ GRANT SELECT, INSERT, UPDATE ON VENTAS TO ANALISTA;
 ```
 * **Qué hace**: Asigna los privilegios indicados sobre `VENTAS` a `ANALISTA`.
 * **Resultado esperado**: Sin `ResultSet`. Visible en `BASE.PRIVILEGES`.
-* **Privilegios válidos**: `SELECT`, `INSERT`, `UPDATE`, `DELETE`, `CREATE`, `ALTER`, `DROP`, `EXECUTE`, `CREATE_PROCEDURE`, `DROP_PROCEDURE`, `DESCRIBE`, `MAKE`, `REGISTER`, `SCHEDULE`, `COMPACT`, `CREATE_API_KEY`, `GRANT`, `REVOKE`.
+
+#### Tabla de Privilegios Válidos (`GRANT` / `REVOKE`)
+
+| Privilegio | Ámbito (`ON`) | Qué autoriza |
+| :--- | :--- | :--- |
+| `SELECT` | `<ESQUEMA>` o `<ESQUEMA>.<TABLA>` | Ejecutar consultas `SELECT` y leer datos de tablas/vistas. |
+| `INSERT` | `<ESQUEMA>` | Ejecutar `INSERT INTO ... VALUES` e `INSERT INTO ... SELECT`. |
+| `UPDATE` | `<ESQUEMA>` | Ejecutar `UPDATE ... SET`. |
+| `DELETE` | `<ESQUEMA>` | Ejecutar `DELETE FROM`. |
+| `CREATE` | `<ESQUEMA>` | Ejecutar `CREATE TABLE`, `CREATE VIEW`, `CREATE INDEX` y `CREATE TRIGGER`. |
+| `ALTER` | `<ESQUEMA>` | Ejecutar `ALTER TABLE` (`ADD`/`DROP` columnas). |
+| `DROP` | `<ESQUEMA>` | Ejecutar `DROP TABLE`, `DROP VIEW` y `DROP INDEX`. |
+| `EXECUTE` | `<ESQUEMA>` | Ejecutar procedimientos con `CALL` o `EXECUTE`. |
+| `CREATE_PROCEDURE` | `<ESQUEMA>` | Ejecutar `CREATE PROCEDURE` y `REPLACE PROCEDURE`. |
+| `DROP_PROCEDURE` | `<ESQUEMA>` | Ejecutar `DROP PROCEDURE` y `CALL BASE.DELETE_PROCEDURE(...)`. |
+| `DESCRIBE` | `<ESQUEMA>` | Ejecutar `COMMENT ON` y `CALL BASE.SHOW_PROCEDURE(...)`. |
+| `MAKE` | `BASE` | Ejecutar `CREATE USER` y `DROP USER`. |
+| `REGISTER` | `BASE` | Ejecutar `CALL BASE.REGISTER_SERVICE(...)`. |
+| `SCHEDULE` | `BASE` | Ejecutar `CALL BASE.SCHEDULE(...)` y `CALL BASE.UNSCHEDULE(...)`. |
+| `COMPACT` | `BASE` | Ejecutar `CALL BASE.COMPACT(...)`. |
+| `CREATE_API_KEY` | `BASE` | Ejecutar `CALL BASE.CREATE_API_KEY(...)` y `CALL BASE.DELETE_API_KEY(...)`. |
+| `GRANT` | `<ESQUEMA>` / `BASE` | Otorgar privilegios mediante `GRANT`. |
+| `REVOKE` | `<ESQUEMA>` / `BASE` | Revocar privilegios mediante `REVOKE`. |
 
 ### 4. `REVOKE`
 ```sql
