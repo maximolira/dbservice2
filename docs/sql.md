@@ -712,7 +712,7 @@ Todas las tablas virtuales de `BASE` son de solo lectura y se consultan con `SEL
     ```sql
     CALL BASE.REGISTER_SERVICE('MI_MYSQL', 'hikari:jdbc:mysql://localhost:3306/db', 'root', 'secreto');
     ```
-    *Registra un datasource externo para usar en `CREATE VIEW ... WITH('MI_MYSQL')`. Si la URL inicia con `hikari:`, usa un pool `HikariDataSource`; de lo contrario, conecta vía `DriverManager`. Ver [Datasources Externos y Drivers JDBC](#datasources-externos-y-drivers-jdbc-ejemplo-con-oracle).*
+    *Registra una conexión a una base de datos externa para usarla en `CREATE VIEW ... WITH('MI_MYSQL')`. Usa el prefijo `hikari:` en la URL para habilitar pool de conexiones. Ver [Datasources Externos y Drivers JDBC](#datasources-externos-y-drivers-jdbc-ejemplo-con-oracle).*
 
     | OUTPUT_CODE |
     | :--- |
@@ -754,15 +754,17 @@ Todas las tablas virtuales de `BASE` son de solo lectura y se consultan con `SEL
 
 ## Datasources Externos y Drivers JDBC (Ejemplo con Oracle)
 
-### ¿Cómo funciona la conexión externa?
-1. **`BASE.REGISTER_SERVICE(NAME, URL, USERNAME, PASSWORD)`** guarda los metadatos de conexión en `ExternalService`.
-2. Al crear o consultar una vista con `CREATE VIEW ... AS SELECT ... WITH('<NAME>')`, `DatasourceExternalConfig.getConnection(...)` evalúa la `URL`:
-   * **Con prefijo `hikari:`** (recomendado en producción, ej. `hikari:jdbc:oracle:thin:@//host:1521/ORCLPDB1`): remueve `hikari:` y gestiona un pool **`HikariDataSource`** cacheado por URL (usando `hikari.datasource.*` de `application.properties`).
-   * **Sin prefijo `hikari:`** (ej. `jdbc:mysql://...` o `jdbc:oracle:thin:...`): abre la conexión directamente con **`DriverManager.getConnection(...)`**.
-3. En ambos casos, **el driver JDBC del motor destino debe estar en el classpath** de `jdbcservice2` (descubierto automáticamente vía `META-INF/services/java.sql.Driver`).
+Puedes conectar `jdbcservice2` a bases de datos externas y consultarlas como vistas SQL mediante `CREATE VIEW ... WITH('<NOMBRE_SERVICIO>')`.
 
-### ¿Qué drivers vienen incluidos y cómo agregar uno externo?
-Por defecto, `pom.xml` incluye **`mysql-connector-j`** (MySQL), **`sqlite-jdbc`** (SQLite) y **`postgresql`** (PostgreSQL). Para conectarse a otros motores (como **Oracle** o SQL Server), debes disponibilizar su JAR de una de estas dos formas:
+### Modos de conexión (`URL`)
+Al registrar el servicio con `CALL BASE.REGISTER_SERVICE(NAME, URL, USERNAME, PASSWORD)`, puedes elegir cómo gestionar las conexiones:
+* **Con pool de conexiones (recomendado en producción):** antepone `hikari:` a la URL JDBC (ej. `hikari:jdbc:postgresql://host:5432/mi_db` o `hikari:jdbc:oracle:thin:@//host:1521/ORCLPDB1`). Los parámetros del pool se configuran en `application.properties` (`hikari.datasource.*`).
+* **Conexión directa:** usa la URL JDBC estándar sin prefijo (ej. `jdbc:mysql://localhost:3306/db`).
+
+### Drivers incluidos y cómo agregar otros (ej. Oracle)
+El motor ya incluye soporte listo para usar para **MySQL**, **PostgreSQL** y **SQLite**.
+
+Si necesitas conectarte a otro motor (como **Oracle** o **SQL Server**), debes disponibilizar su driver JDBC de una de estas dos formas:
 
 #### Opción A: Agregarlo en `pom.xml` y recompilar (recomendado)
 Agrega la dependencia en `pom.xml` (por ejemplo, para Oracle):
@@ -778,8 +780,8 @@ Luego vuelve a empaquetar:
 .\mvnw.cmd clean package -DskipTests
 ```
 
-#### Opción B: Cargar el JAR externo sin recompilar (`PropertiesLauncher`)
-El fat JAR estándar de Spring Boot ignora `-cp` cuando se ejecuta con `-jar`. Para cargar `ojdbc11.jar` desde una carpeta externa `libs/`, inicia el servicio usando `PropertiesLauncher`:
+#### Opción B: Cargar el JAR externo sin recompilar
+Coloca el JAR del driver (ej. `ojdbc11.jar`) dentro de una carpeta `libs/` y ejecuta el servicio indicando esa ruta:
 ```powershell
 java -Dloader.path=libs/ -cp target\jdbcservice2-0.0.1-SNAPSHOT.jar org.springframework.boot.loader.launch.PropertiesLauncher
 ```
@@ -789,7 +791,7 @@ java -Dloader.path=libs/ -cp target\jdbcservice2-0.0.1-SNAPSHOT.jar org.springfr
 ### Ejemplo completo: conectarse a Oracle
 
 1. **Disponibilizar `ojdbc11.jar`** mediante Opción A o Opción B.
-2. **Registrar el servicio en `jdbcservice2`** (usando `hikari:` para habilitar el pool de conexiones):
+2. **Registrar el servicio** (usando `hikari:` para habilitar el pool de conexiones):
    ```sql
    CALL BASE.REGISTER_SERVICE(
        'MI_ORACLE',
@@ -802,7 +804,7 @@ java -Dloader.path=libs/ -cp target\jdbcservice2-0.0.1-SNAPSHOT.jar org.springfr
    | :--- |
    | OK |
 
-3. **Verificar el registro en `BASE.SERVICES`**:
+3. **Verificar el servicio registrado en `BASE.SERVICES`**:
    ```sql
    SELECT NAME, URL, USER FROM BASE.SERVICES WHERE NAME = 'MI_ORACLE';
    ```
@@ -823,5 +825,5 @@ java -Dloader.path=libs/ -cp target\jdbcservice2-0.0.1-SNAPSHOT.jar org.springfr
    | :--- | :--- | :--- |
    | 101 | Empresa Sur | 1797868800000 |
 
-> **Nota sobre tipos de datos en Oracle (`ExternalService.sqlTypeToInternal`)**:
-> El motor mapea automáticamente `VARCHAR2`, `CHAR`, `VARCHAR`, `NUMERIC`, `INTEGER`, `DECIMAL`, `FLOAT`, `DATE` y `TIMESTAMP`. Si una columna en Oracle es de tipo `NUMBER` y el driver reporta el nombre literal `NUMBER` en `ResultSetMetaData`, envuélvela con `CAST` en el `SELECT` de la vista (por ejemplo, `CAST(MONTO AS DECIMAL(18,2))` o `CAST(ID AS NUMERIC(10))`) para evitar `Unsupported SQL type: NUMBER`.
+> **Tip para columnas `NUMBER` en Oracle**:
+> Si una tabla en Oracle tiene columnas declaradas como `NUMBER` sin precisión y aparece un error de tipo no soportado al crear la vista, envuelve la columna con `CAST` en el `SELECT` de la vista (por ejemplo, `CAST(MONTO AS DECIMAL(18,2))` o `CAST(ID AS NUMERIC(10))`).
