@@ -40,6 +40,7 @@ public class ClusterService implements ClusterPort {
 	private final AtomicReference<String> stompEndpoint = new AtomicReference<String>();
 	
 
+	@SuppressWarnings("null")
 	@Override
 	public void becameLeader(String clusterID,IMap<String, String> map) {
 		this.leaderClusterID.set(clusterID);
@@ -53,6 +54,7 @@ public class ClusterService implements ClusterPort {
 		map.put(clusterID+"_entry", entryEndpointLocal);
 		map.put(clusterID+"_partitions",String.join(",", partitions));
 	}
+	@SuppressWarnings("null")
 	public void continueLeader(String clusterID,IMap<String, String> map) {
 		this.leaderClusterID.set(clusterID);
 		map.put("stompEndpoint", stompEndpointLocal);
@@ -64,6 +66,7 @@ public class ClusterService implements ClusterPort {
 		entryEndpoint.set(entryEndpointLocal);
 		stompEndpoint.set(stompEndpointLocal);
 	}
+	@SuppressWarnings("null")
 	public void notLeader(String ownClusterID, String leaderClusterID,IMap<String, String> map) {
 		this.leaderClusterID.set(leaderClusterID);
 		entryEndpoint.set(map.get("entryEndpoint"));

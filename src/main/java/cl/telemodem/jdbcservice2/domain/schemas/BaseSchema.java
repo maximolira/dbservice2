@@ -39,6 +39,7 @@ import cl.telemodem.jdbcservice2.domain.procedures.sp.UnscheduleProcedure;
 
 public class BaseSchema extends JdbcSchema {
 
+	@SuppressWarnings("null")
 	public BaseSchema() {
 		tableMap.put("CATALOG", new CatalogTable());
 		tableMap.put("SCHEMAS", new SchemasTable());

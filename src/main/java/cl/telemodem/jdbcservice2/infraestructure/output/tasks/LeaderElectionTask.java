@@ -73,7 +73,8 @@ public class LeaderElectionTask implements ClusterOutputPort {
         }
     }
     
-    private void attemptLeadership() {
+    @SuppressWarnings("null")
+	private void attemptLeadership() {
         IMap<String, String> map = hazelcastInstance.getMap("leader-map");
 
         // Si no hay líder o líder expiró

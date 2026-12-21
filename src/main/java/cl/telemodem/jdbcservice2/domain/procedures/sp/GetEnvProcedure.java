@@ -30,7 +30,10 @@ public class GetEnvProcedure extends ProcedureExecutor implements VolatileProced
 	public QueryResultIterator run(QueryContextDTO contextq, Map<String, Object> params,Long snapshot) {
 		try {
 			String envname = params.get("ENVNAME").toString();
-			String value = System.getenv().get(envname);
+			String value = System.getenv(envname);
+			if (value == null) {
+				value = "";
+			}
 			return new QueryResultIterator(
 				    List.of(Map.of("ENVNAME", value)),
 				    List.of(new QueryResultIterator.ColumnMeta("ENVNAME", "VARCHAR", value.length(), false))

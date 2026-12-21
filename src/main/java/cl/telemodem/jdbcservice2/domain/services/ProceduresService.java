@@ -63,6 +63,7 @@ public class ProceduresService {
 	}
 	
 	
+	@SuppressWarnings("null")
 	public void dropProcedure(String schemaName, String procedureName) {
 		JdbcSchema schema = engine.getAllSchemas().get(schemaName);
 		if (schema == null) {

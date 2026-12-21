@@ -63,6 +63,8 @@ class PreparedAndResultSetEdgeTest {
 
         psErr.clearParameters();
         psErr.close();
+        ps.close();
+        reusable.close();
     }
 
     @Test

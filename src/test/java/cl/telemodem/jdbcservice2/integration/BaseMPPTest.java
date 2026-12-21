@@ -15,21 +15,14 @@ import java.util.Comparator;
 import java.util.Properties;
 import java.util.concurrent.TimeUnit;
 
-import cl.telemodem.jdbcservice2.Jdbcservice2Application;
 import cl.telemodem.jdbcservice2.infraestructure.jdbc.JDBCDriver;
 import lombok.extern.log4j.Log4j2;
 
 import org.apache.commons.lang.StringUtils;
-import org.awaitility.Awaitility;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
-import org.springframework.boot.builder.SpringApplicationBuilder;
-import org.springframework.context.ConfigurableApplicationContext;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.core.io.support.PropertiesLoaderUtils;
-
-import com.hazelcast.core.HazelcastInstance;
-import com.hazelcast.map.IMap;
 
 @Log4j2
 public class BaseMPPTest {

@@ -7,7 +7,6 @@ import cl.telemodem.jdbcservice2.application.input.EnginePort;
 import cl.telemodem.jdbcservice2.application.output.BackgroundOutputPort;
 import cl.telemodem.jdbcservice2.domain.model.QueryContextDTO;
 import lombok.extern.log4j.Log4j2;
-import java.util.Iterator;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;

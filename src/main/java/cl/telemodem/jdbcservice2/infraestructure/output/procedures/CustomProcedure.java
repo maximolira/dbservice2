@@ -44,6 +44,7 @@ public class CustomProcedure extends ProcedureExecutor implements LogeableProced
 	
 	private transient WALConsumerTask consumer;
 
+	@SuppressWarnings("null")
 	@Override
 	public QueryResultIterator run(QueryContextDTO contextq, Map<String,Object> params,Long snapshot) {
 	    log.info("Executing stored procedure {}.{}", owner, name);

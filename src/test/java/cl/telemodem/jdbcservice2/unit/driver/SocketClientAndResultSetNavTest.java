@@ -139,6 +139,7 @@ class SocketClientAndResultSetNavTest {
         assertTrue(rs.isAfterLast());
         rs.beforeFirst();
         assertTrue(rs.isBeforeFirst());
+        rs.close();
     }
 
     @Test
@@ -174,5 +175,7 @@ class SocketClientAndResultSetNavTest {
         assertTrue(psSelect.execute());
         verify(conn).sendQuery("SELECT * FROM T WHERE ID = 77");
         verify(conn).sendQuery("SELECT * FROM T WHERE ID = 88");
+        ps.close();
+        psSelect.close();
     }
 }

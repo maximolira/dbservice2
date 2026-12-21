@@ -143,7 +143,6 @@ class DropTableAndWalConsumerTest {
     @Test
     void engineSplitSqlRespectsQuotedSemicolons() {
         EngineService engine = new EngineService();
-        @SuppressWarnings("unchecked")
         List<String> parts = ReflectionTestUtils.invokeMethod(
                 engine,
                 "splitSqlRespectingQuotes",

@@ -32,6 +32,7 @@ public class SessionService implements SessionPort{
         return new JSONObject(decodedString);
 	}
 	
+	@SuppressWarnings("null")
 	@Override
 	public Boolean validate(String t, Map<String, JdbcSchema> schemas) {
 		try {

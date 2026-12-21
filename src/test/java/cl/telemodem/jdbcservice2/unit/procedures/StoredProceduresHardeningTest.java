@@ -53,11 +53,11 @@ class StoredProceduresHardeningTest {
 
     @Test
     void dagExecutorHandlesUnauthorizedMissingDatasourceAndSuccessHttp() throws Exception {
-        ApplicationContext ctx = setupBaseContext(false);
         DagExecutorProcedure dag = new DagExecutorProcedure();
         assertNotNull(dag.getComments());
         assertEquals(3, dag.getTypes().size());
 
+        setupBaseContext(false);
         Map<String, Object> params = Map.of("DATASOURCENAME", "DS1", "JARNAME", "job.jar", "DAGNAME", "dag1");
         assertThrows(IllegalArgumentException.class, () -> dag.run(new QueryContextDTO(), params, 1L));
 
@@ -99,10 +99,7 @@ class StoredProceduresHardeningTest {
             @Override public String getComments() { return "c"; }
             @Override public java.util.LinkedHashMap<String, SqlTypeName> getTypes() { return new java.util.LinkedHashMap<>(); }
             @Override public QueryResultIterator run(QueryContextDTO contextq, Map<String, Object> params, Long snapshot) { return null; }
-
-            public ResultSet callGenerate(List<Map<String, Object>> data) throws Exception {
-                return generateResultSet(data);
-            }
+            public ResultSet callGenerate(List<Map<String, Object>> data) throws Exception { return generateResultSet(data); }
         };
 
         assertTrue(exec.hasPrivileges("EXECUTE", "BASE"));

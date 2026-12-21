@@ -3,16 +3,11 @@ package cl.telemodem.jdbcservice2.unit.transport;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
-
 import java.net.URI;
-import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.atomic.AtomicReference;
-
-import org.json.JSONArray;
 import org.json.JSONObject;
 import org.junit.jupiter.api.Test;
 import org.kie.api.runtime.KieContainer;
@@ -110,8 +105,6 @@ class EngineAndWebSocketEdgeTest {
         when(kieContainer.newKieSession()).thenThrow(new RuntimeException("kie boom"));
         ReflectionTestUtils.setField(engine, "kieContainer", kieContainer);
         ReflectionTestUtils.setField(engine, "context", ctx);
-
-        @SuppressWarnings("unchecked")
         List<String> parts = ReflectionTestUtils.invokeMethod(
                 engine, "splitSqlRespectingQuotes", "INSERT INTO T VALUES ('a;b', 'it''s'); SELECT 1;");
         assertEquals(2, parts.size());
