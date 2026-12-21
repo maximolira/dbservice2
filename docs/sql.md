@@ -61,6 +61,7 @@ FROM VENTAS.CLIENTES
 ORDER BY id ASC;
 ```
 **Resultado esperado**:
+
 | id | nombre | saldo |
 | :--- | :--- | :--- |
 | 1 | Ana | 750.0 |
@@ -74,6 +75,7 @@ FROM VENTAS.CLIENTES
 WITH(NO_MVCC);
 ```
 **Resultado esperado**:
+
 | id | nombre | saldo | MVCC_VALID_FROM | MVCC_VALID_TO |
 | :--- | :--- | :--- | :--- | :--- |
 | 1 | Ana | 500.5 | 1797868800000 | 1797868850000 |
@@ -89,6 +91,7 @@ FROM VENTAS.CLIENTES
 WITH(NODE dev2);
 ```
 **Resultado esperado** *(si `id=1` está particionado en `dev1` y `id=3` en `dev2`)*:
+
 | id | nombre | MPP_PARTITION |
 | :--- | :--- | :--- |
 | 3 | Sofía | dev2 |
@@ -102,6 +105,7 @@ FROM VENTAS.CLIENTES
 WITH(NO_MVCC, NODE dev1);
 ```
 **Resultado esperado**:
+
 | id | nombre | saldo | MPP_PARTITION |
 | :--- | :--- | :--- | :--- |
 | 1 | Ana | 500.5 | dev1 |
@@ -112,6 +116,7 @@ WITH(NO_MVCC, NODE dev1);
 DESCRIBE SELECT COUNT(*) AS total FROM VENTAS.CLIENTES;
 ```
 **Resultado esperado** *(retorna el `ResultSet` normal)*:
+
 | total |
 | :--- |
 | 1 |
@@ -131,6 +136,7 @@ DESCRIBE SELECT COUNT(*) AS total FROM VENTAS.CLIENTES;
 SELECT CURRENT_TMSTMP() AS ahora_ms;
 ```
 **Resultado esperado**:
+
 | ahora_ms |
 | :--- |
 | 1797868800000 |
@@ -140,6 +146,7 @@ SELECT CURRENT_TMSTMP() AS ahora_ms;
 SELECT JSONPATH('{"cliente":{"nombre":"Ana","nivel":2}}', '$.cliente.nombre') AS nombre_json;
 ```
 **Resultado esperado**:
+
 | nombre_json |
 | :--- |
 | Ana |
@@ -151,6 +158,7 @@ SELECT JSONPATH('{"cliente":{"nombre":"Ana","nivel":2}}', '$.cliente.nombre') AS
 SELECT XPATH('<pedido><id>901</id></pedido>', '/pedido/id/text()') AS id_xml;
 ```
 **Resultado esperado**:
+
 | id_xml |
 | :--- |
 | 901 |
@@ -162,6 +170,7 @@ SELECT XPATH('<pedido><id>901</id></pedido>', '/pedido/id/text()') AS id_xml;
 SELECT TO_DATE('21/12/2026', 'dd/MM/yyyy') AS fecha_epoch_dias;
 ```
 **Resultado esperado**:
+
 | fecha_epoch_dias |
 | :--- |
 | 20808 |
@@ -171,6 +180,7 @@ SELECT TO_DATE('21/12/2026', 'dd/MM/yyyy') AS fecha_epoch_dias;
 SELECT TO_TIMESTAMP('2026-12-21 14:30:00', 'yyyy-MM-dd HH:mm:ss') AS ts_epoch_ms;
 ```
 **Resultado esperado**:
+
 | ts_epoch_ms |
 | :--- |
 | 1797863400000 |
@@ -180,6 +190,7 @@ SELECT TO_TIMESTAMP('2026-12-21 14:30:00', 'yyyy-MM-dd HH:mm:ss') AS ts_epoch_ms
 SELECT TO_CHAR(creado, 'dd-MM-yyyy') AS fecha_fmt FROM VENTAS.CLIENTES;
 ```
 **Resultado esperado**:
+
 | fecha_fmt |
 | :--- |
 | 21-12-2026 |
@@ -238,6 +249,7 @@ ALTER TABLE VENTAS.CLIENTES ADD COLUMN email VARCHAR(120);
 ```
 * **Qué hace**: Agrega la columna `email` al esquema de la tabla y la inicializa en `NULL` en todas las filas existentes.
 * **Resultado esperado**: Sin `ResultSet`. Al hacer `SELECT id, nombre, email FROM VENTAS.CLIENTES`:
+
   | id | nombre | email |
   | :--- | :--- | :--- |
   | 1 | Ana | NULL |
@@ -364,6 +376,7 @@ VALUES ('12345678-9', 'Ana', 500.50, true, CAST('2026-12-21' AS DATE));
 ```
 * **Qué hace**: Genera `id = 1` automáticamente (`AUTO_INCREMENT`), asigna metadatos MVCC y `MPP_PARTITION`, persiste la fila, actualiza índices y dispara triggers `INSERT`.
 * **Resultado esperado**: Sin `ResultSet`. Al consultar `SELECT id, rut, nombre, saldo FROM VENTAS.CLIENTES`:
+
   | id | rut | nombre | saldo |
   | :--- | :--- | :--- | :--- |
   | 1 | 12345678-9 | Ana | 500.5 |
@@ -400,6 +413,7 @@ SET saldo = 750.0, activo = true
 WHERE rut = '12345678-9' AND saldo < 600.0;
 ```
 * **Resultado esperado**:
+
   | AFFECTED_ROWS |
   | :--- |
   | 1 |
@@ -416,6 +430,7 @@ DELETE FROM VENTAS.CLIENTES
 WHERE id = 2;
 ```
 * **Resultado esperado**:
+
   | AFFECTED_ROWS |
   | :--- |
   | 1 |
@@ -432,6 +447,7 @@ WHERE id = 2;
 CALL VENTAS.REGISTRAR_CLIENTE('11111111-1', 'Carlos Gómez');
 ```
 **Resultado esperado** *(si el procedimiento termina en `SELECT id, rut, nombre ...`)*:
+
 | id | rut | nombre |
 | :--- | :--- | :--- |
 | 3 | 11111111-1 | Carlos Gómez |
@@ -441,6 +457,7 @@ CALL VENTAS.REGISTRAR_CLIENTE('11111111-1', 'Carlos Gómez');
 EXECUTE BASE.DISK_USAGE();
 ```
 **Resultado esperado**:
+
 | USED_DISK_GB | FREE_DISK_GB | TOTAL_DISK_GB | USABLE_DISK_GB |
 | :--- | :--- | :--- | :--- |
 | 120 | 380 | 500 | 375 |
