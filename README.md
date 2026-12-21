@@ -43,3 +43,10 @@ docker run -d --name jdbcservice2 -p 8080:8080 -p 5701:5701 -v jdbcservice_data:
 # Suite MPP multi-nodo (3 nodos)
 .\mvnw.cmd verify -Pmpp
 ```
+
+---
+
+## Licencia
+
+Este proyecto está licenciado bajo **Elastic License 2.0 (ELv2)**. Consulta el archivo [LICENSE](LICENSE) para más detalles.
+

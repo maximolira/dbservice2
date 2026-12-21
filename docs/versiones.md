@@ -5,6 +5,7 @@
 * **ArtifactId**: `jdbcservice2`
 * **Versión actual**: `0.0.1-SNAPSHOT`
 * **Java**: `21` (compilación `release 21`)
+* **Licencia**: Elastic License 2.0 (ELv2)
 
 ## Historial Reciente de Cambios (Git)
 | Commit | Fecha | Descripción |
