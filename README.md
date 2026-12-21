@@ -8,7 +8,7 @@ Motor de base de datos SQL distribuido (MPP) y embebible escrito en **Java 21 + 
 
 La documentación completa está organizada en [`docs/`](docs/) y preparada para **GitHub Pages** con **Docsify** (sin paso de compilación):
 
-* **Sitio en GitHub Pages:** https://maximolira.github.io/dbservice2/ *(habilitar en `Settings > Pages > Deploy from a branch` seleccionando `main` y `/docs`)*
+* **Sitio en GitHub Pages:** https://maximolira.github.io/dbservice2/
 * [Control de Versiones](docs/versiones.md)
 * [Arquitectura y Funcionamiento](docs/arquitectura.md)
 * [Despliegue y Ambientes (Normal, Docker y MPP)](docs/despliegue.md)
