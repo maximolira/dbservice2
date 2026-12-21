@@ -109,7 +109,11 @@ public class QueryService {
             return false;
         }
         String sql = query.getQuery();
-        return sql != null && !sql.toUpperCase().contains("BASE.");
+        if (sql == null) {
+            return false;
+        }
+        String upperSql = sql.toUpperCase();
+        return !upperSql.contains("BASE.") && !upperSql.contains("INFORMATION_SCHEMA.");
     }
 
     private void executeDistributedWithCalcite(QueryContextDTO query, List<ColumnMeta> metadata, List<Map<String, Object>> allRows) {

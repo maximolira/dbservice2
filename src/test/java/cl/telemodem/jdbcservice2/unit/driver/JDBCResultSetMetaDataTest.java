@@ -82,10 +82,10 @@ class JDBCResultSetMetaDataTest {
         assertFalse(metaData.isCurrency(1));
         assertEquals(java.sql.ResultSetMetaData.columnNullableUnknown, metaData.isNullable(1));
         assertFalse(metaData.isSigned(1));
-        assertEquals(0, metaData.getPrecision(1));
+        assertTrue(metaData.getPrecision(1) > 0);
         assertEquals(0, metaData.getScale(1));
-        assertNull(metaData.getTableName(1));
-        assertNull(metaData.getCatalogName(1));
+        assertEquals("", metaData.getTableName(1));
+        assertEquals("", metaData.getCatalogName(1));
         assertEquals(java.sql.Types.VARCHAR, metaData.getColumnType(1));
         assertEquals("VARCHAR", metaData.getColumnTypeName(1));
         assertFalse(metaData.isReadOnly(1));
@@ -96,7 +96,37 @@ class JDBCResultSetMetaDataTest {
 
     @Test
     void testUnwrapAndIsWrapper() throws SQLException {
-        assertNull(metaData.unwrap(Object.class));
-        assertFalse(metaData.isWrapperFor(Object.class));
+        assertThrows(java.sql.SQLFeatureNotSupportedException.class, () -> metaData.unwrap(String.class));
+        assertFalse(metaData.isWrapperFor(String.class));
+        assertTrue(metaData.isWrapperFor(java.sql.ResultSetMetaData.class));
+        assertSame(metaData, metaData.unwrap(java.sql.ResultSetMetaData.class));
+    }
+
+    @Test
+    void testGetPrecisionAndTypeMappingAcrossSqlTypes() throws SQLException {
+        org.json.JSONArray cols = new org.json.JSONArray()
+                .put(new org.json.JSONObject().put("name", "c_int").put("type", "INTEGER").put("size", 0))
+                .put(new org.json.JSONObject().put("name", "c_big").put("type", "BIGINT").put("size", 0))
+                .put(new org.json.JSONObject().put("name", "c_dbl").put("type", "DOUBLE").put("size", 0))
+                .put(new org.json.JSONObject().put("name", "c_dec").put("type", "DECIMAL").put("size", 0))
+                .put(new org.json.JSONObject().put("name", "c_bool").put("type", "BOOLEAN").put("size", 0))
+                .put(new org.json.JSONObject().put("name", "c_date").put("type", "DATE").put("size", 0))
+                .put(new org.json.JSONObject().put("name", "c_time").put("type", "TIME").put("size", 0))
+                .put(new org.json.JSONObject().put("name", "c_ts").put("type", "TIMESTAMP").put("size", 0))
+                .put(new org.json.JSONObject().put("name", "c_var").put("type", "VARCHAR").put("size", 120));
+
+        cl.telemodem.jdbcservice2.infraestructure.jdbc.JDBCResultSetMetaData md =
+                new cl.telemodem.jdbcservice2.infraestructure.jdbc.JDBCResultSetMetaData(cols, "ADMIN");
+
+        assertEquals(10, md.getPrecision(1));
+        assertEquals(19, md.getPrecision(2));
+        assertEquals(15, md.getPrecision(3));
+        assertEquals(38, md.getPrecision(4));
+        assertEquals(1, md.getPrecision(5));
+        assertEquals(10, md.getPrecision(6));
+        assertEquals(8, md.getPrecision(7));
+        assertEquals(26, md.getPrecision(8));
+        assertEquals(120, md.getPrecision(9));
+        assertEquals(0, md.getPrecision(99));
     }
 }

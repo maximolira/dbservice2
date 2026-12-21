@@ -1,7 +1,7 @@
 # Arquitectura y Funcionamiento
 
 ## Stack Tecnológico
-* **Framework**: Spring Boot `3.5.4` (`web`, `websocket`, `actuator`, `aop`)
+* **Framework**: Spring Boot `3.5.4` (`web`, `websocket`, `actuator`, `aop`) + `springdoc-openapi` `2.8.6` (Swagger UI / OpenAPI 3)
 * **Motor Relacional**: Apache Calcite `1.38.0`
 * **Motor de Reglas**: Drools / KIE `9.44.0.Final`
 * **SQL Parser**: JSQLParser `5.1`
@@ -18,13 +18,14 @@ El código fuente en `src/main/java/cl/telemodem/jdbcservice2` se organiza en:
   * `statements/`: 20 manejadores DDL/DML/DCL.
   * `types/`: `SaveableMutableTable`, `MutableTable`, `ReadTable`, `CustomTable`, `ExternalView`, `ProcedureExecutor`.
   * `index/`: `BPlusTree` y `ClusteredColumnIndexLazy`.
-  * `catalog/`: 12 tablas virtuales del esquema `BASE`.
+  * `catalog/`: 12 tablas virtuales del esquema `BASE` (expuestas también bajo el alias `INFORMATION_SCHEMA`).
   * `procedures/`: 15 procedimientos almacenados internos (`sp/`) y 7 funciones escalares (`functions/`).
   * `mpp/`: `ClusterRouter`, `ConfigClusterRouter`.
 * **`infraestructure/`**:
-  * `input/`: `JdbcWebSocketHandler` (`/ws/jdbc`), `JdbcEndpointController` (`/jdbc/execute`), `WALStompController` (`/app/wal` -> `/topic/wal`), `TriggersEventListener`.
+  * `confs/`: `OpenApiConfig`, `WebSocketConfig`, `HazelcastConfig`, etc.
+  * `input/`: `JdbcWebSocketHandler` (`/ws/jdbc`), `JdbcEndpointController` (`/jdbc/execute`), `JdbcMcpToolsService` (`/mcp`), `WALStompController` (`/app/wal` -> `/topic/wal`), `TriggersEventListener`.
   * `output/`: Providers (`BinDataProvider`, `ColumnarDataProvider`, `HashMapDataProvider`), `WALBinOutputAdapter`, tareas (`WALConsumerTask`, `LeaderElectionTask`, `CatalogSnapshotTask`), `StompPublisher`, `CustomProcedure`.
-  * `jdbc/`: Driver JDBC cliente completo (`JDBCDriver`, `JDBCConnection`, `JDBCStatement`, `JDBCPreparedStatement`, `JDBCCallableStatement`, `JDBCResultSet`, `JDBCSocketClient`, `JDBCAuth`, `JDBCParser`).
+  * `jdbc/`: Driver JDBC cliente completo (`JDBCDriver`, `JDBCConnection`, `JDBCStatement`, `JDBCPreparedStatement`, `JDBCCallableStatement`, `JDBCResultSet`, `JDBCDatabaseMetadata`, `JDBCResultSetMetaData`, `JDBCSocketClient`, `JDBCAuth`, `JDBCParser`) y soporte Hibernate 6+ (`hibernate/JdbcService2Dialect`, `hibernate/JdbcService2DialectResolver`).
 
 ## Flujo de Ejecución de Consultas
 1. **Recepción**: El cliente se conecta por WebSocket (`/ws/jdbc?token=...&direct=...`) o vía REST (`POST /jdbc/execute` con `Authorization: Bearer <API_KEY>`).

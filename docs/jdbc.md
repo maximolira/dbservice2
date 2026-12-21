@@ -1,4 +1,4 @@
-# Driver JDBC y API REST
+# Driver JDBC, Hibernate/JPA y API REST (OpenAPI)
 
 El driver se encuentra en `cl.telemodem.jdbcservice2.infraestructure.jdbc.JDBCDriver` y acepta URLs con prefijo **`jdbc:service:`** (por ejemplo, `jdbc:service:localhost:8080` o `jdbc:service:localhost:8081`).
 
@@ -61,7 +61,7 @@ props.setProperty("direct", "true");
 Connection directConn = DriverManager.getConnection("jdbc:service:localhost:8082", props);
 ```
 
-## Uso vía API REST (con API Key)
+## Uso vía API REST (con API Key) y Swagger / OpenAPI
 ```bash
 curl -X POST http://localhost:8080/jdbc/execute \
   -H "Authorization: Bearer <TU_API_KEY>" \
@@ -69,13 +69,17 @@ curl -X POST http://localhost:8080/jdbc/execute \
   -d '{"sql": "SELECT * FROM BASE.TABLES"}'
 ```
 
-## Uso desde otro servicio Spring Boot (Spring JDBC / HikariCP)
+La API REST cuenta con documentación interactiva generada con **OpenAPI 3 (`springdoc-openapi`)**:
+* **Swagger UI**: `http://localhost:8080/swagger-ui.html` (botón **Authorize** para ingresar tu API Key Bearer).
+* **Esquema OpenAPI JSON**: `http://localhost:8080/v3/api-docs`
 
-1. **Generar el JAR cliente ligero** (sin Spring Boot ni motor de servidor):
+## Uso desde otro servicio Spring Boot (Spring JDBC / HikariCP / Hibernate JPA)
+
+1. **Generar el Fat JAR cliente autocontenido** (sin Spring Boot ni motor de servidor; incluye sus dependencias cliente y el SPI de driver y Hibernate):
    ```powershell
    .\mvnw.cmd package -Pdriver -DskipTests
    ```
-   Esto genera `target/jdbcservice2-0.0.1-SNAPSHOT-driver.jar` (con `META-INF/services/java.sql.Driver` y solo las clases del driver cliente).
+   Esto genera `target/jdbcservice2-0.0.1-SNAPSHOT-driver.jar` (con `META-INF/services/java.sql.Driver`, `META-INF/services/org.hibernate.engine.jdbc.dialect.spi.DialectResolver` y todas las clases/dependencias del driver cliente, listo también para cargarse directamente en herramientas como **DBeaver** o **DataGrip**).
 
 2. **Instalarlo en tu repositorio Maven local (`~/.m2`)**:
    ```bash
@@ -97,4 +101,10 @@ curl -X POST http://localhost:8080/jdbc/execute \
    spring.datasource.driver-class-name=cl.telemodem.jdbcservice2.infraestructure.jdbc.JDBCDriver
    spring.datasource.username=admin
    spring.datasource.password=admin
+   ```
+
+5. **Uso con Hibernate 6+ / Spring Data JPA** *(opcional)*:
+   El driver incluye `JdbcService2Dialect` y `JdbcService2DialectResolver`, por lo que Hibernate detecta automáticamente el dialecto al conectarse (`getDatabaseProductName() == "jdbcservice2"`). Si deseas declararlo explícitamente:
+   ```properties
+   spring.jpa.database-platform=cl.telemodem.jdbcservice2.infraestructure.jdbc.hibernate.JdbcService2Dialect
    ```

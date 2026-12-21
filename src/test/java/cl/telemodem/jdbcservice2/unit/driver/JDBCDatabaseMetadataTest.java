@@ -56,20 +56,20 @@ class JDBCDatabaseMetadataTest {
 
     @Test
     void testDatabaseInfo() throws SQLException {
-        assertEquals("driver", metadata.getDatabaseProductName());
+        assertEquals("jdbcservice2", metadata.getDatabaseProductName());
         assertEquals("1.0", metadata.getDatabaseProductVersion());
-        assertEquals("driver", metadata.getDriverName());
-        assertEquals("0", metadata.getDriverVersion());
-        assertEquals(0, metadata.getDriverMajorVersion());
-        assertEquals(1, metadata.getDriverMinorVersion());
+        assertEquals("jdbcservice2-driver", metadata.getDriverName());
+        assertEquals("1.0", metadata.getDriverVersion());
+        assertEquals(1, metadata.getDriverMajorVersion());
+        assertEquals(0, metadata.getDriverMinorVersion());
     }
 
     @Test
     void testSQLFunctions() throws SQLException {
         assertNotNull(metadata.getNumericFunctions());
         assertNotNull(metadata.getStringFunctions());
-        assertNull(metadata.getSystemFunctions());
-        assertNull(metadata.getTimeDateFunctions());
+        assertNotNull(metadata.getSystemFunctions());
+        assertNotNull(metadata.getTimeDateFunctions());
     }
 
     @Test
@@ -88,14 +88,14 @@ class JDBCDatabaseMetadataTest {
         assertNotNull(metadata.getImportedKeys(null, null, null));
         assertNotNull(metadata.getExportedKeys(null, null, null));
         assertNotNull(metadata.getCrossReference(null, null, null, null, null, null));
-        assertNull(metadata.getUDTs(null, null, null, null));
-        assertNull(metadata.getSuperTypes(null, null, null));
-        assertNull(metadata.getSuperTables(null, null, null));
-        assertNull(metadata.getAttributes(null, null, null, null));
-        assertNull(metadata.getClientInfoProperties());
-        assertNull(metadata.getFunctions(null, null, null));
-        assertNull(metadata.getFunctionColumns(null, null, null, null));
-        assertNull(metadata.getPseudoColumns(null, null, null, null));
+        assertNotNull(metadata.getUDTs(null, null, null, null));
+        assertNotNull(metadata.getSuperTypes(null, null, null));
+        assertNotNull(metadata.getSuperTables(null, null, null));
+        assertNotNull(metadata.getAttributes(null, null, null, null));
+        assertNotNull(metadata.getClientInfoProperties());
+        assertNotNull(metadata.getFunctions(null, null, null));
+        assertNotNull(metadata.getFunctionColumns(null, null, null, null));
+        assertNotNull(metadata.getPseudoColumns(null, null, null, null));
 
         // Boolean methods
         assertFalse(metadata.usesLocalFiles());
@@ -194,14 +194,14 @@ class JDBCDatabaseMetadataTest {
         assertTrue(metadata.supportsSchemasInTableDefinitions());
 
         // Null methods
-        assertNull(metadata.getIdentifierQuoteString());
-        assertNull(metadata.getSearchStringEscape());
-        assertNull(metadata.getExtraNameCharacters());
+        assertEquals("\"", metadata.getIdentifierQuoteString());
+        assertEquals("\\", metadata.getSearchStringEscape());
+        assertEquals("", metadata.getExtraNameCharacters());
         assertNull(metadata.getSchemaTerm());
         assertNull(metadata.getProcedureTerm());
         assertNull(metadata.getCatalogTerm());
         assertNull(metadata.getCatalogSeparator());
-        assertNull(metadata.getRowIdLifetime());
+        assertEquals(java.sql.RowIdLifetime.ROWID_UNSUPPORTED, metadata.getRowIdLifetime());
 
         // String methods
         assertEquals("", metadata.getSQLKeywords());
@@ -229,11 +229,11 @@ class JDBCDatabaseMetadataTest {
         assertEquals(0, metadata.getMaxUserNameLength());
         assertEquals(0, metadata.getDefaultTransactionIsolation());
         assertEquals(0, metadata.getResultSetHoldability());
-        assertEquals(0, metadata.getDatabaseMajorVersion());
-        assertEquals(1, metadata.getDatabaseMinorVersion());
-        assertEquals(0, metadata.getJDBCMajorVersion());
-        assertEquals(0, metadata.getJDBCMinorVersion());
-        assertEquals(0, metadata.getSQLStateType());
+        assertEquals(1, metadata.getDatabaseMajorVersion());
+        assertEquals(0, metadata.getDatabaseMinorVersion());
+        assertEquals(4, metadata.getJDBCMajorVersion());
+        assertEquals(2, metadata.getJDBCMinorVersion());
+        assertEquals(java.sql.DatabaseMetaData.sqlStateSQL, metadata.getSQLStateType());
     }
     @Test
     void testGetSchemasWithCatalog() throws Exception {
@@ -449,6 +449,66 @@ class JDBCDatabaseMetadataTest {
             JDBCStatement stmt = mockedStmt.constructed().get(0);
             verify(stmt).executeQuery("SELECT * FROM BASE.CATALOG");
             verify(stmt).close();
+        }
+    }
+
+    @Test
+    void testGetTablesWithNullsAndWildcards() throws SQLException {
+        JDBCConnection mockConnection = mock(JDBCConnection.class);
+        JDBCAuth mockHandler = mock(JDBCAuth.class);
+        when(mockConnection.getHandler()).thenReturn(mockHandler);
+        when(mockHandler.getUsername()).thenReturn("user");
+        JDBCResultSet mockResultSet = mock(JDBCResultSet.class);
+
+        try (MockedConstruction<JDBCStatement> mockedStmt = mockConstruction(JDBCStatement.class,
+                (mockStmt, context) -> when(mockStmt.executeQuery(anyString())).thenReturn(mockResultSet))) {
+
+            JDBCDatabaseMetadata md = new JDBCDatabaseMetadata(mockConnection);
+            assertNotNull(md.getTables(null, null, null, null));
+            assertNotNull(md.getTables(null, "%", "%", null));
+            assertNotNull(md.getTables(null, "ADM%", "O'Reilly%", new String[] { "TABLE" }));
+
+            verify(mockedStmt.constructed().get(0)).executeQuery("SELECT * FROM BASE.TABLES");
+            verify(mockedStmt.constructed().get(1)).executeQuery("SELECT * FROM BASE.TABLES");
+            verify(mockedStmt.constructed().get(2)).executeQuery(
+                    "SELECT * FROM BASE.TABLES WHERE TABLE_SCHEM LIKE 'ADM%' AND TABLE_NAME LIKE 'O''Reilly%' AND TABLE_TYPE IN ('TABLE')");
+        }
+    }
+
+    @Test
+    void testGetColumnsWithNullsAndWildcards() throws SQLException {
+        JDBCConnection mockConnection = mock(JDBCConnection.class);
+        JDBCAuth mockHandler = mock(JDBCAuth.class);
+        when(mockConnection.getHandler()).thenReturn(mockHandler);
+        when(mockHandler.getUsername()).thenReturn("user");
+        JDBCResultSet mockResultSet = mock(JDBCResultSet.class);
+
+        try (MockedConstruction<JDBCStatement> mockedStmt = mockConstruction(JDBCStatement.class,
+                (mockStmt, context) -> when(mockStmt.executeQuery(anyString())).thenReturn(mockResultSet))) {
+
+            JDBCDatabaseMetadata md = new JDBCDatabaseMetadata(mockConnection);
+            assertNotNull(md.getColumns(null, null, null, null));
+            assertNotNull(md.getColumns(null, null, "USR%", "ID%"));
+
+            verify(mockedStmt.constructed().get(0)).executeQuery("SELECT * FROM BASE.COLUMNS");
+            verify(mockedStmt.constructed().get(1)).executeQuery(
+                    "SELECT * FROM BASE.COLUMNS WHERE TABLE_NAME LIKE 'USR%' AND COLUMN_NAME LIKE 'ID%'");
+        }
+    }
+
+    @Test
+    void testMetadataClosesStatementOnException() throws SQLException {
+        JDBCConnection mockConnection = mock(JDBCConnection.class);
+        JDBCAuth mockHandler = mock(JDBCAuth.class);
+        when(mockConnection.getHandler()).thenReturn(mockHandler);
+        when(mockHandler.getUsername()).thenReturn("user");
+
+        try (MockedConstruction<JDBCStatement> mockedStmt = mockConstruction(JDBCStatement.class,
+                (mockStmt, context) -> when(mockStmt.executeQuery(anyString())).thenThrow(new SQLException("boom")))) {
+
+            JDBCDatabaseMetadata md = new JDBCDatabaseMetadata(mockConnection);
+            assertThrows(SQLException.class, () -> md.getTables(null, null, null, null));
+            verify(mockedStmt.constructed().get(0)).close();
         }
     }
 

@@ -62,15 +62,16 @@ class JDBCDriverTest {
     @Test
     void testGetPropertyInfo() throws SQLException {
         DriverPropertyInfo[] infos = driver.getPropertyInfo("jdbc:service://localhost", new Properties());
-        assertEquals(2, infos.length);
-        assertEquals("username", infos[0].name);
+        assertEquals(3, infos.length);
+        assertEquals("user", infos[0].name);
         assertEquals("password", infos[1].name);
+        assertEquals("direct", infos[2].name);
     }
 
     @Test
     void testGetMajorAndMinorVersion() {
-        assertEquals(0, driver.getMajorVersion());
-        assertEquals(1, driver.getMinorVersion());
+        assertEquals(1, driver.getMajorVersion());
+        assertEquals(0, driver.getMinorVersion());
     }
 
     @Test

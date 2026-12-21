@@ -85,7 +85,7 @@ public class JDBCDatabaseMetadata implements DatabaseMetaData {
 
 	@Override
 	public String getDatabaseProductName() throws SQLException {
-		return "driver";
+		return "jdbcservice2";
 	}
 
 	@Override
@@ -95,22 +95,22 @@ public class JDBCDatabaseMetadata implements DatabaseMetaData {
 
 	@Override
 	public String getDriverName() throws SQLException {
-		return "driver";
+		return "jdbcservice2-driver";
 	}
 
 	@Override
 	public String getDriverVersion() throws SQLException {
-		return "0";
+		return "1.0";
 	}
 
 	@Override
 	public int getDriverMajorVersion() {
-		return 0;
+		return 1;
 	}
 
 	@Override
 	public int getDriverMinorVersion() {
-		return 1;
+		return 0;
 	}
 
 	@Override
@@ -174,8 +174,7 @@ public class JDBCDatabaseMetadata implements DatabaseMetaData {
 
 	@Override
 	public String getIdentifierQuoteString() throws SQLException {
-		
-		return null;
+		return "\"";
 	}
 
 	@Override
@@ -196,26 +195,22 @@ public class JDBCDatabaseMetadata implements DatabaseMetaData {
 
 	@Override
 	public String getSystemFunctions() throws SQLException {
-		
-		return null;
+		return "";
 	}
 
 	@Override
 	public String getTimeDateFunctions() throws SQLException {
-		
-		return null;
+		return "CURRENT_TMSTMP,TO_DATE,TO_TIMESTAMP,TO_CHAR";
 	}
 
 	@Override
 	public String getSearchStringEscape() throws SQLException {
-		
-		return null;
+		return "\\";
 	}
 
 	@Override
 	public String getExtraNameCharacters() throws SQLException {
-		
-		return null;
+		return "";
 	}
 
 	@Override
@@ -729,40 +724,40 @@ public class JDBCDatabaseMetadata implements DatabaseMetaData {
 	@Override
 	public JDBCResultSet getProcedures(String catalog, String schemaPattern, String procedureNamePattern)
 			throws SQLException {
-		var stmt = new JDBCStatement(connection);
-		var rs = stmt.executeQuery("SELECT * FROM BASE.PROCEDURES WHERE TABLE_CAT = '"+catalog+"' AND TABLE_SCHEM = '"+schemaPattern+"'");
-		stmt.close();
-		return rs;
+		java.util.List<String> conditions = new java.util.ArrayList<>();
+		appendPatternCondition(conditions, "TABLE_CAT", catalog);
+		appendPatternCondition(conditions, "TABLE_SCHEM", schemaPattern);
+		appendPatternCondition(conditions, "PROCEDURE_NAME", procedureNamePattern);
+		return executeMetadataQuery("SELECT * FROM BASE.PROCEDURES", conditions);
 	}
 
 	@Override
 	public JDBCResultSet getProcedureColumns(String catalog, String schemaPattern, String procedureNamePattern,
 			String columnNamePattern) throws SQLException {
-		var stmt = new JDBCStatement(connection);
-		var rs = stmt.executeQuery("SELECT * FROM BASE.COLUMNS WHERE TABLE_NAME = '"+procedureNamePattern+"'");
-		stmt.close();
-		return rs;
+		java.util.List<String> conditions = new java.util.ArrayList<>();
+		appendPatternCondition(conditions, "TABLE_NAME", procedureNamePattern);
+		appendPatternCondition(conditions, "COLUMN_NAME", columnNamePattern);
+		return executeMetadataQuery("SELECT * FROM BASE.COLUMNS", conditions);
 	}
 
 	@Override
 	public JDBCResultSet getTables(String catalog, String schemaPattern, String tableNamePattern, String[] types)
 			throws SQLException {
-		var stmt = new JDBCStatement(connection);
-		
-		StringBuilder typeCondition = new StringBuilder();
-	    if (types != null && types.length > 0) {
-	        typeCondition.append(" AND TABLE_TYPE IN (");
-	        for (int i = 0; i < types.length; i++) {
-	            typeCondition.append("'").append(types[i]).append("'");
-	            if (i < types.length - 1) {
-	                typeCondition.append(", ");
-	            }
-	        }
-	        typeCondition.append(")");
-	    }
-		var rs = stmt.executeQuery("SELECT * FROM BASE.TABLES WHERE TABLE_SCHEM = '"+schemaPattern+"'"+ typeCondition.toString());
-		stmt.close();
-		return rs;
+		java.util.List<String> conditions = new java.util.ArrayList<>();
+		appendPatternCondition(conditions, "TABLE_SCHEM", schemaPattern);
+		appendPatternCondition(conditions, "TABLE_NAME", tableNamePattern);
+		if (types != null && types.length > 0) {
+			StringBuilder inClause = new StringBuilder("TABLE_TYPE IN (");
+			for (int i = 0; i < types.length; i++) {
+				inClause.append("'").append(escapeSqlLiteral(types[i])).append("'");
+				if (i < types.length - 1) {
+					inClause.append(", ");
+				}
+			}
+			inClause.append(")");
+			conditions.add(inClause.toString());
+		}
+		return executeMetadataQuery("SELECT * FROM BASE.TABLES", conditions);
 	}
 
 	@Override
@@ -792,10 +787,10 @@ public class JDBCDatabaseMetadata implements DatabaseMetaData {
 	@Override
 	public JDBCResultSet getColumns(String catalog, String schemaPattern, String tableNamePattern, String columnNamePattern)
 			throws SQLException {
-		var stmt = new JDBCStatement(connection);
-		var rs = stmt.executeQuery("SELECT * FROM BASE.COLUMNS WHERE TABLE_NAME = '"+tableNamePattern+"'");
-		stmt.close();
-		return rs;		
+		java.util.List<String> conditions = new java.util.ArrayList<>();
+		appendPatternCondition(conditions, "TABLE_NAME", tableNamePattern);
+		appendPatternCondition(conditions, "COLUMN_NAME", columnNamePattern);
+		return executeMetadataQuery("SELECT * FROM BASE.COLUMNS", conditions);
 	}
 
 	@Override
@@ -860,11 +855,11 @@ public class JDBCDatabaseMetadata implements DatabaseMetaData {
 	@Override
 	public ResultSet getIndexInfo(String catalog, String schema, String table, boolean unique, boolean approximate)
 			throws SQLException {
-		var stmt = new JDBCStatement(connection);
-		var rs = stmt.executeQuery("SELECT * FROM BASE.INDEXES WHERE TABLE_CAT = '"+catalog+"' AND TABLE_SCHEM = '"+schema+"' AND TABLE_NAME ='"+table+"'");
-		stmt.close();
-		return rs;
-		
+		java.util.List<String> conditions = new java.util.ArrayList<>();
+		appendPatternCondition(conditions, "TABLE_CAT", catalog);
+		appendPatternCondition(conditions, "TABLE_SCHEM", schema);
+		appendPatternCondition(conditions, "TABLE_NAME", table);
+		return executeMetadataQuery("SELECT * FROM BASE.INDEXES", conditions);
 	}
 
 	@Override
@@ -942,8 +937,7 @@ public class JDBCDatabaseMetadata implements DatabaseMetaData {
 	@Override
 	public ResultSet getUDTs(String catalog, String schemaPattern, String typeNamePattern, int[] types)
 			throws SQLException {
-		
-		return null;
+		return emptyResultSet();
 	}
 
 	@Override
@@ -977,21 +971,18 @@ public class JDBCDatabaseMetadata implements DatabaseMetaData {
 
 	@Override
 	public ResultSet getSuperTypes(String catalog, String schemaPattern, String typeNamePattern) throws SQLException {
-		
-		return null;
+		return emptyResultSet();
 	}
 
 	@Override
 	public ResultSet getSuperTables(String catalog, String schemaPattern, String tableNamePattern) throws SQLException {
-		
-		return null;
+		return emptyResultSet();
 	}
 
 	@Override
 	public ResultSet getAttributes(String catalog, String schemaPattern, String typeNamePattern,
 			String attributeNamePattern) throws SQLException {
-		
-		return null;
+		return emptyResultSet();
 	}
 
 	@Override
@@ -1008,32 +999,27 @@ public class JDBCDatabaseMetadata implements DatabaseMetaData {
 
 	@Override
 	public int getDatabaseMajorVersion() throws SQLException {
-		
-		return 0;
-	}
-
-	@Override
-	public int getDatabaseMinorVersion() throws SQLException {
-		
 		return 1;
 	}
 
 	@Override
-	public int getJDBCMajorVersion() throws SQLException {
-		
+	public int getDatabaseMinorVersion() throws SQLException {
 		return 0;
+	}
+
+	@Override
+	public int getJDBCMajorVersion() throws SQLException {
+		return 4;
 	}
 
 	@Override
 	public int getJDBCMinorVersion() throws SQLException {
-		
-		return 0;
+		return 2;
 	}
 
 	@Override
 	public int getSQLStateType() throws SQLException {
-		
-		return 0;
+		return java.sql.DatabaseMetaData.sqlStateSQL;
 	}
 
 	@Override
@@ -1050,16 +1036,15 @@ public class JDBCDatabaseMetadata implements DatabaseMetaData {
 
 	@Override
 	public RowIdLifetime getRowIdLifetime() throws SQLException {
-		
-		return null;
+		return RowIdLifetime.ROWID_UNSUPPORTED;
 	}
 
 	@Override
 	public JDBCResultSet getSchemas(String catalog, String schemaPattern) throws SQLException {
-		var stmt = new JDBCStatement(connection);
-		var rs = stmt.executeQuery("SELECT * FROM BASE.SCHEMAS WHERE TABLE_CAT = '"+catalog+"'");
-		stmt.close();
-		return rs;
+		java.util.List<String> conditions = new java.util.ArrayList<>();
+		appendPatternCondition(conditions, "TABLE_CAT", catalog);
+		appendPatternCondition(conditions, "TABLE_SCHEM", schemaPattern);
+		return executeMetadataQuery("SELECT * FROM BASE.SCHEMAS", conditions);
 	}
 
 	@Override
@@ -1076,29 +1061,52 @@ public class JDBCDatabaseMetadata implements DatabaseMetaData {
 
 	@Override
 	public ResultSet getClientInfoProperties() throws SQLException {
-		
-		return null;
+		return emptyResultSet();
 	}
 
 	@Override
 	public ResultSet getFunctions(String catalog, String schemaPattern, String functionNamePattern)
 			throws SQLException {
-		
-		return null;
+		return emptyResultSet();
 	}
 
 	@Override
 	public ResultSet getFunctionColumns(String catalog, String schemaPattern, String functionNamePattern,
 			String columnNamePattern) throws SQLException {
-		
-		return null;
+		return emptyResultSet();
 	}
 
 	@Override
 	public ResultSet getPseudoColumns(String catalog, String schemaPattern, String tableNamePattern,
 			String columnNamePattern) throws SQLException {
-		
-		return null;
+		return emptyResultSet();
+	}
+
+	private JDBCResultSet emptyResultSet() throws SQLException {
+		return new JDBCResultSet(new JSONArray(), new JSONArray(), this.owner);
+	}
+
+	private JDBCResultSet executeMetadataQuery(String baseQuery, java.util.List<String> conditions) throws SQLException {
+		String sql = conditions.isEmpty() ? baseQuery : baseQuery + " WHERE " + String.join(" AND ", conditions);
+		var stmt = new JDBCStatement(connection);
+		try {
+			return stmt.executeQuery(sql);
+		} finally {
+			stmt.close();
+		}
+	}
+
+	private static void appendPatternCondition(java.util.List<String> conditions, String column, String pattern) {
+		if (pattern == null || "%".equals(pattern)) {
+			return;
+		}
+		String escaped = escapeSqlLiteral(pattern);
+		String op = pattern.indexOf('%') >= 0 ? " LIKE " : " = ";
+		conditions.add(column + op + "'" + escaped + "'");
+	}
+
+	private static String escapeSqlLiteral(String value) {
+		return value.replace("'", "''");
 	}
 
 	@Override

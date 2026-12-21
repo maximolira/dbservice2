@@ -5,6 +5,7 @@ import java.math.BigDecimal;
 import java.sql.Date;
 import java.sql.ResultSetMetaData;
 import java.sql.SQLException;
+import java.sql.SQLFeatureNotSupportedException;
 import java.sql.Time;
 import java.sql.Timestamp;
 import java.sql.Types;
@@ -23,14 +24,15 @@ public class JDBCResultSetMetaData implements ResultSetMetaData {
 
 	@Override
 	public <T> T unwrap(Class<T> iface) throws SQLException {
-		
-		return null;
+		if (iface != null && iface.isInstance(this)) {
+			return iface.cast(this);
+		}
+		throw new SQLFeatureNotSupportedException("Not a wrapper for " + iface);
 	}
 
 	@Override
 	public boolean isWrapperFor(Class<?> iface) throws SQLException {
-		
-		return false;
+		return iface != null && iface.isInstance(this);
 	}
 
 	@Override
@@ -114,8 +116,24 @@ public class JDBCResultSetMetaData implements ResultSetMetaData {
 
 	@Override
 	public int getPrecision(int column) throws SQLException {
-		
-		return 0;
+		if (column < 1 || column > jsonArray.length()) {
+			return 0;
+		}
+		int size = jsonArray.getJSONObject(column - 1).optInt("size", 0);
+		if (size > 0) {
+			return size;
+		}
+		return switch (getColumnType(column)) {
+			case Types.INTEGER, Types.SMALLINT, Types.TINYINT -> 10;
+			case Types.BIGINT -> 19;
+			case Types.DOUBLE, Types.FLOAT, Types.REAL -> 15;
+			case Types.DECIMAL, Types.NUMERIC -> 38;
+			case Types.BOOLEAN, Types.BIT -> 1;
+			case Types.DATE -> 10;
+			case Types.TIME -> 8;
+			case Types.TIMESTAMP -> 26;
+			default -> 255;
+		};
 	}
 
 	@Override
@@ -126,14 +144,12 @@ public class JDBCResultSetMetaData implements ResultSetMetaData {
 
 	@Override
 	public String getTableName(int column) throws SQLException {
-		
-		return null;
+		return "";
 	}
 
 	@Override
 	public String getCatalogName(int column) throws SQLException {
-		
-		return null;
+		return "";
 	}
 
 	@Override

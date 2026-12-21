@@ -18,12 +18,19 @@ import cl.telemodem.jdbcservice2.application.input.EnginePort;
 import cl.telemodem.jdbcservice2.application.input.SessionPort;
 import cl.telemodem.jdbcservice2.domain.model.QueryContextDTO;
 import cl.telemodem.jdbcservice2.infraestructure.serializers.ResponseSerializer;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.ExampleObject;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.extern.log4j.Log4j2;
 
 @Log4j2
 @RestController
 @RequestMapping("/jdbc")
 @CrossOrigin(origins = "*")
+@Tag(name = "SQL Execution", description = "Ejecución de sentencias SQL vía REST")
 public class JdbcEndpointController {
 
 	@Autowired
@@ -35,6 +42,23 @@ public class JdbcEndpointController {
 	private ResponseSerializer serializer = new ResponseSerializer();
 	
     @PostMapping("/execute")
+    @Operation(
+            summary = "Ejecutar sentencia(s) SQL",
+            description = "Ejecuta una o más sentencias SQL separadas por punto y coma autenticándose mediante API Key Bearer.",
+            security = @SecurityRequirement(name = "bearerAuth"),
+            requestBody = @io.swagger.v3.oas.annotations.parameters.RequestBody(
+                    required = true,
+                    content = @Content(
+                            mediaType = MediaType.APPLICATION_JSON_VALUE,
+                            examples = @ExampleObject(value = "{\"sql\": \"SELECT * FROM BASE.TABLES\"}")
+                    )
+            ),
+            responses = {
+                    @ApiResponse(responseCode = "200", description = "Consulta ejecutada correctamente"),
+                    @ApiResponse(responseCode = "401", description = "Header Authorization faltante o inválido"),
+                    @ApiResponse(responseCode = "500", description = "Error ejecutando la sentencia SQL")
+            }
+    )
     public ResponseEntity<String> execute(
             @RequestHeader(value = "Authorization", required = false) String authorizationHeader,
             @RequestBody String bodyStr) {

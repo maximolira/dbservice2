@@ -25,6 +25,7 @@ public class ProfileService {
 	public void initialSetup() {
 		log.info("starting initial setup");
 		this.addPrivilege("SELECT", "BASE", defaultUsername.toUpperCase());
+		this.addPrivilege("SELECT", "INFORMATION_SCHEMA", defaultUsername.toUpperCase());
 		this.addPrivilege("MAKE", "BASE", defaultUsername.toUpperCase());
 		this.addPrivilege("SCHEDULE", "BASE", defaultUsername.toUpperCase());
 		this.addPrivilege("EXECUTE", "BASE", defaultUsername.toUpperCase());

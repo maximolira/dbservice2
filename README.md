@@ -1,6 +1,6 @@
 # jdbcservice2
 
-Motor de base de datos SQL distribuido (MPP) y embebible escrito en **Java 21 + Spring Boot 3.5.4**, con optimización y ejecución relacional sobre **Apache Calcite**, evaluación de reglas con **Drools**, parsing SQL con **JSQLParser**, persistencia mediante **Write-Ahead Log (WAL)** binario serializado con **Kryo**, coordinación de clúster sobre **Hazelcast**, replicación por **WebSocket/STOMP** y un **Driver JDBC propio** compatible con `java.sql.*`.
+Motor de base de datos SQL distribuido (MPP) y embebible escrito en **Java 21 + Spring Boot 3.5.4**, con optimización y ejecución relacional sobre **Apache Calcite**, evaluación de reglas con **Drools**, parsing SQL con **JSQLParser**, persistencia mediante **Write-Ahead Log (WAL)** binario serializado con **Kryo**, coordinación de clúster sobre **Hazelcast**, replicación por **WebSocket/STOMP**, un **Driver JDBC propio** (empaquetado como Fat JAR con soporte **Hibernate 6+ / JPA**), **API REST documentada con OpenAPI/Swagger**, catálogo **`BASE.*` / `INFORMATION_SCHEMA.*`** y servidor **MCP** integrado.
 
 ---
 
@@ -12,8 +12,8 @@ La documentación completa está organizada en [`docs/`](docs/) y preparada para
 * [Control de Versiones](docs/versiones.md)
 * [Arquitectura y Funcionamiento](docs/arquitectura.md)
 * [Despliegue y Ambientes (Normal, Docker y MPP)](docs/despliegue.md)
-* [Driver JDBC y API REST](docs/jdbc.md)
-* [Referencia SQL y Catálogo `BASE.*`](docs/sql.md)
+* [Driver JDBC, Hibernate/JPA y API REST (OpenAPI)](docs/jdbc.md)
+* [Referencia SQL y Catálogo `BASE.*` / `INFORMATION_SCHEMA.*`](docs/sql.md)
 * [Datasources Externos y Drivers JDBC](docs/datasources.md)
 * [Integración con Agentes de IA mediante MCP](docs/mcp.md)
 

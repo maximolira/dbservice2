@@ -42,6 +42,7 @@ import cl.telemodem.jdbcservice2.domain.core.WALQueryHandler;
 import cl.telemodem.jdbcservice2.domain.events.EventSQLStatement;
 import cl.telemodem.jdbcservice2.domain.model.QueryContextDTO;
 import cl.telemodem.jdbcservice2.domain.schemas.BaseSchema;
+import cl.telemodem.jdbcservice2.domain.schemas.InformationSchema;
 import cl.telemodem.jdbcservice2.domain.schemas.JdbcSchema;
 import cl.telemodem.jdbcservice2.domain.types.SaveableMutableTable;
 import jakarta.annotation.PreDestroy;
@@ -178,6 +179,7 @@ public class EngineService implements EnginePort {
         defaultSchema.setPwd(defaultPwd);
         schemas.put(defaultUsername.toUpperCase(), defaultSchema);
         schemas.put("BASE", new BaseSchema());
+        schemas.put("INFORMATION_SCHEMA", new InformationSchema());
         profileService.initialSetup();
 	}
 	
@@ -186,6 +188,7 @@ public class EngineService implements EnginePort {
     }
     public void connect(Map<String, JdbcSchema> schemas) {
     	this.schemas = (schemas instanceof ConcurrentHashMap) ? schemas : new ConcurrentHashMap<>(schemas);
+    	this.schemas.putIfAbsent("INFORMATION_SCHEMA", new InformationSchema());
     	try {
             calciteConnection = (CalciteConnection) createConnection();
             rootSchema = calciteConnection.getRootSchema();

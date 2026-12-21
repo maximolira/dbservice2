@@ -61,20 +61,27 @@ public class JDBCDriver implements Driver {
 
 	@Override
 	public DriverPropertyInfo[] getPropertyInfo(String url, Properties info) throws SQLException {
-		var arr = new DriverPropertyInfo[2];
-		arr[0]=new DriverPropertyInfo("username", "");
-		arr[1]=new DriverPropertyInfo("password", "");
-		return arr;
+		DriverPropertyInfo userProp = new DriverPropertyInfo("user", info != null ? info.getProperty("user", "") : "");
+		userProp.required = true;
+		userProp.description = "Database username / schema";
+		DriverPropertyInfo pwdProp = new DriverPropertyInfo("password", info != null ? info.getProperty("password", "") : "");
+		pwdProp.required = true;
+		pwdProp.description = "User password";
+		DriverPropertyInfo directProp = new DriverPropertyInfo("direct", info != null ? info.getProperty("direct", "false") : "false");
+		directProp.required = false;
+		directProp.choices = new String[] { "false", "true" };
+		directProp.description = "Connect directly to node without leader redirect";
+		return new DriverPropertyInfo[] { userProp, pwdProp, directProp };
 	}
 
 	@Override
 	public int getMajorVersion() {
-		return 0;
+		return 1;
 	}
 
 	@Override
 	public int getMinorVersion() {
-		return 1;
+		return 0;
 	}
 
 	@Override

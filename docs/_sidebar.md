@@ -2,7 +2,7 @@
 * [Control de Versiones](versiones.md)
 * [Arquitectura y Funcionamiento](arquitectura.md)
 * [Despliegue y Ambientes](despliegue.md)
-* [Driver JDBC y API REST](jdbc.md)
+* [Driver JDBC, Hibernate/JPA y API REST (OpenAPI)](jdbc.md)
 * [Referencia SQL](sql.md)
 * [Datasources Externos y Drivers JDBC](datasources.md)
 * [Integración MCP](mcp.md)

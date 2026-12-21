@@ -76,6 +76,17 @@ public class SQLCatalogTest extends BaseSQLTest {
 
     @Test
     @Tag("basic-tests")
+    @DisplayName("Validación de alias INFORMATION_SCHEMA sobre BASE")
+    void validateInformationSchemaAlias() throws Exception {
+        for (String table : new String[] { "TABLES", "COLUMNS", "SCHEMAS", "SCHEMATA", "CATALOG", "DATATYPES" }) {
+            ResultSet rs = this.executeStatement(new String[] {"SELECT * FROM INFORMATION_SCHEMA." + table}, "admin", "admin");
+            Assertions.assertTrue(rs.next(), "INFORMATION_SCHEMA." + table + " debería tener filas");
+            rs.close();
+        }
+    }
+
+    @Test
+    @Tag("basic-tests")
     @DisplayName("Validación de SP GET_ENV")
     void validateSQL006() throws Exception {
         String sql = "EXECUTE BASE.GET_ENV('JAVA_HOME')";

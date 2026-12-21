@@ -523,9 +523,14 @@ REVOKE UPDATE ON VENTAS FROM ANALISTA;
 
 ---
 
-## Catálogo del Sistema (`BASE.*`)
+## Catálogo del Sistema (`BASE.*` e `INFORMATION_SCHEMA.*`)
 
-Todas las tablas virtuales de `BASE` son de solo lectura y se consultan con `SELECT`:
+Todas las tablas virtuales de `BASE` son de solo lectura y se consultan con `SELECT`. Además, el esquema **`INFORMATION_SCHEMA`** está expuesto como alias/sinónimo de `BASE` (incluyendo `INFORMATION_SCHEMA.SCHEMATA` como alias de `SCHEMAS`):
+
+```sql
+SELECT TABLE_SCHEM, TABLE_NAME, TABLE_TYPE FROM INFORMATION_SCHEMA.TABLES;
+SELECT * FROM INFORMATION_SCHEMA.SCHEMATA;
+```
 
 1. **`BASE.TABLES`**
    ```sql
