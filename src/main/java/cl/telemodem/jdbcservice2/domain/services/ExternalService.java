@@ -1,5 +1,11 @@
 package cl.telemodem.jdbcservice2.domain.services;
 
+import java.io.IOException;
+import java.nio.file.AtomicMoveNotSupportedException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.nio.file.StandardCopyOption;
 import java.security.SecureRandom;
 import java.sql.Timestamp;
 import java.sql.Types;
@@ -19,6 +25,9 @@ import org.apache.calcite.sql.type.SqlTypeName;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
+
+import cl.telemodem.jdbcservice2.infraestructure.serializers.KryoSerializer;
+import jakarta.annotation.PostConstruct;
 
 import fr.brouillard.oss.security.xhub.XHub;
 import fr.brouillard.oss.security.xhub.XHub.XHubConverter;
@@ -42,6 +51,13 @@ public class ExternalService {
 	
 	@Value("${hikari.datasource.connection.timeout}")
     private Integer connTimeout;
+
+	@Setter
+	@Value("${catalog.persistence.filepath:}")
+	private String catalogFilepath;
+
+	private final Object persistenceLock = new Object();
+	private final KryoSerializer kryoSerializer = new KryoSerializer();
 
 	@Autowired
 	private EngineService engine;
@@ -136,19 +152,76 @@ public class ExternalService {
 		);
 	
 	
+	private static final String EXTERNAL_SERVICES_FILE = "external-services.dat";
+
+	@PostConstruct
+	@SuppressWarnings("unchecked")
+	public void loadPersistedDatasources() {
+		if (catalogFilepath == null || catalogFilepath.isBlank()) {
+			return;
+		}
+		Path target = Paths.get(catalogFilepath, EXTERNAL_SERVICES_FILE);
+		synchronized (persistenceLock) {
+			if (!Files.exists(target)) {
+				return;
+			}
+			try {
+				byte[] data = Files.readAllBytes(target);
+				if (data.length == 0) {
+					return;
+				}
+				List<Map<String, String>> loaded = kryoSerializer.deserialize(data, List.class);
+				if (loaded != null) {
+					this.registeredDatasources.clear();
+					this.registeredDatasources.addAll(loaded);
+					log.info("Cargados {} datasources externos desde {}", loaded.size(), target);
+				}
+			} catch (Exception e) {
+				log.error("Error cargando datasources externos desde {}; se iniciará vacío.", target, e);
+			}
+		}
+	}
+
+	private void savePersistedDatasources() {
+		if (catalogFilepath == null || catalogFilepath.isBlank()) {
+			return;
+		}
+		Path dir = Paths.get(catalogFilepath);
+		Path target = dir.resolve(EXTERNAL_SERVICES_FILE);
+		Path tmp = dir.resolve(EXTERNAL_SERVICES_FILE + ".tmp");
+		try {
+			Files.createDirectories(dir);
+			byte[] serialized = kryoSerializer.serialize(new ArrayList<>(this.registeredDatasources));
+			Files.write(tmp, serialized);
+			try {
+				Files.move(tmp, target, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+			} catch (AtomicMoveNotSupportedException e) {
+				Files.move(tmp, target, StandardCopyOption.REPLACE_EXISTING);
+			}
+		} catch (IOException e) {
+			log.error("Error persistiendo datasources externos en {}", target, e);
+		}
+	}
+
 	public void registerDatasource(Map<String, String> metadata) {
-	    boolean found = false;
-	    for (int i = 0; i < this.registeredDatasources.size(); i++) {
-	        Map<String, String> existingDatasource = this.registeredDatasources.get(i);
-	        if (existingDatasource.get("NAME").equals(metadata.get("NAME"))) {
-	            this.registeredDatasources.set(i, metadata);
-	            found = true;
-	            break; // Salir del ciclo una vez que se haya reemplazado
-	        }
-	    }
-	    if (!found) {
-	        this.registeredDatasources.add(metadata);
-	    }
+		if (metadata == null || metadata.get("NAME") == null) {
+			throw new IllegalArgumentException("Datasource NAME is required");
+		}
+		synchronized (persistenceLock) {
+			boolean found = false;
+			for (int i = 0; i < this.registeredDatasources.size(); i++) {
+				Map<String, String> existingDatasource = this.registeredDatasources.get(i);
+				if (existingDatasource.get("NAME").equals(metadata.get("NAME"))) {
+					this.registeredDatasources.set(i, new HashMap<>(metadata));
+					found = true;
+					break;
+				}
+			}
+			if (!found) {
+				this.registeredDatasources.add(new HashMap<>(metadata));
+			}
+			savePersistedDatasources();
+		}
 	}
 	public SqlTypeName mapExternalTypeToInternal(String externalType) {
 	    return mapExternalTypeToInternal(externalType, Types.OTHER, 0, 0);

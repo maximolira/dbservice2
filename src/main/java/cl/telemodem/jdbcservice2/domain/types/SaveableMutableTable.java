@@ -496,6 +496,9 @@ public class SaveableMutableTable extends MutableTable {
 	}
 	
 	public void rollback(List<String> queryIds) {
+		if (queryIds == null || queryIds.isEmpty()) {
+			return;
+		}
 		for (Iterator<String> iterator = queryIds.iterator(); iterator.hasNext();) {
 			String queryIdstr = iterator.next();
 			var finded = this.box.get("MVCC_SOURCE").search(queryIdstr);

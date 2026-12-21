@@ -90,7 +90,8 @@ public class LoadSnapshotProcedure extends ProcedureExecutor implements Volatile
 							table.attach(new ColumnarDataProvider());
 						} else if(table.getTableType().equals("HASHMAP")) {
 							table.attach(new HashMapDataProvider());
-						}	
+						}
+						table.reconstructIndexes();
 					}
 				}
 			}

@@ -15,21 +15,35 @@ import java.util.Comparator;
 
 import cl.telemodem.jdbcservice2.infraestructure.jdbc.JDBCDriver;
 import org.apache.commons.lang.StringUtils;
+import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 
 public class BaseWALTest {
 	private String jdbcUrl = "jdbc:service:localhost:8080";
+	private static Path tempDir;
+
 	@BeforeAll
 	public static void globalSetup() {
-		Path tempDir;
 		try {
 			tempDir = Files.createTempDirectory("wal_test_");
+			cleanDirectory(tempDir.toString());
 			System.setProperty("WAL_ACTIVE", "1");
-		    System.setProperty("WAL_FILEPATH",tempDir.toString());
-		    System.setProperty("CATALOG_FILEPATH",tempDir.toString());
-		    cleanDirectory(tempDir.toString());
+			System.setProperty("WAL_FILEPATH", tempDir.toString() + File.separator);
+			System.setProperty("CATALOG_FILEPATH", tempDir.toString() + File.separator);
+			System.setProperty("TABLES_FILEPATH", tempDir.toString() + File.separator);
 		} catch (IOException e) {
 			e.printStackTrace();
+		}
+	}
+
+	@AfterAll
+	public static void globalTearDown() {
+		if (tempDir != null) {
+			try {
+				cleanDirectory(tempDir.toString());
+				Files.deleteIfExists(tempDir);
+			} catch (IOException ignored) {
+			}
 		}
 	}
 	

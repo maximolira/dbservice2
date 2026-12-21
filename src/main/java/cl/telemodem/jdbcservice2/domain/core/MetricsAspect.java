@@ -1,5 +1,6 @@
 package cl.telemodem.jdbcservice2.domain.core;
 
+import java.time.Instant;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -46,18 +47,21 @@ public class MetricsAspect {
         if (ctx == null || !ctx.getCollectStatistics()) {
             return action.call();
         }
-        Long startTime = System.nanoTime();
+        long startTimeNs = System.nanoTime();
+        long createdAtMs = System.currentTimeMillis();
+        String createdAtIso = Instant.ofEpochMilli(createdAtMs).toString();
         long beforeUsedMem = getUsedMemory();
         Object result = action.call();
-        Long elapsedTimeMs = (System.nanoTime() - startTime);
-        Long memoryUsed = getUsedMemory() - beforeUsedMem;
+        long elapsedNs = System.nanoTime() - startTimeNs;
+        long memoryUsed = getUsedMemory() - beforeUsedMem;
         Map<String,Object> map = new HashMap<>();
         map.put("QUERY_ID", ctx.getQueryId());
-        map.put("CREATED_AT", startTime.toString());
+        map.put("CREATED_AT", createdAtIso);
+        map.put("CREATED_AT_MS", createdAtMs);
         map.put("TYPE", typeName);
         map.put("METHOD", methodName);
-        map.put("ELAPSED_NS", elapsedTimeMs.intValue());
-        map.put("MEMORY_B", memoryUsed.intValue());
+        map.put("ELAPSED_NS", elapsedNs);
+        map.put("MEMORY_B", memoryUsed);
         this.statistics.add(map);
         return result;
     }
@@ -88,18 +92,21 @@ public class MetricsAspect {
     @Scheduled(fixedDelay = 60000) // cada 60s después de terminar la tarea anterior
     public void clearStatistics() {
     	log.debug("Flushing statistics...");
-    	long cutoff = System.nanoTime() - TimeUnit.HOURS.toNanos(1);
+    	long cutoffMs = System.currentTimeMillis() - TimeUnit.HOURS.toMillis(1);
         statistics.removeIf(map -> {
+            Object createdAtMs = map.get("CREATED_AT_MS");
+            if (createdAtMs instanceof Long ts) {
+                return ts < cutoffMs;
+            }
             Object createdAt = map.get("CREATED_AT");
-            if (createdAt instanceof Long ts) {
-                return ts < cutoff;
+            if (createdAt != null) {
+                try {
+                    return Instant.parse(createdAt.toString()).toEpochMilli() < cutoffMs;
+                } catch (Exception e) {
+                    return false;
+                }
             }
-            try {
-                long ts = Long.parseLong(createdAt.toString());
-                return ts < cutoff;
-            } catch (Exception e) {
-                return false;
-            }
+            return false;
         });
         log.debug("End flushing statistics...");
     }
