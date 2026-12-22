@@ -16,7 +16,9 @@ import cl.telemodem.jdbcservice2.domain.model.QueryContextDTO;
 import cl.telemodem.jdbcservice2.domain.procedures.VolatileProcedure;
 import cl.telemodem.jdbcservice2.domain.schemas.JdbcSchema;
 import cl.telemodem.jdbcservice2.domain.types.ProcedureExecutor;
+import cl.telemodem.jdbcservice2.domain.types.SaveableMutableTable;
 import cl.telemodem.jdbcservice2.infraestructure.confs.ApplicationContextUtils;
+import cl.telemodem.jdbcservice2.infraestructure.output.providers.BinDataProvider;
 import cl.telemodem.jdbcservice2.infraestructure.serializers.KryoSerializer;
 
 public class SaveSnapshotProcedure extends ProcedureExecutor implements VolatileProcedure {
@@ -46,6 +48,14 @@ public class SaveSnapshotProcedure extends ProcedureExecutor implements Volatile
 
 	        // 2. Obtener todos los schemas actuales
 	        final var schemasNow = engine.getAllSchemas(); // Map<String, JdbcSchema>
+	        for (JdbcSchema schema : schemasNow.values()) {
+	            for (var table : schema.getTableMap().values()) {
+	                if (table instanceof SaveableMutableTable smt
+	                        && smt.getProvider() instanceof BinDataProvider binProvider) {
+	                    smt.setBinSnapshotLength(binProvider.getFileLength());
+	                }
+	            }
+	        }
 
 	        // 3. Preparar archivo destino
 	        Path zipPath = Paths.get(snapFname);

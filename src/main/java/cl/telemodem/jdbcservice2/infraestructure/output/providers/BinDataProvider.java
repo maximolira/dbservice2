@@ -192,4 +192,48 @@ public class BinDataProvider implements DataProviderOutputPort {
 		}
 	}
 
+	/** Returns the current byte length of the backing binary file. */
+	public long getFileLength() {
+		synchronized (fileLock) {
+			return file.exists() ? file.length() : 0L;
+		}
+	}
+
+	/** Truncates the backing binary file to the given length for crash recovery alignment. */
+	public void truncate(long length) {
+		if (length < 0) return;
+		synchronized (fileLock) {
+			if (!file.exists() || file.length() <= length) {
+				return;
+			}
+			try (RandomAccessFile raf = new RandomAccessFile(file, "rw")) {
+				raf.setLength(length);
+			} catch (IOException e) {
+				throw new RuntimeException("Error truncating bin file to " + length, e);
+			}
+		}
+	}
+
+	/** Deletes all bin-*.data files in the given directory before a full WAL replay from offset 0. */
+	public static void cleanAllBinFiles(String tablesFilepath) {
+		cleanBinFilesNotIn(tablesFilepath, java.util.Collections.emptySet());
+	}
+
+	/** Deletes bin-*.data files whose table names are not present in the loaded snapshot schemas. */
+	public static void cleanBinFilesNotIn(String tablesFilepath, java.util.Set<String> snapshotBinTables) {
+		if (tablesFilepath == null || tablesFilepath.isBlank()) return;
+		File dir = new File(tablesFilepath);
+		if (!dir.exists() || !dir.isDirectory()) return;
+		File[] binFiles = dir.listFiles((d, name) -> name.startsWith("bin-") && name.endsWith(".data"));
+		if (binFiles != null) {
+			for (File binFile : binFiles) {
+				String fname = binFile.getName();
+				String tablename = fname.substring("bin-".length(), fname.length() - ".data".length());
+				if (snapshotBinTables == null || !snapshotBinTables.contains(tablename.toUpperCase())) {
+					binFile.delete();
+				}
+			}
+		}
+	}
+
 }

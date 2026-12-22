@@ -17,8 +17,10 @@ import org.springframework.context.ApplicationContext;
 import com.google.common.collect.Multimap;
 import cl.telemodem.jdbcservice2.infraestructure.confs.ApplicationContextUtils;
 import cl.telemodem.jdbcservice2.infraestructure.output.providers.BinDataProvider;
+import cl.telemodem.jdbcservice2.infraestructure.output.providers.ColumnarDataProvider;
 import cl.telemodem.jdbcservice2.infraestructure.output.providers.HashMapDataProvider;
 import lombok.Getter;
+import lombok.Setter;
 import lombok.extern.log4j.Log4j2;
 import net.sf.jsqlparser.statement.alter.AlterExpression;
 import net.sf.jsqlparser.statement.alter.AlterExpression.ColumnDataType;
@@ -41,6 +43,14 @@ public class SaveableMutableTable extends MutableTable {
 	
 	@Getter
 	private final List<IndexDTO> indexesList = new ArrayList<>();
+
+	@Getter
+	@Setter
+	private Long binSnapshotLength;
+
+	@Getter
+	@Setter
+	private String storageType;
 	
 	@Getter
 	private transient DataProviderOutputPort provider;
@@ -53,10 +63,20 @@ public class SaveableMutableTable extends MutableTable {
 	@Override
 	public void attach(DataProviderOutputPort provider) {
 		this.provider = provider;
+		if (provider instanceof BinDataProvider) {
+			this.storageType = "BIN";
+		} else if (provider instanceof ColumnarDataProvider) {
+			this.storageType = "COLUMNS";
+		} else if (provider instanceof HashMapDataProvider) {
+			this.storageType = "HASHMAP";
+		}
 	}
 	
 	@SuppressWarnings({ "rawtypes" })
 	public void reconstructIndexes() {
+		if (this.box == null) {
+			this.box = new HashMap<>();
+		}
 		for (Iterator<IndexDTO> iterator = indexesList.iterator(); iterator.hasNext();) {
 			IndexDTO indexdto = iterator.next();
 			log.info("reconstruyendo indice {} de la columna {} en tabla {}",indexdto.getKey(),indexdto.getValue(),getTablename());

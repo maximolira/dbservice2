@@ -2,13 +2,16 @@ package cl.telemodem.jdbcservice2.infraestructure.output.tasks;
 
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
+import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.nio.file.StandardCopyOption;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
@@ -20,6 +23,8 @@ import org.springframework.stereotype.Service;
 import cl.telemodem.jdbcservice2.application.input.EnginePort;
 import cl.telemodem.jdbcservice2.application.output.BackgroundOutputPort;
 import cl.telemodem.jdbcservice2.domain.schemas.JdbcSchema;
+import cl.telemodem.jdbcservice2.domain.types.SaveableMutableTable;
+import cl.telemodem.jdbcservice2.infraestructure.output.providers.BinDataProvider;
 import cl.telemodem.jdbcservice2.infraestructure.serializers.KryoSerializer;
 import lombok.extern.log4j.Log4j2;
 
@@ -45,7 +50,16 @@ public class CatalogSnapshotTask implements BackgroundOutputPort {
     
     @Override
     public void stop() {
-    	executor.shutdown();
+        executor.shutdown();
+        try {
+            if (!executor.awaitTermination(5, TimeUnit.SECONDS)) {
+                executor.shutdownNow();
+            }
+        } catch (InterruptedException e) {
+            executor.shutdownNow();
+            Thread.currentThread().interrupt();
+        }
+        createSnapshot();
     }
 
     @Scheduled(fixedRateString = "${catalog.snapshot.fixedRate}")
@@ -63,8 +77,19 @@ public class CatalogSnapshotTask implements BackgroundOutputPort {
             return;
         }
         try {
-        	log.info("ejecutando el snapshot del catalogo.");
             final var schemasNow = engine.getAllSchemas(); // Map<String, JdbcSchema>
+            if (schemasNow == null || schemasNow.isEmpty()) {
+                return;
+            }
+            log.info("ejecutando el snapshot del catalogo.");
+            for (JdbcSchema schema : schemasNow.values()) {
+                for (var table : schema.getTableMap().values()) {
+                    if (table instanceof SaveableMutableTable smt
+                            && smt.getProvider() instanceof BinDataProvider binProvider) {
+                        smt.setBinSnapshotLength(binProvider.getFileLength());
+                    }
+                }
+            }
             final Path zipPath = Paths.get(filepath, "catalog-snapshots.zip");
             Files.createDirectories(zipPath.getParent());
             Map<String, byte[]> prevBytes = new HashMap<>();
@@ -124,14 +149,20 @@ public class CatalogSnapshotTask implements BackgroundOutputPort {
                     zos.closeEntry();
                 }
                 zos.finish();
-                Files.write(zipPath, baos.toByteArray());
+                Path tmpPath = zipPath.resolveSibling("catalog-snapshots.zip.tmp");
+                Files.write(tmpPath, baos.toByteArray());
+                try {
+                    Files.move(tmpPath, zipPath, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+                } catch (AtomicMoveNotSupportedException ex) {
+                    Files.move(tmpPath, zipPath, StandardCopyOption.REPLACE_EXISTING);
+                }
             }
 
             log.debug("ZIP {} generado: total={}, creados={}, actualizados={}, conservados={}",
                     zipPath, schemasNow.size(), created, updated, kept);
 
         } catch (Exception e) {
-            log.error("Error creando snapshots zip en memoria");
+            log.error("Error creando snapshots zip en memoria", e);
         } finally {
             running.set(false);
         }

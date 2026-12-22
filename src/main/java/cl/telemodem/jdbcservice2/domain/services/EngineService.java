@@ -1,7 +1,11 @@
 package cl.telemodem.jdbcservice2.domain.services;
 
 import org.springframework.context.event.EventListener;
+import java.io.ByteArrayOutputStream;
 import java.io.File;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.security.SecureRandom;
 import java.sql.Connection;
 import java.sql.DriverManager;
@@ -10,12 +14,15 @@ import java.util.ArrayList;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.Iterator;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Properties;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipInputStream;
 import org.apache.calcite.config.CalciteConnectionProperty;
 import org.apache.calcite.jdbc.CalciteConnection;
 import org.apache.calcite.schema.SchemaPlus;
@@ -45,6 +52,10 @@ import cl.telemodem.jdbcservice2.domain.schemas.BaseSchema;
 import cl.telemodem.jdbcservice2.domain.schemas.InformationSchema;
 import cl.telemodem.jdbcservice2.domain.schemas.JdbcSchema;
 import cl.telemodem.jdbcservice2.domain.types.SaveableMutableTable;
+import cl.telemodem.jdbcservice2.infraestructure.output.providers.BinDataProvider;
+import cl.telemodem.jdbcservice2.infraestructure.output.providers.ColumnarDataProvider;
+import cl.telemodem.jdbcservice2.infraestructure.output.providers.HashMapDataProvider;
+import cl.telemodem.jdbcservice2.infraestructure.serializers.KryoSerializer;
 import jakarta.annotation.PreDestroy;
 import lombok.Getter;
 import lombok.extern.log4j.Log4j2;
@@ -63,6 +74,9 @@ public class EngineService implements EnginePort {
 	@Getter
 	@Value("${tables.bin.filepath}")
 	private String tablesFilepath;
+
+	@Value("${catalog.persistence.filepath}")
+	private String catalogPersistenceFilepath;
 	
 	@Getter
 	@Value("${get.prop.source}")
@@ -153,13 +167,130 @@ public class EngineService implements EnginePort {
 	@EventListener(ApplicationReadyEvent.class)
     public void init() {
         schemas = new ConcurrentHashMap<>();
-        defaultStart();
-        this.connect(schemas);
+        Path snapshotPath = Paths.get(catalogPersistenceFilepath, "catalog-snapshots.zip");
+        boolean loadedFromSnapshot = false;
+        if (Files.exists(snapshotPath)) {
+            try {
+                loadSnapshot(snapshotPath);
+                loadedFromSnapshot = true;
+                log.info("Catalog snapshot restored from {}", snapshotPath);
+            } catch (Exception e) {
+                log.error("Failed to load catalog snapshot from {}, falling back to clean start", snapshotPath, e);
+            }
+        }
+        if (!loadedFromSnapshot) {
+            schemas = new ConcurrentHashMap<>();
+            if (Integer.valueOf(1).equals(walFlag)) {
+                BinDataProvider.cleanAllBinFiles(tablesFilepath);
+            }
+            defaultStart();
+            this.connect(schemas);
+            this.WAL.setLastReadOffset(0L);
+        }
         this.walConsumer.start();
         this.stompPublisher.start();
         this.catalogSnapshotTask.start();
         this.leaderElectionTask.start();
     }
+
+	/**
+	 * Holds the deserialized schemas and highest WAL offset extracted from a snapshot ZIP.
+	 */
+	public record SnapshotData(Map<String, JdbcSchema> schemas, long lastOffset) {}
+
+	/**
+	 * Deserializes a snapshot ZIP, aligns BIN files to their checkpoint length,
+	 * attaches storage providers, and reconstructs indexes.
+	 */
+	public static SnapshotData deserializeAndPrepareSnapshot(Path zipPath) {
+		if (!Files.exists(zipPath)) {
+			throw new IllegalStateException("Snapshot file not found: " + zipPath);
+		}
+		KryoSerializer kryo = new KryoSerializer();
+		Map<String, JdbcSchema> loadedSchemas = new LinkedHashMap<>();
+		long lastOffset = 0L;
+		try (ZipInputStream zis = new ZipInputStream(Files.newInputStream(zipPath))) {
+			ZipEntry entry;
+			while ((entry = zis.getNextEntry()) != null) {
+				if (entry.isDirectory() || !entry.getName().endsWith(".snapshot")) {
+					zis.closeEntry();
+					continue;
+				}
+				ByteArrayOutputStream buffer = new ByteArrayOutputStream();
+				byte[] tmp = new byte[8192];
+				int n;
+				while ((n = zis.read(tmp)) != -1) {
+					buffer.write(tmp, 0, n);
+				}
+				JdbcSchema schema = kryo.deserialize(buffer.toByteArray(), JdbcSchema.class);
+				if (schema.getLastReadOffset() != null && schema.getLastReadOffset() > lastOffset) {
+					lastOffset = schema.getLastReadOffset();
+				}
+				String schemaName = entry.getName().replace(".snapshot", "");
+				loadedSchemas.put(schemaName, schema);
+				zis.closeEntry();
+			}
+		} catch (Exception e) {
+			throw new RuntimeException("Error loading snapshot from file " + zipPath, e);
+		}
+
+		if (loadedSchemas.isEmpty()) {
+			throw new IllegalStateException("Snapshot file contains no schemas: " + zipPath);
+		}
+
+		for (JdbcSchema schema : loadedSchemas.values()) {
+			for (var entry : schema.getTableMap().entrySet()) {
+				String tablename = entry.getKey();
+				if (entry.getValue() instanceof SaveableMutableTable table) {
+					String storageType = table.getStorageType();
+					if (storageType == null || "TABLE".equals(storageType)) {
+						storageType = table.getTableType();
+					}
+					if ("BIN".equals(storageType)) {
+						BinDataProvider binProvider = new BinDataProvider(tablename);
+						if (table.getBinSnapshotLength() != null) {
+							binProvider.truncate(table.getBinSnapshotLength());
+						}
+						table.attach(binProvider);
+					} else if ("COLUMNS".equals(storageType)) {
+						table.attach(new ColumnarDataProvider());
+					} else if ("HASHMAP".equals(storageType)) {
+						table.attach(new HashMapDataProvider());
+					}
+					table.reconstructIndexes();
+				}
+			}
+		}
+
+		return new SnapshotData(loadedSchemas, lastOffset);
+	}
+
+	/**
+	 * Loads catalog schemas from a snapshot ZIP, aligns BIN files to their checkpoint length,
+	 * reconstructs indexes, connects Calcite, and positions the WAL offset.
+	 */
+	public void loadSnapshot(Path zipPath) {
+		SnapshotData data = deserializeAndPrepareSnapshot(zipPath);
+		if (Integer.valueOf(1).equals(walFlag)) {
+			java.util.Set<String> snapshotBinTables = new java.util.HashSet<>();
+			for (JdbcSchema schema : data.schemas().values()) {
+				for (var entry : schema.getTableMap().entrySet()) {
+					if (entry.getValue() instanceof SaveableMutableTable table) {
+						String storageType = table.getStorageType();
+						if (storageType == null || "TABLE".equals(storageType)) {
+							storageType = table.getTableType();
+						}
+						if ("BIN".equals(storageType)) {
+							snapshotBinTables.add(entry.getKey().toUpperCase());
+						}
+					}
+				}
+			}
+			BinDataProvider.cleanBinFilesNotIn(tablesFilepath, snapshotBinTables);
+		}
+		this.connect(data.schemas());
+		this.WAL.setLastReadOffset(data.lastOffset());
+	}
 
 	@PreDestroy
 	public void stop() {
